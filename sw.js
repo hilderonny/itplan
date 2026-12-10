@@ -1,0 +1,57 @@
+/**
+ * Service worker: makes the app work offline.
+ *
+ * Strategy: on install, cache every file in FILES; serve requests
+ * cache-first. On activate, delete caches of older versions.
+ *
+ * IMPORTANT for every change to the app:
+ *   - increase CACHE_VERSION (otherwise users keep the old files)
+ *   - add new files to FILES (otherwise they are missing offline)
+ * tests/e2e.mjs checks that every app file is listed here.
+ */
+const CACHE_VERSION = 1;
+const CACHE_NAME = `itplan-v${CACHE_VERSION}`;
+
+// Paths relative to this file (works under any sub-path, e.g. /itplan/).
+const FILES = [
+  './',
+  'index.html',
+  'manifest.webmanifest',
+  'css/app.css',
+  'icons/icon.svg',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'js/app.js',
+  'js/router.js',
+  'js/settings.js',
+  'js/util/download.js',
+  'js/vendor/vue.esm-browser.prod.js',
+  'js/data/schema.js',
+  'js/data/db.js',
+  'js/data/repository.js',
+  'js/data/migration.js',
+  'js/data/transfer.js',
+  'js/components/ProjectList.js',
+  'js/components/ProjectForm.js',
+  'js/components/DataTransfer.js',
+  'js/components/BackupReminder.js',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('itplan-') && k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    caches.match(event.request, { ignoreSearch: true }).then((cached) => cached ?? fetch(event.request)),
+  );
+});

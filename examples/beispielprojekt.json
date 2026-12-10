@@ -1,0 +1,85 @@
+{
+  "format": "itplan",
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-10T12:00:00.000Z",
+  "scope": "project",
+  "choiceLists": [],
+  "data": {
+    "project": [
+      {
+        "id": "7a1c0f3e-0000-4000-8000-000000000001",
+        "name": "Beispielprojekt Bürostandort",
+        "description": "Fiktives Projekt zum Ausprobieren und für Tests.",
+        "status": "implementation",
+        "startDate": "2026-10-01",
+        "endDate": "2027-01-31",
+        "logo": "",
+        "headerText": "Beispiel IT GmbH",
+        "note": "",
+        "createdAt": "2026-12-10T12:00:00.000Z",
+        "updatedAt": "2026-12-10T12:00:00.000Z"
+      }
+    ],
+    "site": [
+      {
+        "id": "7a1c0f3e-0000-4000-8000-000000000002",
+        "projectId": "7a1c0f3e-0000-4000-8000-000000000001",
+        "note": "",
+        "createdAt": "2026-12-10T12:00:00.000Z",
+        "updatedAt": "2026-12-10T12:00:00.000Z",
+        "name": "Hauptsitz",
+        "street": "Musterstraße 1",
+        "zip": "12345",
+        "city": "Musterstadt"
+      }
+    ],
+    "room": [
+      {
+        "id": "7a1c0f3e-0000-4000-8000-000000000003",
+        "projectId": "7a1c0f3e-0000-4000-8000-000000000001",
+        "note": "",
+        "createdAt": "2026-12-10T12:00:00.000Z",
+        "updatedAt": "2026-12-10T12:00:00.000Z",
+        "name": "Serverraum",
+        "type": "serverRoom",
+        "siteId": "7a1c0f3e-0000-4000-8000-000000000002"
+      },
+      {
+        "id": "7a1c0f3e-0000-4000-8000-000000000004",
+        "projectId": "7a1c0f3e-0000-4000-8000-000000000001",
+        "note": "",
+        "createdAt": "2026-12-10T12:00:00.000Z",
+        "updatedAt": "2026-12-10T12:00:00.000Z",
+        "name": "Büro 1.01",
+        "type": "office",
+        "siteId": "7a1c0f3e-0000-4000-8000-000000000002"
+      }
+    ],
+    "rack": [
+      {
+        "id": "7a1c0f3e-0000-4000-8000-000000000005",
+        "projectId": "7a1c0f3e-0000-4000-8000-000000000001",
+        "note": "",
+        "createdAt": "2026-12-10T12:00:00.000Z",
+        "updatedAt": "2026-12-10T12:00:00.000Z",
+        "name": "RK-01",
+        "heightUnits": 42,
+        "roomId": "7a1c0f3e-0000-4000-8000-000000000003"
+      }
+    ],
+    "contact": [
+      {
+        "id": "7a1c0f3e-0000-4000-8000-000000000006",
+        "projectId": "7a1c0f3e-0000-4000-8000-000000000001",
+        "note": "",
+        "createdAt": "2026-12-10T12:00:00.000Z",
+        "updatedAt": "2026-12-10T12:00:00.000Z",
+        "name": "Erika Beispiel",
+        "company": "Beispiel IT GmbH",
+        "role": "Projektleitung",
+        "phone": "+49 123 456789",
+        "email": "erika@example.org"
+      }
+    ]
+  }
+}

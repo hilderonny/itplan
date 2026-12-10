@@ -1,0 +1,68 @@
+# Data model
+
+Source of truth in code: `js/data/schema.js`. Spec: `docs/spezifikation.md` § Datenmodell.
+
+## Common fields (every record)
+| Field | Type | Notes |
+|---|---|---|
+| `id` | string (UUID v4) | key; set by `repository.save` |
+| `projectId` | string | every store except `project` and `choiceList`; indexed |
+| `note` | string | free text |
+| `createdAt`, `updatedAt` | ISO string | set by `repository.save`; `updatedAt` drives import conflict detection |
+
+Relations are IDs only. Polymorphic reference: `refType` (store name, e.g. `device`, `service`) + `refId`.
+Dates without time (`startDate`, `dueDate` …) are `YYYY-MM-DD` strings. ⟨name⟩ = value from choice list `name`.
+
+## Stores
+| Store | Fields | Relations |
+|---|---|---|
+| project | name, description, status (`planning`/`implementation`/`handedOver`/`operation`), startDate, endDate, logo (data URL), headerText | – |
+| site | name, street, zip, city | – |
+| room | name, type ⟨roomType⟩ | siteId |
+| contact | name, company, role, phone, email | – |
+| rack | name, heightUnits | roomId |
+| device | type ⟨deviceType⟩, workplace, manufacturer, model, serialNumber, firmware, rackPosition (lowest HU), heightUnits | rackId (racked) or roomId (end device) |
+| patchPanel | name, portCount, rackPosition, heightUnits | rackId |
+| outlet | name | roomId |
+| port | number, type ⟨portType⟩, speed, side (`front`/`back`/null), markedFree | ownerType (`device`/`patchPanel`/`outlet`) + ownerId, coupledPortId |
+| cable | kind ⟨cableKind⟩, category ⟨cableCategory⟩, color ⟨cableColor⟩, lengthM, label | portAId, portBId |
+| network | name, purpose, addressRange (CIDR), vlan (optional number) | – |
+| ipAddress | address, dnsName | networkId, deviceId |
+| service | name, description, startOrder | deviceId, dependsOnIds[] |
+| backupJob | target, schedule, retention, lastRestoreTest (date) | refType/refId |
+| monitoringCheck | subject, threshold, alertPath | refType/refId |
+| runbook | title, occasion, steps[] | refType/refId |
+| permission | role, account, scope, vaultLocation | refType/refId |
+| emergencyScenario | trigger, rtoMinutes, rpoMinutes, recoverySteps[] | serviceIds[] |
+| contract | kind ⟨contractKind⟩, startDate, endDate, term | contactId, deviceIds[] |
+| sla | availabilityPercent, responseTime | serviceId |
+| acceptanceTest | kind, date, result (`passed`/`limited`/`failed`), evidence | refType/refId |
+| openItem | description, dueDate, status (`open`/`inProgress`/`done`) | responsibleContactId, refType/refId (any store) |
+| task | description, status (`open`/`inProgress`/`done`), doneAt, predefined (bool) | – |
+| findingAcceptance | ruleId, reason | refType/refId |
+| choiceList (global) | `id` = list name, entries[{value, label, passive?}] | no projectId |
+
+Indexes: `projectId` on all project-bound stores, plus FK indexes listed in `STORES` in `schema.js`.
+
+## Modelling rules
+- Outlets and patch panels get one **front/back port pair per connector**; both ports reference each other via `coupledPortId`. Path tracing jumps over this coupling.
+- Each cable connects exactly two ports (`portAId`, `portBId`); a port has at most one cable.
+- **Derived, never stored:** network of an outlet (path outlet → patch panel → switch port → network), progress/findings, documents.
+- Values of choice lists are stored (`value`), labels resolved at display time.
+
+## JSON export format
+```json
+{
+  "format": "itplan",
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-10T12:00:00.000Z",
+  "scope": "project | all",
+  "choiceLists": [ { "id": "deviceType", "entries": [ … ] } ],
+  "data": { "project": [ … ], "site": [ … ], "…": [ … ] }
+}
+```
+Import (`js/data/transfer.js`): validate `format` → `migrate()` → drop unknown stores and records without id → compare ids with DB: same `updatedAt` = unchanged, different = conflict → user chooses overwrite / keep / cancel. Records are written as-is (timestamps kept). Choice lists: only missing lists are added.
+
+## Versions and migrations
+- `DB_VERSION` (IndexedDB): bump when stores/indexes change; `db.js` upgrade creates missing ones.
+- `SCHEMA_VERSION` (JSON): bump when exported data shape changes; add `MIGRATIONS[oldVersion]` in `js/data/migration.js` converting a file one step. Also migrate existing IndexedDB records (planned approach: run the same step function over `loadAllData()` once in `db.js` upgrade or on app start, then record the version) — implement when the first migration is needed.

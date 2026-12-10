@@ -1,2 +1,38 @@
-# itplan
-Planung von IT Landschahften
+# itplan – IT-Betriebsübergabe
+
+Werkzeug für die Übergabe von IT-Infrastrukturprojekten an den Betrieb. Die Anwendung führt durch das Erfassen aller nötigen Informationen (Standorte, Hardware, Verkabelung, Netze, Dienste, Betrieb, Sicherheit, Verträge, Abnahme) und erzeugt daraus druckfertige Dokumente. Jede Information wird genau einmal erfasst und überall verwendet, wo sie gebraucht wird.
+
+**Anwendung öffnen:** https://hilderonny.github.io/itplan/
+
+## Eigenschaften
+
+- Läuft vollständig im Browser, ohne Server und ohne Anmeldung
+- Funktioniert offline und lässt sich als App installieren
+- Alle Daten bleiben lokal im Browser (IndexedDB) – es werden keine Daten an fremde Server gesendet
+- Export und Import als JSON-Datei, pro Projekt oder komplett
+
+## Datensicherung
+
+Der Browserspeicher ersetzt keine Datensicherung. Exportiere deine Daten regelmäßig über **Export / Import** und bewahre die Datei sicher auf. Die Anwendung erinnert daran, wenn der letzte Export länger als eine Woche zurückliegt.
+
+## Ausprobieren
+
+Unter `examples/beispielprojekt.json` liegt ein fiktives Beispielprojekt, das über **Export / Import** eingelesen werden kann.
+
+## Stand
+
+Ausbaustufe 1 (Grundgerüst: Projektverwaltung, Export/Import, Offline-Betrieb) ist umgesetzt. Die weiteren Stufen sind in der [Spezifikation](docs/spezifikation.md) beschrieben.
+
+## Entwicklung
+
+Reines HTML, CSS und JavaScript (ES-Module, Vue 3) ohne Build-Schritt. Zum lokalen Starten genügt ein beliebiger statischer Webserver, z. B.:
+
+```bash
+python3 -m http.server
+```
+
+Hinweise für die Weiterentwicklung stehen in `CLAUDE.md` und `docs/dev/`.
+
+## Lizenz
+
+[0BSD](LICENSE). Enthält Vue.js (MIT-Lizenz, © Yuxi (Evan) You und Vue-Mitwirkende) unter `js/vendor/`.
