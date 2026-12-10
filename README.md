@@ -13,7 +13,7 @@ Werkzeug für die Übergabe von IT-Infrastrukturprojekten an den Betrieb. Die An
 
 ## Datensicherung
 
-Der Browserspeicher ersetzt keine Datensicherung. Exportiere deine Daten regelmäßig über **Export / Import** und bewahre die Datei sicher auf. Die Anwendung erinnert daran, wenn der letzte Export länger als eine Woche zurückliegt.
+Der Browserspeicher ersetzt keine Datensicherung. Exportiere deine Daten regelmäßig über **Export / Import** und bewahre die Datei sicher auf. Das Datum des letzten Exports steht unter **Export / Import**.
 
 ## Ausprobieren
 

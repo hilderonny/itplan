@@ -9,7 +9,7 @@
  *   - add new files to FILES (otherwise they are missing offline)
  * tests/e2e.mjs checks that every app file is listed here.
  */
-const CACHE_VERSION = 1;
+const CACHE_VERSION = 2;
 const CACHE_NAME = `itplan-v${CACHE_VERSION}`;
 
 // Paths relative to this file (works under any sub-path, e.g. /itplan/).
@@ -34,7 +34,6 @@ const FILES = [
   'js/components/ProjectList.js',
   'js/components/ProjectForm.js',
   'js/components/DataTransfer.js',
-  'js/components/BackupReminder.js',
 ];
 
 self.addEventListener('install', (event) => {

@@ -127,10 +127,7 @@ try {
   check(await page.inputValue('input[name=name]') === 'Testprojekt', 'project persisted after reload');
   check(await page.inputValue('select[name=status]') === 'operation', 'edited status persisted');
 
-  // 4. Backup reminder visible because nothing was exported yet
-  check(await page.locator('[data-test=backup-reminder]').isVisible(), 'backup reminder shown before first export');
-
-  // 5. Export all → valid file, reminder disappears
+  // 5. Export all → valid file
   await page.goto(`${baseUrl}#/data`);
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('[data-test=export-all]')]);
   const exportPath = join(OUTPUT, download.suggestedFilename());
@@ -139,8 +136,6 @@ try {
   check(exported.format === 'itplan' && exported.schemaVersion === 1 && exported.scope === 'all', 'export has format, schemaVersion, scope');
   check(exported.data.project.length === 1 && exported.data.project[0].name === 'Testprojekt', 'export contains the project');
   check(exported.choiceLists.length > 0, 'export contains choice lists');
-  await page.waitForSelector('[data-test=backup-reminder]', { state: 'detached' });
-  check(true, 'backup reminder hidden after export');
 
   // 6. Delete project, re-import → restored
   await page.goto(`${baseUrl}#/projects`);

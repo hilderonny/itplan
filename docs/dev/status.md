@@ -16,10 +16,12 @@ _Update at the end of every session. Newest information first._
 - All 24 project stores + global `choiceList` store created (full schema from day one, see data-model.md), default choice lists seeded.
 - Project list / create / edit / delete (cascade), last opened project remembered.
 - Export per project and all; import with conflict question (overwrite / keep / cancel); migration hook.
-- Backup reminder (no export or older than 7 days), `navigator.storage.persist()` status in footer.
+- `navigator.storage.persist()` status in footer; „Letzter Export“ shown on the export page.
 - Offline via service worker; installable (manifest, icons).
 
 ## Decisions
+- Backup reminder banner removed at user's request (2026-12-10); do not reintroduce. Spec's „Erinnerung in der Oberfläche“ is covered only by the last-export date on the export page.
+- Work directly on `main` (user's decision); no feature branches/PRs. Still run `node tests/e2e.mjs` before every push.
 - Identifiers and JSON keys are English; UI is German (glossary maps them).
 - All stores created in DB version 1 so later stages need no IndexedDB upgrade unless indexes change.
 - Choice lists are global (not per project); on import only missing lists are added, local lists win.

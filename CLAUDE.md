@@ -36,7 +36,7 @@ Simple, readable code for humans. Each module starts with a header comment (purp
 
 ## Workflow
 - Each stage (spec „Ausbaustufen“): plan → implement → browser test.
-- **Before every PR: `node tests/e2e.mjs` must pass** (headless Chromium, serves the app under a sub-path like Pages). Look at the screenshot in `tests/output/`.
+- Work directly on `main` (pushing deploys to Pages). **Before every push: `node tests/e2e.mjs` must pass** (headless Chromium, serves the app under a sub-path like Pages). Look at the screenshot in `tests/output/`.
 - After each stage/session: update `docs/dev/status.md`, `docs/dev/data-model.md` (if schema changed), extend `examples/beispielprojekt.json` with data for new areas.
 
 ## Doc map

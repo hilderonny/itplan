@@ -32,8 +32,7 @@ a { color: var(--color-primary); }
 .app-header nav a.active, .app-header nav a:hover { background: rgba(255, 255, 255, .18); }
 .app-footer { padding: .75rem 1rem; font-size: .85rem; color: var(--color-muted); text-align: center; }
 
-/* Banner, messages, cards */
-.banner { padding: .6rem 1rem; background: #fff4d6; border-bottom: 1px solid #e8d18a; text-align: center; }
+/* Messages, cards */
 .message { padding: .5rem .75rem; border-radius: var(--radius); }
 .message.error { background: #fde8e7; color: var(--color-danger); }
 .message.ok { background: #e6f4ea; color: var(--color-ok); }
@@ -80,7 +79,7 @@ td.actions button { margin-left: .25rem; }
 /* Print basics (document print views follow in later stages) */
 @page { size: A4; margin: 20mm 15mm; }
 @media print {
-  .app-header, .app-footer, .banner, .buttons, button { display: none !important; }
+  .app-header, .app-footer, .buttons, button { display: none !important; }
   body { background: #fff; }
   main { max-width: none; padding: 0; }
   thead { display: table-header-group; }

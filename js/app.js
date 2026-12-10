@@ -11,7 +11,6 @@ import { openDb } from './data/db.js';
 import ProjectList from './components/ProjectList.js';
 import ProjectForm from './components/ProjectForm.js';
 import DataTransfer from './components/DataTransfer.js';
-import BackupReminder from './components/BackupReminder.js';
 
 /** Route name → page component. */
 const PAGES = {
@@ -22,7 +21,6 @@ const PAGES = {
 };
 
 const App = {
-  components: { BackupReminder },
   setup() {
     const page = computed(() => PAGES[route.name] ?? ProjectList);
     const persisted = ref(null);
@@ -43,7 +41,6 @@ const App = {
         <a href="#/data" :class="{ active: route.name === 'data' }">Export / Import</a>
       </nav>
     </header>
-    <BackupReminder />
     <main>
       <component :is="page" />
     </main>

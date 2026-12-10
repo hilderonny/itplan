@@ -13,7 +13,7 @@ node tests/e2e.mjs
 0. every app file under `css/ js/ icons/` is listed in `sw.js`
 1. start page under sub-path, empty hint
 2. create project (UUID route) · 3. edit + reload persistence
-4. backup reminder before export · 5. export all (format, schemaVersion, choice lists), reminder disappears
+5. export all (format, schemaVersion, choice lists)
 6. delete + re-import · 7. import conflict → overwrite · 8. invalid file rejected
 9. example project imports · 10. offline reload via service worker
 plus: no console errors, no requests to external hosts.
