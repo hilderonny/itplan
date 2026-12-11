@@ -14,6 +14,9 @@ import { expandRange, portNumbers, parseConnectors } from '../js/logic/bulk.js';
 import { readFileSync } from 'node:fs';
 import { checkProject, checkPremises, checkHardware, checkCabling, checkNetworks } from '../js/logic/completeness.js';
 import { PAGES, getHelp, searchHelp } from '../js/help/index.js';
+import { esc, table } from '../js/documents/blocks.js';
+import { rackSvg } from '../js/documents/rackSvg.js';
+import { buildTechnicalDocument, scopeToSite, compactRanges } from '../js/documents/technical.js';
 import { buildCablingIndex, tracePath, reversePath, portLabel, endsAtPassive } from '../js/logic/pathTrace.js';
 
 let failures = 0;
@@ -243,8 +246,52 @@ test('help pages are complete and searchable', () => {
   assert.equal(getHelp('glossary').title, 'Glossar');
 });
 test('every entity help id exists', () => {
-  const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists'];
+  const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists', 'technical-documentation'];
   for (const id of ids) assert.ok(getHelp(id), id);
+});
+
+// ---------- documents ----------
+test('esc and table escape user data', () => {
+  assert.equal(esc('<b>"x" & \'y\''), '&lt;b&gt;&quot;x&quot; &amp; &#39;y&#39;');
+  assert.ok(!table(['A'], [['<script>alert(1)</script>']]).includes('<script>'));
+});
+test('rackSvg draws items and marks conflicts', () => {
+  const svg = rackSvg({ name: 'R1', heightUnits: 10 }, [
+    { name: 'SW<1>', rackPosition: 5, heightUnits: 1, kind: 'device' },
+    { name: 'SRV', rackPosition: 5, heightUnits: 2, kind: 'device' },
+  ]);
+  assert.ok(svg.startsWith('<svg') && svg.includes('SW&lt;1&gt;'));
+  assert.equal((svg.match(/rack-conflict/g) ?? []).length, 2);
+});
+test('compactRanges', () => {
+  assert.equal(compactRanges(['1', '2', '3', '5', '9', '10']), '1–3, 5, 9–10');
+});
+test('technical document from the example project', () => {
+  const doc = buildTechnicalDocument(example, { date: '2026-12-11', version: '2.1' });
+  assert.deepEqual(doc.chapters.map((c) => c.id), ['sites', 'racks', 'inventory', 'networks', 'ipplan', 'patchlist', 'findings']);
+  assert.ok(doc.html.includes('Version</dt><dd>2.1'));
+  assert.ok(doc.html.includes('11.12.2026'));
+  assert.ok(doc.html.includes('<td>D-101</td><td>A</td><td>Büro 1.01</td><td>PC-101 · eth0</td><td>PF-01 · 1</td><td>SW-ACC-01 · Gi1/0/1</td><td>Clients (VLAN 20)</td>'));
+  assert.ok(doc.html.includes('Patchfeld PF-01, Port 7 (Vorderseite): kein Kabel'));
+  assert.ok(doc.html.includes('Unbelegte Ports: 9–24'));
+  assert.ok(doc.html.includes('SRV-02: Seriennummer fehlt.'));
+  assert.equal((doc.html.match(/<svg class="rack-svg"/g) ?? []).length, 1);
+});
+test('technical document escapes names', () => {
+  const data = structuredClone(example);
+  data.device[0].name = '<img src=x onerror=alert(1)>';
+  const doc = buildTechnicalDocument(data, {});
+  assert.ok(!doc.html.includes('<img src=x'));
+});
+test('scopeToSite keeps only records of the site', () => {
+  const data = structuredClone(example);
+  data.site.push({ id: 'other', name: 'Außenstelle' });
+  data.room.push({ id: 'r2', siteId: 'other', name: 'Lager' });
+  const scoped = scopeToSite(data, 'other');
+  assert.deepEqual(scoped.room.map((r) => r.id), ['r2']);
+  assert.equal(scoped.device.length, 0);
+  assert.equal(scoped.network.length, example.network.length);
+  assert.equal(scopeToSite(data, null), data);
 });
 
 console.log(failures ? `\n${failures} test(s) failed.` : '\nAll unit tests passed.');

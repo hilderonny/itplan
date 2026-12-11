@@ -7,8 +7,8 @@ _Update at the end of every session. Newest information first._
 |---|---|---|
 | 1 | Skeleton: PWA, service worker, IndexedDB layer, project management, JSON export/import | **done** |
 | 2 | Inventory and network: sites, rooms, racks, devices, ports, patch panels, outlets, cables, networks, IPs; help pages (wizard removed) | **done** |
-| 3 | First document: technical documentation incl. rack view and patch list | next |
-| 4 | Progress: rule catalogue, manual tasks, traffic-light overview | open |
+| 3 | First document: technical documentation incl. rack view and patch list | **done** |
+| 4 | Progress: rule catalogue, manual tasks, traffic-light overview | next |
 | 5 | Operations, security, organisation: remaining entities, help pages, documents | open |
 | 6 | Acceptance and polish: tests, open items, handover protocol, network diagram, search | open |
 
@@ -40,7 +40,19 @@ _Update at the end of every session. Newest information first._
 - Import "keep" option skips conflicting records (in addition to spec's "overwrite").
 - Polymorphic references use `refType` + `refId`.
 
-## Next steps (stage 3: technical documentation)
+## Stage 3 – delivered
+- Print view `#/print/:id/:doc` (`PrintView`, outside the project frame; nav section „Dokumente“). Documents registered in `DOCUMENTS` there.
+- `js/documents/blocks.js` (esc, table, facts, section, chapter, toc, cover, note), `rackSvg.js`, `technical.js` (`buildTechnicalDocument`, `scopeToSite`, `compactRanges`) — pure, unit-tested.
+- Chapters: 1 Projekt und Standorte, 2 Rackansichten (SVG + table, conflicts red), 3 Geräteinventar, 4 Netze (table; graphical network plan is stage 6), 5 IP-Plan, 6 Patchliste (outlet connectors traced end device → patch panel → switch port + network; per patch panel used ports + compact list of free ports; direct connections), 7 Offene Befunde (from `completeness.js`).
+- Print CSS: A4, chapters on new pages, repeating table heads, running header (project header text · document title) and „Seite x von y“ via `@page` margin boxes (Chromium 131+, injected at runtime), none on the cover. Site filter shown when the project has >1 site.
+- New project field `documentVersion` (Stammdaten, default 1.0). Help page `technical-documentation`.
+
+## Next steps (stage 4: progress)
+- Rule catalogue (`js/logic/rules/`?): each rule = pure function (project data → findings with entity ref), registered with document area and severity (Fehler/Warnung/Hinweis); start from `completeness.js` and the spec's examples (backup/monitoring/contracts rules only once stage 5 entities exist).
+- Accept findings with reason (store `findingAcceptance`), manual tasks (`task` store, predefined checklist + own tasks, status + date).
+- Overview page with traffic light per document area and project, list of open findings/tasks linking to the record (no wizard). Replace chapter 7 of the technical document with the rule results for its area.
+
+## Old next steps (stage 3, done)
 - Print view route (outside project frame, e.g. `#/print/:projectId/technical`), print CSS (`@page` A4, page breaks, repeating table heads), cover page, TOC, optional site filter.
 - Reusable document building blocks in `js/documents/` (chapter, table, cover, graphic); documents only read `loadProjectData`.
 - SVG rack view from `js/logic/rack.js`; patch list from `pathTrace` (one row per outlet connector / switch port); inventory, IP plan, network list; closing note with open findings from `completeness.js` until stage 4 rules exist.

@@ -13,7 +13,7 @@ import { setLastProjectId } from '../settings.js';
 
 /** Empty project with all fields, so the form is fully reactive. */
 function emptyProject() {
-  return { name: '', description: '', status: 'planning', startDate: '', endDate: '', logo: '', headerText: '', note: '' };
+  return { name: '', description: '', status: 'planning', startDate: '', endDate: '', logo: '', headerText: '', documentVersion: '1.0', note: '' };
 }
 
 export default {
@@ -90,6 +90,7 @@ export default {
         <fieldset>
           <legend>Dokumente</legend>
           <label>Kopfzeile <input v-model="project.headerText" name="headerText" placeholder="z. B. Firmenname"></label>
+          <label>Dokumentversion <input v-model="project.documentVersion" name="documentVersion" placeholder="z. B. 1.0"></label>
           <label>Logo <input type="file" accept="image/*" @change="onLogo"></label>
           <div v-if="project.logo" class="logo-preview">
             <img :src="project.logo" alt="Logo">

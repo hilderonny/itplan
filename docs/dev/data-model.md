@@ -16,7 +16,7 @@ Dates without time (`startDate`, `dueDate` …) are `YYYY-MM-DD` strings. ⟨nam
 ## Stores
 | Store | Fields | Relations |
 |---|---|---|
-| project | name, description, status (`planning`/`implementation`/`handedOver`/`operation`), startDate, endDate, logo (data URL), headerText | – |
+| project | name, description, status (`planning`/`implementation`/`handedOver`/`operation`), startDate, endDate, logo (data URL), headerText, documentVersion (printed on document covers) | – |
 | site | name, street, zip, city | – |
 | room | name, type ⟨roomType⟩ | siteId |
 | contact | name, company, role, phone, email | – |

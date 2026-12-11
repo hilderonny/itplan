@@ -14,6 +14,7 @@ import ProjectLayout from './components/ProjectLayout.js';
 import DataTransfer from './components/DataTransfer.js';
 import ChoiceListEditor from './components/ChoiceListEditor.js';
 import HelpPage from './components/HelpPage.js';
+import PrintView from './components/PrintView.js';
 import { loadChoices } from './model/choices.js';
 
 /** Route name → page component. */
@@ -21,6 +22,7 @@ const PAGES = {
   projects: ProjectList,
   projectNew: ProjectForm,
   choiceLists: ChoiceListEditor,
+  print: PrintView,
   help: HelpPage,
   helpPage: HelpPage,
   data: DataTransfer,

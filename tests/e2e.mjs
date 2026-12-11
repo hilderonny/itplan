@@ -385,6 +385,25 @@ try {
   await page.waitForSelector('[data-test=port-table]');
   await page.screenshot({ path: join(OUTPUT, 'outlet.png'), fullPage: true });
 
+  // 9g. Technical documentation (stage 3): print view and PDF
+  await page.goto(`${baseUrl}#/projects`);
+  await page.click('text=Beispielprojekt Musterfirma');
+  await page.click('[data-test=nav-doc-technical]');
+  await page.waitForSelector('[data-test=document]');
+  for (const title of ['1 Projekt und Standorte', '2 Rackansichten', '3 Geräteinventar', '5 IP-Plan', '6 Patchliste', '7 Offene Befunde']) {
+    check(await page.locator('[data-test=document] h2', { hasText: title }).count() === 1, `document chapter „${title}“`);
+  }
+  check(await page.locator('[data-test=document] svg.rack-svg').count() === 1, 'document contains rack view');
+  check(await visible(page, '[data-test=document] >> text=Patchfeld PF-01, Port 7 (Vorderseite): kein Kabel'), 'patch list marks broken path');
+  await page.screenshot({ path: join(OUTPUT, 'document.png') });
+  await page.emulateMedia({ media: 'print' });
+  const pdf = await page.pdf({ path: join(OUTPUT, 'technische-dokumentation.pdf'), format: 'A4' });
+  const pageCount = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+  check(pageCount >= 8, `PDF has ${pageCount} pages`);
+  await page.emulateMedia({ media: 'screen' });
+  await page.click('text=← Zurück zum Projekt');
+  await page.waitForSelector('[data-test=project-overview]');
+
   // 9f. Help: context panel, reference, full-text search, hide help
   await page.click('[data-test=nav-device]');
   check(await visible(page, '[data-test=help-panel] >> text=Hilfe: Geräte'), 'context help panel on device list');

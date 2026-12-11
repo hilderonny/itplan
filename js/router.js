@@ -19,6 +19,7 @@ const ROUTES = [
   { name: 'entityItem', pattern: '/project/:id/item/:store/:itemId' },
   { name: 'paths', pattern: '/project/:id/paths' },
   { name: 'project', pattern: '/project/:id' },
+  { name: 'print', pattern: '/print/:id/:doc' },
   { name: 'choiceLists', pattern: '/lists' },
   { name: 'help', pattern: '/help' },
   { name: 'helpPage', pattern: '/help/:pageId' },
@@ -63,6 +64,7 @@ export const link = {
   projectEdit: (projectId) => `#/project/${projectId}/edit`,
   list: (projectId, store, query) => `#/project/${projectId}/list/${store}${toQuery(query)}`,
   item: (projectId, store, itemId) => `#/project/${projectId}/item/${store}/${itemId}`,
+  print: (projectId, doc) => `#/print/${projectId}/${doc}`,
   paths: (projectId, query) => `#/project/${projectId}/paths${toQuery(query)}`,
   newItem: (projectId, store, query) => `#/project/${projectId}/item/${store}/new${toQuery(query)}`,
 };

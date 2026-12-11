@@ -47,6 +47,7 @@ components (UI, German texts) ──► js/model/* (entity definitions, project 
 | `js/logic/` | pure domain logic: `ip`, `rack`, `bulk` (ranges, port numbers), `pathTrace` (cable path tracing); later rules |
 | `js/components/` | page and widget components |
 | `js/util/` | small helpers (download) |
+| `js/documents/` | print documents: `blocks.js` (escaped HTML building blocks), `rackSvg.js`, one module per document (`technical.js`) — pure functions |
 | `js/help/` | help system: `index.js` (registry, `getHelp`, `searchHelp`), `pages/*.js` (one page each), `glossary.js` |
 | `examples/` | `build-example.mjs` → `beispielprojekt.json` (stable ids) |
 | `tests/unit.mjs` | Node tests for pure logic |
@@ -73,6 +74,8 @@ Use `data-test="…"` attributes for elements the e2e test needs.
 **Add a field:** add to the form/defaults, document in `data-model.md`; existing records lack it, so read with a fallback (or add a migration that fills it).
 
 **Add a help page:** module in `js/help/pages/` exporting `{ id, title, what, when[], content[], example (HTML), mistakes[], further[] }` (spec's 6-part structure, German) → add to a chapter in `CHAPTERS` (`js/help/index.js`) → reference via `helpId` (entity) or `<HelpPanel help-id=…>` → add to `sw.js` → `tests/unit.mjs` checks completeness.
+
+**Add a document:** pure builder in `js/documents/<name>.js` returning `{title, chapters, html}` built only from `blocks.js` (always `esc()` user data; `raw()` only for block output) → register in `DOCUMENTS` in `PrintView.js` (+ helpId) → nav link in `ProjectLayout` → help page → unit test on the example project + e2e/PDF check.
 
 **Add a completeness check:** pure function in `js/logic/completeness.js` returning `{text, store, id}` findings, with unit test.
 
