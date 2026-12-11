@@ -38,8 +38,8 @@ Dates without time (`startDate`, `dueDate` …) are `YYYY-MM-DD` strings. ⟨nam
 | sla | availabilityPercent, responseTime | serviceId |
 | acceptanceTest | kind, date, result (`passed`/`limited`/`failed`), evidence | refType/refId |
 | openItem | description, dueDate, status (`open`/`inProgress`/`done`) | responsibleContactId, refType/refId (any store) |
-| task | description, status (`open`/`inProgress`/`done`), doneAt, predefined (bool) | – |
-| findingAcceptance | ruleId, reason | refType/refId |
+| task | area (`technical`/`operations`/`security`/`organisation`/`acceptance`), description, status (`open`/`inProgress`/`done`), doneAt, predefined (bool) | – |
+| findingAcceptance | ruleId (stable id from `js/logic/rules.js`), reason | refType/refId (record the finding is about; `port` possible) |
 | choiceList (global) | `id` = list name, entries[{value, label, passive?}] | no projectId |
 
 Indexes: `projectId` on all project-bound stores, plus FK indexes listed in `STORES` in `schema.js`.
@@ -50,6 +50,7 @@ Indexes: `projectId` on all project-bound stores, plus FK indexes listed in `STO
 | room.siteId, rack.roomId, device.rackId/roomId, patchPanel.rackId, outlet.roomId, ipAddress.networkId | block |
 | port.ownerId (device/patchPanel/outlet), cable.portAId/portBId, ipAddress.deviceId | cascade |
 | port.coupledPortId, port.networkId, port.taggedNetworkIds | clear |
+| findingAcceptance.refId (matched by refType) | cascade |
 
 Add every new relation there (stage 5 entities too).
 

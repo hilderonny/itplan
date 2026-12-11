@@ -13,6 +13,7 @@
 import { transaction, promisify } from './db.js';
 import { STORE_NAMES, CHOICE_LIST_STORE } from './schema.js';
 import { planDeletion, clearedRecords } from './integrity.js';
+import { DEFAULT_TASKS } from '../logic/progress.js';
 
 /** Current time as ISO string (one place, so tests can rely on the format). */
 export function now() {
@@ -296,6 +297,16 @@ export async function copyDevice(deviceId) {
     await saveMany('port', ports.map((p) => ({ ...p, id: undefined, createdAt: undefined, ownerId: saved.id, coupledPortId: null })));
   }
   return saved;
+}
+
+/**
+ * Creates the predefined checklist (manual tasks) of a project.
+ * @returns {Promise<object[]>} the created task records
+ */
+export function createDefaultTasks(projectId) {
+  return saveMany('task', DEFAULT_TASKS.map((t) => ({
+    projectId, area: t.area, description: t.description, status: 'open', doneAt: '', predefined: true,
+  })));
 }
 
 /** True if at least one project exists. */

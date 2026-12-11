@@ -51,7 +51,10 @@ export default {
       project.value = { ...emptyProject(), ...record };
       setLastProjectId(record.id);
       saved.value = true;
-      if (isNew) navigate(link.project(record.id));
+      if (isNew) {
+        await repo.createDefaultTasks(record.id); // predefined checklist for every new project
+        navigate(link.project(record.id));
+      }
       else await ctx?.reload();
     }
 

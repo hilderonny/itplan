@@ -176,6 +176,11 @@ try {
   await page.setInputFiles('[data-test=import-file]', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"foo":1}') });
   check(await page.locator('[data-test=import-error]').isVisible(), 'invalid file rejected');
 
+  // new projects get the predefined checklist
+  await page.goto(projectUrl.replace(/\/edit$/, '/progress'));
+  await page.waitForSelector('[data-test=progress-page]');
+  check(await page.locator('[data-test=task]').count() === 10, 'new project has 10 predefined tasks');
+
   // 9a. Inventory: site → room → rack → device chain (stage 2a)
   const overviewUrl = projectUrl.replace(/\/edit$/, '');
   await page.goto(overviewUrl);
@@ -403,6 +408,39 @@ try {
   await page.emulateMedia({ media: 'screen' });
   await page.click('text=← Zurück zum Projekt');
   await page.waitForSelector('[data-test=project-overview]');
+
+  // 9h. Progress (stage 4): traffic lights, accept a finding, tasks
+  await page.click('[data-test=nav-progress]');
+  await page.waitForSelector('[data-test=progress-page]');
+  check(await page.locator('.area-card').count() === 5, 'progress shows 5 document areas');
+  check((await page.locator('[data-test=area-technical]').innerText()).includes('2 Warn.'), 'technical area: 2 open warnings');
+  check(await visible(page, '[data-test=finding-path-ends-passive] >> text=Pfad von DR-102 endet'), 'broken path listed as finding');
+  await page.screenshot({ path: join(OUTPUT, 'progress.png'), fullPage: true });
+  const serialFinding = page.locator('[data-test=finding-device-serial]', { hasText: 'SRV-02' });
+  await serialFinding.locator('[data-test=accept]').click();
+  await page.click('[data-test=accept-save]');
+  check(await visible(page, 'text=Bitte eine Begründung angeben.'), 'accepting requires a reason');
+  await page.fill('[data-test=accept-reason]', 'Seriennummer wird beim Hersteller nachgefragt');
+  await page.click('[data-test=accept-save]');
+  await page.waitForFunction(() => document.querySelector('[data-test=area-technical]').innerText.includes('1 Warn.'));
+  check(true, 'accepted finding no longer counts');
+  await page.check('[data-test=show-accepted]');
+  check(await visible(page, 'text=Akzeptiert: Seriennummer wird beim Hersteller nachgefragt'), 'accepted finding shown with reason');
+  // tasks
+  const before = await page.locator('[data-test=area-acceptance]').innerText();
+  await page.locator('[data-test=task]', { hasText: 'Übergabeprotokoll unterschrieben' }).locator('input[type=checkbox]').check();
+  await page.waitForFunction((b) => document.querySelector('[data-test=area-acceptance]').innerText !== b, before);
+  check((await page.locator('[data-test=area-acceptance]').innerText()).includes('Aufgaben 1/3'), 'checking a task updates the area');
+  await page.fill('[data-test=task-new]', 'Abschlussgespräch geführt');
+  await page.click('.add-row button');
+  check(await visible(page, '[data-test=task] input[value="Abschlussgespräch geführt"]'), 'own task added');
+  check(await visible(page, '[data-test=nav-progress] .light'), 'navigation shows traffic light');
+  await page.click('[data-test=nav-doc-technical]');
+  await page.waitForSelector('[data-test=document]');
+  check(!(await page.locator('[data-test=document]').innerText()).includes('SRV-02: Seriennummer fehlt.'), 'accepted finding not in document');
+  await page.click('text=← Zurück zum Projekt');
+  await page.waitForSelector('[data-test=overview-progress]');
+  check(await visible(page, '[data-test=overview-progress] >> text=Fortschritt'), 'overview shows progress summary');
 
   // 9f. Help: context panel, reference, full-text search, hide help
   await page.click('[data-test=nav-device]');

@@ -12,6 +12,7 @@
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { DEFAULT_TASKS } from '../js/logic/progress.js';
 
 const TIMESTAMP = '2026-12-11T09:00:00.000Z';
 
@@ -188,6 +189,21 @@ for (const [dev, port, n] of [['SRV-01', 'eth0', 1], ['SRV-01', 'eth1', 2], ['SR
 cable(ports['USV-01'].mgmt, core(8), 'patch', { color: 'grey', lengthM: 3 });
 cable(ports['FW-01'].port1, core(23), 'patch', { color: 'red', lengthM: 1, label: 'FW-Trunk' });
 cable(ports['SW-ACC-01']['Gi1/0/48'], core(24), 'patch', { category: 'os2', color: 'yellow', lengthM: 1, label: 'Uplink ACC-01' });
+
+// ---------- Progress: checklist and an accepted finding ----------
+const doneTasks = {
+  'Beschriftung vor Ort mit der Dokumentation abgeglichen': '2026-12-02',
+  'Zugangsdaten im Passwortsafe hinterlegt': '2026-11-20',
+};
+for (const t of DEFAULT_TASKS) {
+  const doneAt = doneTasks[t.description] ?? '';
+  add('task', t.description, { area: t.area, description: t.description, status: doneAt ? 'done' : 'open', doneAt, predefined: true });
+}
+add('task', 'own:wlan', { area: 'acceptance', description: 'WLAN-Ausleuchtung in Etage 2 gemessen', status: 'inProgress', doneAt: '', predefined: false });
+add('findingAcceptance', 'TEL-101:serial', {
+  ruleId: 'device-serial', refType: 'device', refId: devices['TEL-101'].id,
+  reason: 'Leasing-Telefon des Providers, Seriennummer wird dort geführt.',
+});
 
 // ---------- Write file ----------
 const file = {

@@ -24,10 +24,12 @@
 | SLA | `sla` | |
 | Test (Abnahme) | `acceptanceTest` | |
 | Offener Punkt | `openItem` | |
-| Aufgabe | `task` | |
-| Akzeptierter Befund | `findingAcceptance` | |
+| Aufgabe | `task` | Dokumentbereich = `area` |
+| Akzeptierter Befund | `findingAcceptance` | key: ruleId + refType + refId; Begründung = `reason` |
 | Auswahlliste | `choiceList` | global |
 | Notiz / angelegt / geändert | `note` / `createdAt` / `updatedAt` | |
 | Bezug (Gerät oder Dienst …) | `refType` + `refId` | |
-| Befund | finding | result of a progress rule (stage 4) |
+| Befund | finding | result of a rule in `js/logic/rules.js`; Schwere: Fehler `error`, Warnung `warning`, Hinweis `hint` |
+| Dokumentbereich | area | `technical`, `operations`, `security`, `organisation`, `acceptance` (`AREAS` in progress.js) |
+| Fortschritt / Ampel | progress / light | `computeProgress`; light red/yellow/green/none |
 | Pfadverfolgung | path tracing | derived, never stored |

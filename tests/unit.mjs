@@ -12,7 +12,8 @@ import { occupiedUnits, rackOccupancy, placementWarnings } from '../js/logic/rac
 import { planDeletion, clearedRecords } from '../js/data/integrity.js';
 import { expandRange, portNumbers, parseConnectors } from '../js/logic/bulk.js';
 import { readFileSync } from 'node:fs';
-import { checkProject, checkPremises, checkHardware, checkCabling, checkNetworks } from '../js/logic/completeness.js';
+import { RULES, evaluateRules } from '../js/logic/rules.js';
+import { computeProgress, AREAS, DEFAULT_TASKS } from '../js/logic/progress.js';
 import { PAGES, getHelp, searchHelp } from '../js/help/index.js';
 import { esc, table } from '../js/documents/blocks.js';
 import { rackSvg } from '../js/documents/rackSvg.js';
@@ -210,29 +211,55 @@ test('portLabel', () => {
   assert.equal(portLabel({ connector: '12', side: 'back' }), '12 (Rückseite)');
 });
 
-// ---------- completeness.js (on the example project) ----------
+// ---------- rules.js / progress.js (on the example project) ----------
 const example = JSON.parse(readFileSync(new URL('../examples/beispielprojekt.json', import.meta.url), 'utf8')).data;
-const texts = (findings) => findings.map((f) => f.text);
-test('example project: steps 1 and 2 complete', () => {
-  assert.deepEqual(checkProject(example), []);
-  assert.deepEqual(checkPremises(example), []);
+const findingsOf = (data, ruleId) => evaluateRules(data).find((r) => r.rule.id === ruleId).findings.map((f) => f.text);
+test('rule catalogue is well-formed', () => {
+  const areaIds = AREAS.map((a) => a.id);
+  assert.equal(new Set(RULES.map((r) => r.id)).size, RULES.length, 'unique rule ids');
+  for (const r of RULES) {
+    assert.ok(areaIds.includes(r.area) && ['error', 'warning', 'hint'].includes(r.severity) && r.title && getHelp(r.helpId), r.id);
+  }
 });
-test('example project: SRV-02 without serial number', () => {
-  assert.deepEqual(texts(checkHardware(example)), ['SRV-02: Seriennummer fehlt.']);
+test('example project: expected findings', () => {
+  assert.deepEqual(findingsOf(example, 'device-serial'), ['SRV-02: Seriennummer fehlt.', 'TEL-101: Seriennummer fehlt.']);
+  assert.deepEqual(findingsOf(example, 'path-ends-passive'), ['Pfad von DR-102 endet: Patchfeld PF-01, Port 7 (Vorderseite): kein Kabel.']);
+  assert.deepEqual(findingsOf(example, 'ip-valid'), []);
+  assert.deepEqual(findingsOf(example, 'rack-overlap'), []);
+  assert.deepEqual(findingsOf(example, 'device-ip'), []);
 });
-test('example project: broken printer path found', () => {
-  const t = texts(checkCabling(example));
-  assert.ok(t.includes('Pfad von DR-102 endet: Patchfeld PF-01, Port 7 (Vorderseite): kein Kabel.'), t.join(' | '));
+test('rules detect errors', () => {
+  const data = structuredClone(example);
+  data.ipAddress[1].address = data.ipAddress[0].address; // duplicate
+  data.device.find((d) => d.name === 'SRV-01').rackPosition = 17; // overlaps SRV-02
+  assert.equal(findingsOf(data, 'ip-valid').filter((t) => t.includes('mehrfach')).length, 2);
+  assert.match(findingsOf(data, 'rack-overlap')[0], /Überschneidung bei HE 17, 18/);
+  const sw = { project: [{ id: 'p' }], device: [{ id: 's', name: 'SW', type: 'switch', serialNumber: 'x', roomId: 'r' }], port: [] };
+  assert.deepEqual(findingsOf(sw, 'network-device-ports'), ['SW hat noch keine Ports.']);
 });
-test('example project: networks complete', () => {
-  assert.deepEqual(checkNetworks(example), []);
+test('progress: acceptance, tasks, traffic lights', () => {
+  const result = computeProgress(evaluateRules(example), example.findingAcceptance, example.task);
+  const tech = result.areas.find((a) => a.id === 'technical');
+  assert.equal(tech.light, 'yellow'); // open warnings
+  assert.equal(tech.warnings, 2); // SRV-02 serial, printer path; TEL-101 is accepted
+  assert.ok(result.findings.some((f) => f.accepted && f.text.startsWith('TEL-101')));
+  const security = result.areas.find((a) => a.id === 'security');
+  assert.equal(security.percent, 50); // 1 of 2 tasks, no rules yet
+  // all tasks done + all findings accepted → green
+  const tasks = example.task.map((t) => ({ ...t, status: 'done' }));
+  const acceptAll = result.findings.map((f) => ({ ruleId: f.rule.id, refType: f.refType, refId: f.refId }));
+  const done = computeProgress(evaluateRules(example), acceptAll, tasks);
+  assert.ok(done.areas.every((a) => a.light === 'green' && a.percent === 100));
+  assert.equal(done.total.light, 'green');
+  // red on open error
+  const broken = structuredClone(example);
+  broken.ipAddress[0].address = '192.168.1.1';
+  assert.equal(computeProgress(evaluateRules(broken), [], []).total.light, 'red');
 });
-test('checks on empty project', () => {
-  const empty = { project: [{ id: 'p' }] };
-  assert.equal(checkProject(empty).length, 2);
-  assert.deepEqual(checkHardware(empty), []);
-  const sw = { device: [{ id: 's', name: 'SW', type: 'switch', serialNumber: 'x', roomId: 'r' }], port: [] };
-  assert.deepEqual(texts(checkHardware(sw)), ['SW hat noch keine Ports.']);
+test('progress: empty project', () => {
+  const result = computeProgress(evaluateRules({ project: [{ id: 'p', startDate: '2026-01-01', endDate: '2026-02-01' }] }), [], []);
+  assert.equal(result.areas.find((a) => a.id === 'operations').light, 'none');
+  assert.equal(DEFAULT_TASKS.length, 10);
 });
 
 // ---------- help ----------
@@ -246,7 +273,7 @@ test('help pages are complete and searchable', () => {
   assert.equal(getHelp('glossary').title, 'Glossar');
 });
 test('every entity help id exists', () => {
-  const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists', 'technical-documentation'];
+  const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists', 'technical-documentation', 'progress'];
   for (const id of ids) assert.ok(getHelp(id), id);
 });
 
@@ -274,7 +301,8 @@ test('technical document from the example project', () => {
   assert.ok(doc.html.includes('<td>D-101</td><td>A</td><td>Büro 1.01</td><td>PC-101 · eth0</td><td>PF-01 · 1</td><td>SW-ACC-01 · Gi1/0/1</td><td>Clients (VLAN 20)</td>'));
   assert.ok(doc.html.includes('Patchfeld PF-01, Port 7 (Vorderseite): kein Kabel'));
   assert.ok(doc.html.includes('Unbelegte Ports: 9–24'));
-  assert.ok(doc.html.includes('SRV-02: Seriennummer fehlt.'));
+  assert.ok(doc.html.includes('Warnung: SRV-02: Seriennummer fehlt.'));
+  assert.ok(!doc.html.includes('TEL-101: Seriennummer fehlt.'), 'accepted finding not listed');
   assert.equal((doc.html.match(/<svg class="rack-svg"/g) ?? []).length, 1);
 });
 test('technical document escapes names', () => {

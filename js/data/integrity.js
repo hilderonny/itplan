@@ -56,7 +56,7 @@ function referencesTo(data, targetStore, targetId, onDelete) {
   for (const ref of REFERENCES) {
     if (ref.target !== targetStore || ref.onDelete !== onDelete) continue;
     for (const record of data[ref.store] ?? []) {
-      if (ref.ownerType && record.ownerType !== ref.ownerType) continue;
+      if (ref.when && Object.entries(ref.when).some(([k, v]) => record[k] !== v)) continue;
       const value = record[ref.field];
       const hit = ref.many ? Array.isArray(value) && value.includes(targetId) : value === targetId;
       if (hit) result.push({ store: ref.store, record, field: ref.field, many: !!ref.many });

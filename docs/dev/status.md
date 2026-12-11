@@ -8,8 +8,8 @@ _Update at the end of every session. Newest information first._
 | 1 | Skeleton: PWA, service worker, IndexedDB layer, project management, JSON export/import | **done** |
 | 2 | Inventory and network: sites, rooms, racks, devices, ports, patch panels, outlets, cables, networks, IPs; help pages (wizard removed) | **done** |
 | 3 | First document: technical documentation incl. rack view and patch list | **done** |
-| 4 | Progress: rule catalogue, manual tasks, traffic-light overview | next |
-| 5 | Operations, security, organisation: remaining entities, help pages, documents | open |
+| 4 | Progress: rule catalogue, manual tasks, traffic-light overview | **done** |
+| 5 | Operations, security, organisation: remaining entities, help pages, documents | next |
 | 6 | Acceptance and polish: tests, open items, handover protocol, network diagram, search | open |
 
 ## Stage 2 plan (sub-steps, each tested and pushed to main)
@@ -17,7 +17,7 @@ _Update at the end of every session. Newest information first._
 - **2b – done:** ports in device form + bulk creation (e.g. 48 ports, prefix), switch port `networkId`/`taggedNetworkIds`, `markedFree`; patch panels (auto front/back port pairs, `portCount`); outlets (single or range „D-101 bis D-124“, connectors „A,B“ → port pairs); cables with port picker (free ports only, one cable per port enforced in repository); `js/logic/pathTrace.js` + `PathView` SVG + „Pfade“ page with quick search; derived network on outlet detail; extend example builder with full cabling incl. one deliberately broken path; unit tests for pathTrace/bulk.
   Delivered as planned; extras: port table on device/patch panel/outlet detail pages (`PortTable`), path orientation end device → switch, delete preview counts cascaded cables. Example now has 214 ports, 34 cables; printer DR-102 at D-104 A is the deliberately broken path (PF-01 port 7 not patched).
 - **2c – done:** wizard steps 1–5 (`#/project/:id/wizard/:step`, missing-info list, follow-up suggestions, last step per project in localStorage); help system `js/help/` (6-part pages, HelpPanel via `helpId`, field `hint`s exist already), reference `#/help` with TOC, glossary, full-text search, hide-help setting; help pages for all stage-2 areas; final example → send `examples/beispielprojekt.json` to the user.
-  Delivered: `js/help/` (13 pages + glossary, registry with full-text search), `HelpPanel`/`HelpContent`/`HelpPage` (`#/help`, `#/help/:id`), follow-up `suggestions` per entity. The wizard was built and then removed at the user's request (see Decisions); its checks survive as `js/logic/completeness.js`. Example file sent to user. „Beispiel als Vorlage übernehmen“ (optional in spec) not implemented.
+  Delivered: `js/help/` (13 pages + glossary, registry with full-text search), `HelpPanel`/`HelpContent`/`HelpPage` (`#/help`, `#/help/:id`), follow-up `suggestions` per entity. The wizard was built and then removed at the user's request (see Decisions); its checks became the rule catalogue in stage 4. Example file sent to user. „Beispiel als Vorlage übernehmen“ (optional in spec) not implemented.
 
 ## Stage 1 – delivered
 - All 24 project stores + global `choiceList` store created (full schema from day one, see data-model.md), default choice lists seeded.
@@ -43,19 +43,26 @@ _Update at the end of every session. Newest information first._
 ## Stage 3 – delivered
 - Print view `#/print/:id/:doc` (`PrintView`, outside the project frame; nav section „Dokumente“). Documents registered in `DOCUMENTS` there.
 - `js/documents/blocks.js` (esc, table, facts, section, chapter, toc, cover, note), `rackSvg.js`, `technical.js` (`buildTechnicalDocument`, `scopeToSite`, `compactRanges`) — pure, unit-tested.
-- Chapters: 1 Projekt und Standorte, 2 Rackansichten (SVG + table, conflicts red), 3 Geräteinventar, 4 Netze (table; graphical network plan is stage 6), 5 IP-Plan, 6 Patchliste (outlet connectors traced end device → patch panel → switch port + network; per patch panel used ports + compact list of free ports; direct connections), 7 Offene Befunde (from `completeness.js`).
+- Chapters: 1 Projekt und Standorte, 2 Rackansichten (SVG + table, conflicts red), 3 Geräteinventar, 4 Netze (table; graphical network plan is stage 6), 5 IP-Plan, 6 Patchliste (outlet connectors traced end device → patch panel → switch port + network; per patch panel used ports + compact list of free ports; direct connections), 7 Offene Befunde (since stage 4: rule results of area technical).
 - Print CSS: A4, chapters on new pages, repeating table heads, running header (project header text · document title) and „Seite x von y“ via `@page` margin boxes (Chromium 131+, injected at runtime), none on the cover. Site filter shown when the project has >1 site.
 - New project field `documentVersion` (Stammdaten, default 1.0). Help page `technical-documentation`.
 
-## Next steps (stage 4: progress)
-- Rule catalogue (`js/logic/rules/`?): each rule = pure function (project data → findings with entity ref), registered with document area and severity (Fehler/Warnung/Hinweis); start from `completeness.js` and the spec's examples (backup/monitoring/contracts rules only once stage 5 entities exist).
-- Accept findings with reason (store `findingAcceptance`), manual tasks (`task` store, predefined checklist + own tasks, status + date).
-- Overview page with traffic light per document area and project, list of open findings/tasks linking to the record (no wizard). Replace chapter 7 of the technical document with the rule results for its area.
+## Stage 4 – delivered
+- Rule catalogue `js/logic/rules.js` (15 rules, all area `technical` so far: project period, site address, room type, serial number, location/HE, rack overlap, network device without ports, switch port neither cabled nor „frei“, cabled switch port without network, outlet without installation cable, end-device path ending at passive component, unconnected end device, network range, IP valid/in range/unique, device without IP). Replaces the former `completeness.js`.
+- `js/logic/progress.js`: percentage per area = (objects without open finding + done tasks) / (objects + tasks); project total = average of rated areas; light red (open error) / yellow (open warning or unfinished task) / green / none.
+- Accept finding with mandatory reason (`findingAcceptance`, cascade-deleted with its record incl. ports); manual tasks (`task.area`, predefined checklist of 10 tasks created for every new project, button for existing projects, own tasks, status + done date).
+- `ProgressPage` (`#/project/:id/progress`, nav „Fortschritt“ with light + %), summary on the project overview, chapter 7 of the technical document = open findings of area technical (accepted ones omitted, count mentioned). Help page `progress`. Example: tasks (2 done, 1 own in progress) and accepted finding TEL-101 serial.
+
+## Next steps (stage 5: operations, security, organisation)
+- Entities with UI (entity definitions + help pages): contact, contract, sla (organisation); service (on device, dependencies, start order), backupJob, monitoringCheck, runbook (operations); permission, emergencyScenario (security). Polymorphic `refType/refId` fields need a picker (device or service) — extend FieldInput/ComboBox.
+- Rules from the spec for these areas: server without backup job (error), backup without restore test or older than 12 months (error), service without monitoring (warning), device without maintenance contract or contract ending within 90 days (warning), emergency scenario without RTO/RPO (error); add `findingAcceptance` cascade entries for new stores.
+- Documents: Betriebshandbuch, Sicherheit und Notfall, Organisatorisches (blocks.js; dependency graph of services as simple SVG).
+- Extend example builder with these entities.
 
 ## Old next steps (stage 3, done)
 - Print view route (outside project frame, e.g. `#/print/:projectId/technical`), print CSS (`@page` A4, page breaks, repeating table heads), cover page, TOC, optional site filter.
 - Reusable document building blocks in `js/documents/` (chapter, table, cover, graphic); documents only read `loadProjectData`.
-- SVG rack view from `js/logic/rack.js`; patch list from `pathTrace` (one row per outlet connector / switch port); inventory, IP plan, network list; closing note with open findings from `completeness.js` until stage 4 rules exist.
+- SVG rack view from `js/logic/rack.js`; patch list from `pathTrace` (one row per outlet connector / switch port); inventory, IP plan, network list; closing note with open findings.
 
 ## Old next steps (stage 2, done)
 - Project detail page as hub (instead of only the form), sub-navigation per area.

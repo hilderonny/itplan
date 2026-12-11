@@ -13,6 +13,9 @@ import ProjectForm from './ProjectForm.js';
 import EntityList from './EntityList.js';
 import EntityForm from './EntityForm.js';
 import PathsPage from './PathsPage.js';
+import ProgressPage from './ProgressPage.js';
+import { evaluateRules } from '../logic/rules.js';
+import { computeProgress } from '../logic/progress.js';
 
 /** Route name → page component inside the frame. */
 const PAGES = {
@@ -21,6 +24,7 @@ const PAGES = {
   entityList: EntityList,
   entityItem: EntityForm,
   paths: PathsPage,
+  progress: ProgressPage,
 };
 
 export default {
@@ -44,7 +48,11 @@ export default {
       active: route.params.store === store,
     })));
 
-    return { ctx, page, areas, route, link };
+    /** Overall traffic light for the navigation. */
+    const totalLight = computed(() => (ctx.loaded && ctx.project
+      ? computeProgress(evaluateRules(ctx.data), ctx.data.findingAcceptance ?? [], ctx.data.task ?? []).total
+      : null));
+    return { ctx, page, areas, route, link, totalLight };
   },
   template: `
     <div v-if="!ctx.loaded" class="loading">Lade …</div>
@@ -58,6 +66,9 @@ export default {
           {{ a.label }} <span class="count">{{ a.count }}</span>
         </a>
         <h3>Auswertung</h3>
+        <a :href="link.progress(ctx.projectId)" :class="{ active: route.name === 'progress' }" data-test="nav-progress">
+          Fortschritt <span v-if="totalLight" class="count"><span :class="'light light-' + totalLight.light"></span> {{ totalLight.percent ?? '–' }} %</span>
+        </a>
         <a :href="link.paths(ctx.projectId)" :class="{ active: route.name === 'paths' }" data-test="nav-paths">Pfade</a>
         <h3>Dokumente</h3>
         <a :href="link.print(ctx.projectId, 'technical')" data-test="nav-doc-technical">Technische Dokumentation</a>

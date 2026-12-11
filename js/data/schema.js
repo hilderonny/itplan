@@ -63,7 +63,8 @@ export const STORES = [
  *   block   – deletion of the target is refused while references exist
  *   clear   – the reference field is emptied
  * `field` may hold one id or (for `many: true`) an array of ids.
- * `ownerType` restricts a polymorphic owner reference to one target store.
+ * `when` restricts a polymorphic reference to records with these field
+ * values, e.g. { ownerType: 'device' } or { refType: 'site' }.
  */
 export const REFERENCES = [
   { store: 'room', field: 'siteId', target: 'site', onDelete: 'block' },
@@ -72,9 +73,9 @@ export const REFERENCES = [
   { store: 'device', field: 'roomId', target: 'room', onDelete: 'block' },
   { store: 'patchPanel', field: 'rackId', target: 'rack', onDelete: 'block' },
   { store: 'outlet', field: 'roomId', target: 'room', onDelete: 'block' },
-  { store: 'port', field: 'ownerId', target: 'device', ownerType: 'device', onDelete: 'cascade' },
-  { store: 'port', field: 'ownerId', target: 'patchPanel', ownerType: 'patchPanel', onDelete: 'cascade' },
-  { store: 'port', field: 'ownerId', target: 'outlet', ownerType: 'outlet', onDelete: 'cascade' },
+  { store: 'port', field: 'ownerId', target: 'device', when: { ownerType: 'device' }, onDelete: 'cascade' },
+  { store: 'port', field: 'ownerId', target: 'patchPanel', when: { ownerType: 'patchPanel' }, onDelete: 'cascade' },
+  { store: 'port', field: 'ownerId', target: 'outlet', when: { ownerType: 'outlet' }, onDelete: 'cascade' },
   { store: 'port', field: 'coupledPortId', target: 'port', onDelete: 'clear' },
   { store: 'port', field: 'networkId', target: 'network', onDelete: 'clear' },
   { store: 'port', field: 'taggedNetworkIds', target: 'network', many: true, onDelete: 'clear' },
@@ -82,6 +83,9 @@ export const REFERENCES = [
   { store: 'cable', field: 'portBId', target: 'port', onDelete: 'cascade' },
   { store: 'ipAddress', field: 'networkId', target: 'network', onDelete: 'block' },
   { store: 'ipAddress', field: 'deviceId', target: 'device', onDelete: 'cascade' },
+  // An accepted finding belongs to the record it is about.
+  ...['site', 'room', 'rack', 'device', 'patchPanel', 'outlet', 'port', 'network', 'ipAddress'].map((target) => (
+    { store: 'findingAcceptance', field: 'refId', target, when: { refType: target }, onDelete: 'cascade' })),
 ];
 
 /** Global store for configurable choice lists (not bound to a project). */

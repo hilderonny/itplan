@@ -4945,6 +4945,153 @@
         "lengthM": 1,
         "label": "Uplink ACC-01"
       }
+    ],
+    "task": [
+      {
+        "id": "7fa77f8e-494c-5797-8cb5-b90c006f4cd7",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "area": "technical",
+        "description": "Technische Dokumentation geprüft und freigegeben",
+        "status": "open",
+        "doneAt": "",
+        "predefined": true
+      },
+      {
+        "id": "f2ca3e3f-6366-535d-87a3-d97b0254f528",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "area": "technical",
+        "description": "Beschriftung vor Ort mit der Dokumentation abgeglichen",
+        "status": "done",
+        "doneAt": "2026-12-02",
+        "predefined": true
+      },
+      {
+        "id": "9c75120f-3ec0-595d-9795-fafbedeecfc9",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "area": "operations",
+        "description": "Betriebshandbuch an den Betrieb übergeben",
+        "status": "open",
+        "doneAt": "",
+        "predefined": true
+      },
+      {
+        "id": "2b3ff7cc-d4da-515b-830b-a8473a7a6d9c",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "area": "operations",
+        "description": "Schulung Betriebspersonal durchgeführt",
+        "status": "open",
+        "doneAt": "",
+        "predefined": true
+      },
+      {
+        "id": "6f5a0c93-0535-54a1-9feb-971d52a4ba77",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "area": "security",
+        "description": "Zugangsdaten im Passwortsafe hinterlegt",
+        "status": "done",
+        "doneAt": "2026-11-20",
+        "predefined": true
+      },
+      {
+        "id": "5fcf0f07-03f0-57e1-a9ec-7328e94cba74",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "area": "security",
+        "description": "Notfallkonzept mit dem Betrieb abgestimmt",
+        "status": "open",
+        "doneAt": "",
+        "predefined": true
+      },
+      {
+        "id": "5cbb8cce-55e3-5f26-ba42-d9d3cc9759c3",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "area": "organisation",
+        "description": "Kontakt- und Eskalationsliste abgestimmt",
+        "status": "open",
+        "doneAt": "",
+        "predefined": true
+      },
+      {
+        "id": "f6523cf6-7d8b-524d-b36d-2b6db21e88e9",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "area": "organisation",
+        "description": "Wartungs- und Supportverträge an den Betrieb übergeben",
+        "status": "open",
+        "doneAt": "",
+        "predefined": true
+      },
+      {
+        "id": "a1efdcb3-f3d6-56d5-b85f-df83fd953450",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "area": "acceptance",
+        "description": "Abnahmetests durchgeführt und dokumentiert",
+        "status": "open",
+        "doneAt": "",
+        "predefined": true
+      },
+      {
+        "id": "c38d042b-ac5f-5099-85f4-ccb9339b61c6",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "area": "acceptance",
+        "description": "Übergabeprotokoll unterschrieben",
+        "status": "open",
+        "doneAt": "",
+        "predefined": true
+      },
+      {
+        "id": "d04cdf69-06f0-5e8f-ad0e-e55c7a76bae6",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "area": "acceptance",
+        "description": "WLAN-Ausleuchtung in Etage 2 gemessen",
+        "status": "inProgress",
+        "doneAt": "",
+        "predefined": false
+      }
+    ],
+    "findingAcceptance": [
+      {
+        "id": "96b65385-c7c4-5670-9426-5e3ad03cfdf3",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "ruleId": "device-serial",
+        "refType": "device",
+        "refId": "e421906d-7949-5593-a2a6-96cecae2a030",
+        "reason": "Leasing-Telefon des Providers, Seriennummer wird dort geführt."
+      }
     ]
   }
 }

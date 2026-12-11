@@ -28,11 +28,12 @@ import networks from './pages/networks.js';
 import ipAddresses from './pages/ip-addresses.js';
 import choiceLists from './pages/choice-lists.js';
 import technicalDocumentation from './pages/technical-documentation.js';
+import progress from './pages/progress.js';
 import glossary from './glossary.js';
 
 /** Table of contents: chapters with their pages, in reading order. */
 export const CHAPTERS = [
-  { title: 'Grundlagen', pages: [project, choiceLists] },
+  { title: 'Grundlagen', pages: [project, progress, choiceLists] },
   { title: 'Räumlichkeiten und Hardware', pages: [sitesRooms, racks, devices, ports] },
   { title: 'Verkabelung', pages: [patchPanels, outlets, cabling, pathTracing] },
   { title: 'Netze', pages: [networks, ipAddresses] },

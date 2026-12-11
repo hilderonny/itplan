@@ -24,7 +24,7 @@ components (UI, German texts) ──► js/model/* (entity definitions, project 
 - Entity hooks used in 2b: `createOnly` fields (e.g. patch panel `portCount`), `expand` (outlet ranges), `afterCreate` (create ports).
 - Paths: `js/logic/pathTrace.js` (`buildCablingIndex`, `tracePath`, `reversePath`), drawn by `PathView` (SVG), searched on `PathsPage` (`#/project/:id/paths?port=|object=|q=`).
 - Help: `HelpPanel` (collapsible, hidden via `settings.helpHidden`) in forms and lists, reference `HelpPage`. Entities may define `suggestions(saved)` shown after creation.
-- Completeness checks: pure functions in `js/logic/completeness.js` (`{text, store, id}` findings, unit-tested on the example project); not shown in the UI yet — basis for stage 4 progress rules.
+- Progress: rule catalogue `js/logic/rules.js` (`RULES`: id, area, severity, title, helpId, `check(data, ctx) → {checked, findings:[{refType, refId, text}]}`; `evaluateRules(data)`), calculation `js/logic/progress.js` (`AREAS`, `SEVERITIES`, `DEFAULT_TASKS`, `computeProgress(results, acceptances, tasks)`), page `ProgressPage` (`#/project/:id/progress`); overall light also in nav and overview. Accepted findings = `findingAcceptance` records (key ruleId+refType+refId); tasks = `task` records with `area`. Documents list open findings of their area via `computeProgress`.
 - Choice lists: reactive cache `js/model/choices.js` (`choiceLabel(list, value)`), editor `ChoiceListEditor`.
 
 ## Folder layout
@@ -44,7 +44,7 @@ components (UI, German texts) ──► js/model/* (entity definitions, project 
 | `js/data/migration.js` | JSON schema migrations |
 | `js/data/integrity.js` | deletion planning from `REFERENCES` (pure) |
 | `js/model/` | entity definitions, project context, choice list cache, formatting |
-| `js/logic/` | pure domain logic: `ip`, `rack`, `bulk` (ranges, port numbers), `pathTrace` (cable path tracing); later rules |
+| `js/logic/` | pure domain logic: `ip`, `rack`, `bulk` (ranges, port numbers), `pathTrace` (cable path tracing), `rules` (rule catalogue), `progress` (percentages, traffic lights, default tasks) |
 | `js/components/` | page and widget components |
 | `js/util/` | small helpers (download) |
 | `js/documents/` | print documents: `blocks.js` (escaped HTML building blocks), `rackSvg.js`, one module per document (`technical.js`) — pure functions |
@@ -77,7 +77,7 @@ Use `data-test="…"` attributes for elements the e2e test needs.
 
 **Add a document:** pure builder in `js/documents/<name>.js` returning `{title, chapters, html}` built only from `blocks.js` (always `esc()` user data; `raw()` only for block output) → register in `DOCUMENTS` in `PrintView.js` (+ helpId) → nav link in `ProjectLayout` → help page → unit test on the example project + e2e/PDF check.
 
-**Add a completeness check:** pure function in `js/logic/completeness.js` returning `{text, store, id}` findings, with unit test.
+**Add a rule:** append to `RULES` in `js/logic/rules.js` (new stable id, area, severity, helpId; `checked` = number of objects examined) → unit test (example project + a failing case). Never rename rule ids (accepted findings refer to them). If the rule points to a new kind of record, add a `findingAcceptance` cascade entry in `REFERENCES`.
 
 ## Service worker
 Cache-first for all files in `FILES`. A new `CACHE_VERSION` installs a new cache and deletes old ones; `skipWaiting` + `clients.claim` activate it immediately, the user gets the new version on the next load.
