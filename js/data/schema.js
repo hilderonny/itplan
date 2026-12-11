@@ -56,6 +56,34 @@ export const STORES = [
   { name: 'findingAcceptance', label: 'Akzeptierter Befund', indexes: ['refId'] },
 ];
 
+/**
+ * Relations between stores and what happens to a record when the record
+ * it points to is deleted (used by js/data/integrity.js):
+ *   cascade – the referencing record is part of its target and is deleted too
+ *   block   – deletion of the target is refused while references exist
+ *   clear   – the reference field is emptied
+ * `field` may hold one id or (for `many: true`) an array of ids.
+ * `ownerType` restricts a polymorphic owner reference to one target store.
+ */
+export const REFERENCES = [
+  { store: 'room', field: 'siteId', target: 'site', onDelete: 'block' },
+  { store: 'rack', field: 'roomId', target: 'room', onDelete: 'block' },
+  { store: 'device', field: 'rackId', target: 'rack', onDelete: 'block' },
+  { store: 'device', field: 'roomId', target: 'room', onDelete: 'block' },
+  { store: 'patchPanel', field: 'rackId', target: 'rack', onDelete: 'block' },
+  { store: 'outlet', field: 'roomId', target: 'room', onDelete: 'block' },
+  { store: 'port', field: 'ownerId', target: 'device', ownerType: 'device', onDelete: 'cascade' },
+  { store: 'port', field: 'ownerId', target: 'patchPanel', ownerType: 'patchPanel', onDelete: 'cascade' },
+  { store: 'port', field: 'ownerId', target: 'outlet', ownerType: 'outlet', onDelete: 'cascade' },
+  { store: 'port', field: 'coupledPortId', target: 'port', onDelete: 'clear' },
+  { store: 'port', field: 'networkId', target: 'network', onDelete: 'clear' },
+  { store: 'port', field: 'taggedNetworkIds', target: 'network', many: true, onDelete: 'clear' },
+  { store: 'cable', field: 'portAId', target: 'port', onDelete: 'cascade' },
+  { store: 'cable', field: 'portBId', target: 'port', onDelete: 'cascade' },
+  { store: 'ipAddress', field: 'networkId', target: 'network', onDelete: 'block' },
+  { store: 'ipAddress', field: 'deviceId', target: 'device', onDelete: 'cascade' },
+];
+
 /** Global store for configurable choice lists (not bound to a project). */
 export const CHOICE_LIST_STORE = 'choiceList';
 
@@ -77,6 +105,7 @@ export const PROJECT_STATUS = [
 export const DEFAULT_CHOICE_LISTS = [
   {
     id: 'roomType',
+    label: 'Raumtypen',
     entries: [
       { value: 'office', label: 'Büro' },
       { value: 'serverRoom', label: 'Serverraum' },
@@ -86,6 +115,7 @@ export const DEFAULT_CHOICE_LISTS = [
   },
   {
     id: 'deviceType',
+    label: 'Gerätetypen',
     entries: [
       { value: 'server', label: 'Server' },
       { value: 'switch', label: 'Switch' },
@@ -103,6 +133,7 @@ export const DEFAULT_CHOICE_LISTS = [
   },
   {
     id: 'portType',
+    label: 'Porttypen',
     entries: [
       { value: 'rj45', label: 'RJ45' },
       { value: 'sfp', label: 'SFP' },
@@ -114,6 +145,7 @@ export const DEFAULT_CHOICE_LISTS = [
   },
   {
     id: 'cableKind',
+    label: 'Kabelarten',
     entries: [
       { value: 'connection', label: 'Anschlusskabel' },
       { value: 'installation', label: 'Verlegekabel' },
@@ -122,6 +154,7 @@ export const DEFAULT_CHOICE_LISTS = [
   },
   {
     id: 'cableCategory',
+    label: 'Kabelkategorien',
     entries: [
       { value: 'cat5e', label: 'Cat 5e' },
       { value: 'cat6', label: 'Cat 6' },
@@ -134,6 +167,7 @@ export const DEFAULT_CHOICE_LISTS = [
   },
   {
     id: 'cableColor',
+    label: 'Kabelfarben',
     entries: [
       { value: 'grey', label: 'Grau' },
       { value: 'blue', label: 'Blau' },
@@ -147,6 +181,7 @@ export const DEFAULT_CHOICE_LISTS = [
   },
   {
     id: 'contractKind',
+    label: 'Vertragsarten',
     entries: [
       { value: 'maintenance', label: 'Wartung' },
       { value: 'license', label: 'Lizenz' },

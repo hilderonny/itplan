@@ -1,0 +1,200 @@
+/**
+ * Generic detail page / form for one record
+ * (`#/project/:id/item/:store/:itemId`, itemId `new` creates a record;
+ * URL query values preset fields, e.g. `?siteId=…`).
+ *
+ * Shows: breadcrumb of parents, fields, live warnings (never blocking),
+ * save / save and create another / delete, child lists, and
+ * entity-specific extras (rack occupancy, device copy).
+ */
+import { ref, computed, watch } from 'vue';
+import * as repo from '../data/repository.js';
+import { ENTITIES, titleOf, parentOf, emptyRecord } from '../model/entities.js';
+import { useProject } from '../model/projectContext.js';
+import { route, navigate, link } from '../router.js';
+import FieldInput from './FieldInput.js';
+import EntityList from './EntityList.js';
+import RackUnits from './RackUnits.js';
+
+/** Message to show after navigating to a just-created record. */
+let pendingMessage = '';
+
+const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
+
+export default {
+  name: 'EntityForm',
+  components: { FieldInput, EntityList, RackUnits },
+  setup() {
+    const ctx = useProject();
+    const record = ref(null);
+    const message = ref('');
+    const errors = ref([]);
+    const deleteInfo = ref(null);
+
+    const store = computed(() => route.params.store);
+    const def = computed(() => ENTITIES[store.value]);
+    const isNew = computed(() => route.params.itemId === 'new');
+
+    function load() {
+      message.value = pendingMessage;
+      pendingMessage = '';
+      errors.value = [];
+      deleteInfo.value = null;
+      if (!def.value) { record.value = null; return; }
+      if (isNew.value) {
+        record.value = emptyRecord(store.value, ctx.projectId, route.query);
+      } else {
+        const stored = ctx.byId.get(route.params.itemId);
+        record.value = stored ? { ...emptyRecord(store.value, ctx.projectId), ...JSON.parse(JSON.stringify(stored)) } : null;
+      }
+    }
+    watch(() => [route.params.store, route.params.itemId, route.query], load, { immediate: true });
+
+    /** Breadcrumb: chain of parents up to the top, e.g. Standort › Raum › Rack. */
+    const breadcrumb = computed(() => {
+      const chain = [];
+      let current = { store: store.value, record: record.value };
+      for (let depth = 0; depth < 6; depth += 1) {
+        const parent = parentOf(current.store, current.record);
+        const parentRecord = parent && ctx.byId.get(parent.id);
+        if (!parentRecord) break;
+        chain.unshift({ store: parent.store, record: parentRecord });
+        current = { store: parent.store, record: parentRecord };
+      }
+      return chain.map((c) => ({
+        label: `${ENTITIES[c.store].label} ${titleOf(c.store, c.record)}`,
+        href: link.item(ctx.projectId, c.store, c.record.id),
+      }));
+    });
+
+    /** Options for ref fields: records of the target store, labelled with their parent. */
+    function optionsFor(field) {
+      if (field.type !== 'ref') return [];
+      return (ctx.data[field.store] ?? [])
+        .map((r) => {
+          const parent = parentOf(field.store, r);
+          const parentTitle = parent ? titleOf(parent.store, ctx.byId.get(parent.id)) : '';
+          return { value: r.id, label: titleOf(field.store, r) + (parentTitle ? ` (${parentTitle})` : '') };
+        })
+        .sort((a, b) => collator.compare(a.label, b.label));
+    }
+
+    const warnings = computed(() => (record.value && def.value.warnings ? def.value.warnings(record.value, ctx) : []));
+
+    async function save(another = false) {
+      errors.value = def.value.fields
+        .filter((f) => f.required && (record.value[f.key] === null || record.value[f.key] === '' || record.value[f.key] === undefined))
+        .map((f) => `Bitte „${f.label}“ angeben.`);
+      if (errors.value.length) return;
+      const data = { ...record.value };
+      for (const f of def.value.fields) if (typeof data[f.key] === 'string') data[f.key] = data[f.key].trim();
+      def.value.beforeSave?.(data);
+      const saved = await repo.save(store.value, data);
+      await ctx.reload();
+      if (another) {
+        const parent = parentOf(store.value, saved);
+        pendingMessage = `${def.value.label} „${titleOf(store.value, saved)}“ gespeichert. Nächsten anlegen:`;
+        navigate(link.newItem(ctx.projectId, store.value, parent ? { [parent.field]: parent.id } : {}));
+      } else if (isNew.value) {
+        pendingMessage = 'Gespeichert.';
+        navigate(link.item(ctx.projectId, store.value, saved.id));
+      } else {
+        load();
+        message.value = 'Gespeichert.';
+      }
+    }
+
+    /** First click: show what will be deleted (or what blocks it). Second click: delete. */
+    async function prepareDelete() {
+      const plan = await repo.deletionPlan(store.value, record.value.id);
+      deleteInfo.value = {
+        blockers: summarize(plan.blockers),
+        cascade: summarize(plan.remove.slice(1)),
+      };
+    }
+    async function confirmDelete() {
+      const parent = parentOf(store.value, record.value);
+      await repo.removeWithDependents(store.value, record.value.id);
+      await ctx.reload();
+      navigate(parent ? link.item(ctx.projectId, parent.store, parent.id) : link.list(ctx.projectId, store.value));
+    }
+    /** [{store, record}] → "3 Räume, 1 Rack" style list. */
+    function summarize(refs) {
+      const counts = {};
+      for (const r of refs) counts[r.store] = (counts[r.store] ?? 0) + 1;
+      return Object.entries(counts).map(([s, n]) => {
+        const d = ENTITIES[s];
+        const name = d ? (n === 1 ? d.label : d.labelPlural) : s;
+        return `${n} ${name}`;
+      });
+    }
+
+    async function copyDevice() {
+      const copy = await repo.copyDevice(record.value.id);
+      await ctx.reload();
+      pendingMessage = 'Kopie angelegt. Bitte Name, Seriennummer und Position anpassen.';
+      navigate(link.item(ctx.projectId, 'device', copy.id));
+    }
+
+    return {
+      ctx, record, message, errors, warnings, deleteInfo, store, def, isNew, breadcrumb,
+      optionsFor, save, prepareDelete, confirmDelete, copyDevice, titleOf, link,
+    };
+  },
+  template: `
+    <section v-if="!def"><p>Unbekannter Bereich.</p></section>
+    <section v-else-if="!record"><p>Eintrag nicht gefunden. <a :href="link.list(ctx.projectId, store)">Zur Liste</a></p></section>
+    <section v-else>
+      <nav class="breadcrumb">
+        <a :href="link.list(ctx.projectId, store)">{{ def.labelPlural }}</a>
+        <template v-for="b in breadcrumb" :key="b.href"> › <a :href="b.href">{{ b.label }}</a></template>
+      </nav>
+      <form class="form" @submit.prevent="save(false)" @input="message = ''" :data-test="'form-' + store">
+        <h1>{{ isNew ? def.label + ' anlegen' : def.label + ' ' + titleOf(store, record) }}</h1>
+        <p v-if="message" class="message ok" data-test="saved">{{ message }}</p>
+        <label v-for="f in def.fields" :key="f.key" :class="{ checkbox: f.type === 'checkbox' }">
+          {{ f.label }}<span v-if="f.required"> *</span>
+          <FieldInput :field="f" v-model="record[f.key]" :options="optionsFor(f)" />
+          <small v-if="f.hint" class="hint">{{ f.hint }}</small>
+        </label>
+        <label>Notiz
+          <textarea v-model="record.note" name="note" rows="2"></textarea>
+        </label>
+        <ul v-if="warnings.length" class="warnings" data-test="warnings">
+          <li v-for="w in warnings" :key="w">{{ w }}</li>
+        </ul>
+        <p v-for="e in errors" :key="e" class="message error">{{ e }}</p>
+        <div class="buttons">
+          <button type="submit" class="primary" data-test="save">Speichern</button>
+          <button type="button" @click="save(true)" data-test="save-another">Speichern und weitere anlegen</button>
+          <button v-if="store === 'device' && !isNew" type="button" @click="copyDevice" data-test="copy-device">Als Vorlage kopieren</button>
+          <button v-if="!isNew" type="button" class="danger" @click="prepareDelete" data-test="delete">Löschen</button>
+        </div>
+        <div v-if="deleteInfo" class="delete-info" data-test="delete-info">
+          <template v-if="deleteInfo.blockers.length">
+            <p class="message error" data-test="delete-blocked">Löschen nicht möglich – noch zugeordnet: {{ deleteInfo.blockers.join(', ') }}.
+              Bitte diese zuerst löschen oder anders zuordnen.</p>
+            <button type="button" @click="deleteInfo = null">OK</button>
+          </template>
+          <template v-else>
+            <p class="message warn">„{{ titleOf(store, record) }}“ wirklich löschen?
+              <span v-if="deleteInfo.cascade.length">Dabei werden mitgelöscht: {{ deleteInfo.cascade.join(', ') }}.</span></p>
+            <div class="buttons">
+              <button type="button" class="danger" @click="confirmDelete" data-test="delete-confirm">Endgültig löschen</button>
+              <button type="button" @click="deleteInfo = null">Abbrechen</button>
+            </div>
+          </template>
+        </div>
+        <p v-if="record.updatedAt" class="meta">
+          Angelegt: {{ new Date(record.createdAt).toLocaleString('de-DE') }} ·
+          Geändert: {{ new Date(record.updatedAt).toLocaleString('de-DE') }}
+        </p>
+      </form>
+      <template v-if="!isNew">
+        <RackUnits v-if="store === 'rack'" :rack="record" />
+        <EntityList v-for="c in def.children ?? []" :key="c.store + c.field" embedded
+          :store="c.store" :filter-field="c.field" :filter-value="record.id" />
+      </template>
+    </section>
+  `,
+};

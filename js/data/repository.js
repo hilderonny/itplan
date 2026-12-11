@@ -6,9 +6,12 @@
  *   - every record gets a UUID `id` and `createdAt`/`updatedAt` timestamps
  *   - project-bound records must carry a `projectId`
  *   - deleting a project deletes all records of that project in all stores
+ *   - deleting a record follows the rules in schema.js REFERENCES
+ *     (see deletionPlan / removeWithDependents)
  */
 import { transaction, promisify } from './db.js';
 import { STORE_NAMES, CHOICE_LIST_STORE } from './schema.js';
+import { planDeletion, clearedRecords } from './integrity.js';
 
 /** Current time as ISO string (one place, so tests can rely on the format). */
 export function now() {
@@ -80,7 +83,10 @@ export function save(storeName, record) {
   });
 }
 
-/** Deletes one record by id. Does not cascade (use removeProject for projects). */
+/**
+ * Deletes one record by id WITHOUT checking references. UI code should
+ * use removeWithDependents instead.
+ */
 export function remove(storeName, id) {
   assertStore(storeName);
   return transaction([storeName], 'readwrite', (s) => promisify(s[storeName].delete(id)));
@@ -161,6 +167,80 @@ export function findExisting(idsByStore) {
   });
 }
 
+/**
+ * Describes what deleting a record would do (see js/data/integrity.js).
+ * @returns {Promise<{remove, clear, blockers}>}
+ */
+export async function deletionPlan(storeName, id) {
+  const record = await get(storeName, id);
+  if (!record) return { remove: [], clear: [], blockers: [] };
+  return planDeletion(await loadProjectData(record.projectId), storeName, id);
+}
+
+/**
+ * Deletes a record together with everything that belongs to it
+ * (cascade) and empties references to it (clear), in one transaction.
+ * @throws Error (German message) if other records block the deletion
+ */
+export async function removeWithDependents(storeName, id) {
+  const plan = await deletionPlan(storeName, id);
+  if (plan.blockers.length) {
+    throw new Error('Das Objekt wird noch verwendet und kann nicht gelöscht werden.');
+  }
+  const deletedIds = new Set(plan.remove.map((r) => r.record.id));
+  const updates = clearedRecords(plan, deletedIds);
+  const timestamp = now();
+  const names = [...new Set([...plan.remove, ...updates].map((r) => r.store))];
+  if (names.length === 0) return;
+  await transaction(names, 'readwrite', (s) => {
+    for (const { store, record } of plan.remove) s[store].delete(record.id);
+    for (const { store, record } of updates) s[store].put(toPlain({ ...record, updatedAt: timestamp }));
+  });
+}
+
+/**
+ * Creates several records of one store in one transaction
+ * (bulk entry). Same rules as save().
+ * @returns {Promise<object[]>} the stored records
+ */
+export function saveMany(storeName, records) {
+  assertStore(storeName);
+  const timestamp = now();
+  const prepared = records.map((record) => {
+    const data = toPlain(record);
+    if (storeName !== 'project' && !data.projectId) throw new Error(`Record in ${storeName} needs a projectId`);
+    data.id ??= crypto.randomUUID();
+    data.createdAt ??= timestamp;
+    data.updatedAt = timestamp;
+    data.note ??= '';
+    return data;
+  });
+  return transaction([storeName], 'readwrite', (s) => {
+    for (const data of prepared) s[storeName].put(data);
+    return prepared;
+  });
+}
+
+/**
+ * Copies a device as template: all fields and its ports, but with a new
+ * name, without rack position, serial number, IP addresses and cables.
+ * @returns {Promise<object>} the new device
+ */
+export async function copyDevice(deviceId) {
+  const device = await get('device', deviceId);
+  if (!device) throw new Error('Gerät nicht gefunden.');
+  const copy = {
+    ...device, id: undefined, createdAt: undefined,
+    name: `${device.name} (Kopie)`, serialNumber: '', rackPosition: null,
+  };
+  const saved = await save('device', copy);
+  const ports = await transaction(['port'], 'readonly', (s) => promisify(s.port.index('ownerId').getAll(deviceId)));
+  if (ports.length) {
+    await saveMany('port', ports.map((p) => ({ ...p, id: undefined, createdAt: undefined, ownerId: saved.id, coupledPortId: null })));
+  }
+  return saved;
+}
+
 /** True if at least one project exists. */
 export async function hasData() {
   return (await list('project')).length > 0;
@@ -169,6 +249,11 @@ export async function hasData() {
 /** Returns all choice lists (global, not project-bound). */
 export function listChoiceLists() {
   return transaction([CHOICE_LIST_STORE], 'readonly', (s) => promisify(s[CHOICE_LIST_STORE].getAll()));
+}
+
+/** Stores one choice list (insert or replace). */
+export function saveChoiceList(list) {
+  return putChoiceLists([list]);
 }
 
 /** Stores choice lists (overwrites lists with the same id). */

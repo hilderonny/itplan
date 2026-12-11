@@ -21,10 +21,10 @@ Dates without time (`startDate`, `dueDate` …) are `YYYY-MM-DD` strings. ⟨nam
 | room | name, type ⟨roomType⟩ | siteId |
 | contact | name, company, role, phone, email | – |
 | rack | name, heightUnits | roomId |
-| device | type ⟨deviceType⟩, workplace, manufacturer, model, serialNumber, firmware, rackPosition (lowest HU), heightUnits | rackId (racked) or roomId (end device) |
+| device | name, type ⟨deviceType⟩, workplace, manufacturer, model, serialNumber, firmware, rackPosition (lowest HU), heightUnits | rackId (racked) or roomId (end device) |
 | patchPanel | name, portCount, rackPosition, heightUnits | rackId |
 | outlet | name | roomId |
-| port | number, type ⟨portType⟩, speed, side (`front`/`back`/null), markedFree | ownerType (`device`/`patchPanel`/`outlet`) + ownerId, coupledPortId |
+| port | number, connector (outlet/patch panel connector label, 2b), type ⟨portType⟩, speed, side (`front`/`back`/null), markedFree | ownerType (`device`/`patchPanel`/`outlet`) + ownerId, coupledPortId, networkId (switch port, untagged), taggedNetworkIds[] |
 | cable | kind ⟨cableKind⟩, category ⟨cableCategory⟩, color ⟨cableColor⟩, lengthM, label | portAId, portBId |
 | network | name, purpose, addressRange (CIDR), vlan (optional number) | – |
 | ipAddress | address, dnsName | networkId, deviceId |
@@ -44,8 +44,18 @@ Dates without time (`startDate`, `dueDate` …) are `YYYY-MM-DD` strings. ⟨nam
 
 Indexes: `projectId` on all project-bound stores, plus FK indexes listed in `STORES` in `schema.js`.
 
+## Delete rules (`REFERENCES` in schema.js, applied by `js/data/integrity.js`)
+| Reference | On delete of target |
+|---|---|
+| room.siteId, rack.roomId, device.rackId/roomId, patchPanel.rackId, outlet.roomId, ipAddress.networkId | block |
+| port.ownerId (device/patchPanel/outlet), cable.portAId/portBId, ipAddress.deviceId | cascade |
+| port.coupledPortId, port.networkId, port.taggedNetworkIds | clear |
+
+Add every new relation there (stage 5 entities too).
+
 ## Modelling rules
 - Outlets and patch panels get one **front/back port pair per connector**; both ports reference each other via `coupledPortId`. Path tracing jumps over this coupling.
+- A racked device stores `rackId` + `rackPosition`, never `roomId` (derived from the rack); an end device stores `roomId`.
 - Each cable connects exactly two ports (`portAId`, `portBId`); a port has at most one cable.
 - **Derived, never stored:** network of an outlet (path outlet → patch panel → switch port → network), progress/findings, documents.
 - Values of choice lists are stored (`value`), labels resolved at display time.

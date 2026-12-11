@@ -1,11 +1,13 @@
 /**
- * Create or edit a project (master data only in stage 1).
- * Route `#/project/new` creates, `#/project/:id` edits.
+ * Create or edit the master data of a project.
+ * Route `#/project/new` creates (outside the project frame),
+ * `#/project/:id/edit` edits (inside ProjectLayout).
  */
 import { ref, watch } from 'vue';
 import * as repo from '../data/repository.js';
 import { PROJECT_STATUS } from '../data/schema.js';
-import { route, navigate } from '../router.js';
+import { route, navigate, link } from '../router.js';
+import { useProject } from '../model/projectContext.js';
 import { setLastProjectId } from '../settings.js';
 
 /** Empty project with all fields, so the form is fully reactive. */
@@ -16,6 +18,7 @@ function emptyProject() {
 export default {
   name: 'ProjectForm',
   setup() {
+    const ctx = useProject(); // undefined when creating a new project
     const project = ref(null);
     const notFound = ref(false);
     const saved = ref(false);
@@ -23,9 +26,7 @@ export default {
 
     async function load() {
       notFound.value = false;
-      // Keep the "saved" message when we only switched from #/project/new
-      // to the route of the project that was just created.
-      if (project.value?.id !== route.params.id) saved.value = false;
+      saved.value = false;
       if (route.name === 'projectNew') {
         project.value = emptyProject();
         return;
@@ -48,7 +49,8 @@ export default {
       project.value = { ...emptyProject(), ...record };
       setLastProjectId(record.id);
       saved.value = true;
-      if (isNew) navigate('#/project/' + record.id);
+      if (isNew) navigate(link.project(record.id));
+      else await ctx?.reload();
     }
 
     function onLogo(event) {
@@ -60,7 +62,7 @@ export default {
     }
 
     watch(() => [route.name, route.params.id], load, { immediate: true });
-    return { project, notFound, saved, error, statuses: PROJECT_STATUS, submit, onLogo };
+    return { link, project, notFound, saved, error, statuses: PROJECT_STATUS, submit, onLogo };
   },
   template: `
     <section>
@@ -98,7 +100,7 @@ export default {
         <p v-if="saved" class="message ok" data-test="saved">Gespeichert.</p>
         <div class="buttons">
           <button type="submit" class="primary">Speichern</button>
-          <a class="button" href="#/projects">Zur Übersicht</a>
+          <a class="button" :href="project.id ? link.project(project.id) : '#/projects'">Zurück</a>
         </div>
         <p v-if="project.updatedAt" class="meta">
           Angelegt: {{ new Date(project.createdAt).toLocaleString('de-DE') }} ·

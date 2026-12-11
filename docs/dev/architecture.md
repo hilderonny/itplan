@@ -4,11 +4,22 @@ Browser-only PWA. No build step: the browser loads ES modules directly. Vue 3 is
 
 ## Layers
 ```
-components (UI, German texts)  ──►  js/data/repository.js  ──►  js/data/db.js  ──►  IndexedDB
-            │                          js/data/transfer.js (export/import)
-            └─► js/settings.js (localStorage, UI settings only)
+components (UI, German texts) ──► js/model/* (entity definitions, project context, formatting)
+            │                         │
+            ├────────────────────────►├──► js/data/repository.js ──► js/data/db.js ──► IndexedDB
+            │                         │       js/data/transfer.js, integrity.js
+            ├──► js/logic/* (pure functions: ip, rack, later pathTrace, rules)
+            └──► js/settings.js (localStorage, UI settings only)
 ```
-- UI never imports `db.js`. Pure logic (rules, path tracing, documents) gets data via repository functions such as `loadProjectData(projectId)` and returns results without writing.
+- UI never imports `db.js`. Pure logic gets plain data and returns results without writing.
+- `js/logic/*` and `js/data/integrity.js` must not import Vue or touch IndexedDB, so `tests/unit.mjs` can run them in Node.
+
+## Generic entity pattern (stage 2)
+- `js/model/entities.js` describes every editable entity: fields (type text/textarea/number/date/checkbox/choice/ref), list columns, `parents` (breadcrumb, filter, preset), `children` (lists on detail page), `beforeSave`, `warnings(record, ctx)`.
+- `EntityList` (page `#/project/:id/list/:store` or embedded with filterField/filterValue) and `EntityForm` (`#/project/:id/item/:store/:itemId|new?field=preset`) render any entity from that description. Entity-specific extras are added in `EntityForm`'s template with `v-if="store === '…'"` (e.g. `RackUnits`, device copy).
+- `ProjectLayout` loads all data of the open project into the project context (`js/model/projectContext.js`, provide/inject). Pages read `ctx.data` / `ctx.byId`, write via repository, then `await ctx.reload()`.
+- Deleting: `repo.deletionPlan` (preview) and `repo.removeWithDependents`, rules in `REFERENCES` (schema.js) — never `repo.remove` from UI.
+- Choice lists: reactive cache `js/model/choices.js` (`choiceLabel(list, value)`), editor `ChoiceListEditor`.
 
 ## Folder layout
 | Path | Content |
@@ -17,18 +28,22 @@ components (UI, German texts)  ──►  js/data/repository.js  ──►  js/d
 | `sw.js` | service worker (cache-first, `CACHE_VERSION`, `FILES`) |
 | `manifest.webmanifest`, `icons/` | installability |
 | `css/app.css` | all styles, incl. print basics |
-| `js/app.js` | Vue app, page frame, route → component map, SW registration, persist request |
-| `js/router.js` | hash router (`ROUTES`, reactive `route`, `navigate`) |
+| `js/app.js` | Vue app, page frame, route → component map (project routes → `ProjectLayout`), SW registration, persist request, loads choice lists |
+| `js/router.js` | hash router (`ROUTES`, reactive `route` with params + query, `navigate`, `link.*` URL builders) |
 | `js/settings.js` | reactive localStorage settings |
 | `js/data/schema.js` | stores, indexes, versions, default choice lists |
 | `js/data/db.js` | open/upgrade DB, `transaction()` helper |
 | `js/data/repository.js` | CRUD API for the UI |
 | `js/data/transfer.js` | export / import analysis / import |
 | `js/data/migration.js` | JSON schema migrations |
+| `js/data/integrity.js` | deletion planning from `REFERENCES` (pure) |
+| `js/model/` | entity definitions, project context, choice list cache, formatting |
+| `js/logic/` | pure domain logic (ip, rack; later pathTrace, rules) |
 | `js/components/` | page and widget components |
 | `js/util/` | small helpers (download) |
 | `js/help/` | help pages (from stage 2) |
-| `examples/` | example project JSON |
+| `examples/` | `build-example.mjs` → `beispielprojekt.json` (stable ids) |
+| `tests/unit.mjs` | Node tests for pure logic |
 | `tests/e2e.mjs` | headless browser test |
 
 ## Component pattern
@@ -44,6 +59,8 @@ Use `data-test="…"` attributes for elements the e2e test needs.
 
 ## Checklists
 **Add a page/route:** add entry to `ROUTES` in `js/router.js` → map route name to component in `PAGES` (`js/app.js`) → add file to `sw.js` `FILES`, bump `CACHE_VERSION` → add nav link if needed → extend e2e test.
+
+**Add an editable entity:** definition in `ENTITIES` + key in `AREAS` (`js/model/entities.js`) → relations in `REFERENCES` (schema.js) incl. delete rule → warnings as pure functions in `js/logic/` with unit tests → example data in `examples/build-example.mjs` → e2e steps → help page.
 
 **Add a store or index:** `STORES` in `schema.js` → bump `DB_VERSION` (upgrade creates missing stores/indexes) → if export shape changes bump `SCHEMA_VERSION` and add migration → update `data-model.md` and `glossary.md` → add example data.
 

@@ -1,0 +1,64 @@
+/**
+ * Frame for all pages of one project: loads the project data into the
+ * project context (js/model/projectContext.js), shows the area
+ * navigation on the left and the current page on the right.
+ */
+import { computed, watch } from 'vue';
+import { ENTITIES, AREAS } from '../model/entities.js';
+import { createProjectContext, provideProject } from '../model/projectContext.js';
+import { route, link } from '../router.js';
+import { setLastProjectId } from '../settings.js';
+import ProjectOverview from './ProjectOverview.js';
+import ProjectForm from './ProjectForm.js';
+import EntityList from './EntityList.js';
+import EntityForm from './EntityForm.js';
+
+/** Route name → page component inside the frame. */
+const PAGES = {
+  project: ProjectOverview,
+  projectEdit: ProjectForm,
+  entityList: EntityList,
+  entityItem: EntityForm,
+};
+
+export default {
+  name: 'ProjectLayout',
+  setup() {
+    const ctx = createProjectContext();
+    provideProject(ctx);
+
+    watch(() => route.params.id, async (id) => {
+      ctx.loaded = false;
+      await ctx.load(id);
+      if (ctx.project) setLastProjectId(id);
+    }, { immediate: true });
+
+    const page = computed(() => PAGES[route.name]);
+    const areas = computed(() => AREAS.map((store) => ({
+      store,
+      label: ENTITIES[store].labelPlural,
+      href: link.list(ctx.projectId, store),
+      count: ctx.data[store]?.length ?? 0,
+      active: route.params.store === store,
+    })));
+
+    return { ctx, page, areas, route, link };
+  },
+  template: `
+    <div v-if="!ctx.loaded" class="loading">Lade …</div>
+    <p v-else-if="!ctx.project">Projekt nicht gefunden. <a href="#/projects">Zur Übersicht</a></p>
+    <div v-else class="project-layout">
+      <aside class="project-nav" data-test="project-nav">
+        <a :href="link.project(ctx.projectId)" class="project-name" :class="{ active: route.name === 'project' }">{{ ctx.project.name }}</a>
+        <a :href="link.projectEdit(ctx.projectId)" :class="{ active: route.name === 'projectEdit' }">Stammdaten</a>
+        <h3>Inventar und Netz</h3>
+        <a v-for="a in areas" :key="a.store" :href="a.href" :class="{ active: a.active }" :data-test="'nav-' + a.store">
+          {{ a.label }} <span class="count">{{ a.count }}</span>
+        </a>
+      </aside>
+      <div class="project-page">
+        <component :is="page" :key="route.name" />
+      </div>
+    </div>
+  `,
+};

@@ -66,7 +66,7 @@ export default {
         </thead>
         <tbody>
           <tr v-for="p in projects" :key="p.id" :class="{ current: p.id === settings.lastProjectId }">
-            <td><a :href="'#/project/' + p.id">{{ p.name }}</a></td>
+            <td><a :href="'#/project/' + p.id" data-test="open-project">{{ p.name }}</a></td>
             <td>{{ statusLabel(p.status) }}</td>
             <td>{{ formatDate(p.startDate) }} – {{ formatDate(p.endDate) }}</td>
             <td class="actions">

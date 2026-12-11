@@ -114,9 +114,11 @@ try {
   await page.fill('textarea[name=description]', 'Erstellt vom E2E-Test');
   await page.fill('input[name=startDate]', '2026-01-01');
   await page.click('button[type=submit]');
-  await page.waitForSelector('[data-test=saved]');
-  check(/#\/project\/[0-9a-f-]{36}$/.test(page.url()), 'new project gets a UUID route');
-  const projectUrl = page.url();
+  await page.waitForSelector('[data-test=project-overview]');
+  check(/#\/project\/[0-9a-f-]{36}$/.test(page.url()), 'new project opens its overview (UUID route)');
+  const projectUrl = page.url() + '/edit';
+  await page.goto(projectUrl);
+  await page.waitForSelector('[data-test=project-form]');
 
   // 3. Edit and reload → persisted
   await page.selectOption('select[name=status]', 'operation');
@@ -167,22 +169,113 @@ try {
   await page.setInputFiles('[data-test=import-file]', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"foo":1}') });
   check(await page.locator('[data-test=import-error]').isVisible(), 'invalid file rejected');
 
+  // 9a. Inventory: site → room → rack → device chain (stage 2a)
+  const overviewUrl = projectUrl.replace(/\/edit$/, '');
+  await page.goto(overviewUrl);
+  await page.click('[data-test=nav-site]');
+  await page.click('[data-test=new-site]');
+  await page.waitForSelector('[data-test=form-site] >> text=anlegen');
+  await page.fill('input[name=name]', 'Zentrale');
+  await page.fill('input[name=city]', 'Teststadt');
+  await page.click('[data-test=save]');
+  await page.waitForSelector('[data-test=saved]');
+  // create a room from the site's detail page (preset siteId)
+  await page.click('[data-test=new-room]');
+  await page.waitForSelector('[data-test=form-room] >> text=anlegen');
+  await page.fill('input[name=name]', 'Serverraum');
+  check(await page.locator('select[name=siteId] option:checked').innerText() === 'Zentrale', 'new room preset with parent site');
+  await page.click('[data-test=save]');
+  await page.waitForSelector('[data-test=saved]');
+  check((await page.locator('.breadcrumb').innerText()).includes('Standort Zentrale'), 'breadcrumb shows parent');
+  await page.click('[data-test=new-rack]');
+  await page.waitForSelector('[data-test=form-rack] >> text=anlegen');
+  await page.fill('input[name=name]', 'RK-T1');
+  await page.click('[data-test=save]');
+  await page.waitForSelector('[data-test=rack-units]');
+  check(await page.locator('[data-test=rack-units] tr').count() === 42, 'rack shows 42 height units');
+  await page.click('[data-test=new-device]');
+  await page.waitForSelector('[data-test=form-device] >> text=anlegen');
+  await page.fill('input[name=name]', 'SW-T1');
+  await page.selectOption('select[name=type]', 'switch');
+  await page.fill('input[name=rackPosition]', '40');
+  await page.fill('input[name=heightUnits]', '2');
+  await page.click('[data-test=save]');
+  await page.waitForSelector('[data-test=saved]');
+  // copy as template → overlap warning on the copy once positioned
+  await page.click('[data-test=copy-device]');
+  await page.waitForSelector('text=Kopie angelegt');
+  check(await page.inputValue('input[name=name]') === 'SW-T1 (Kopie)', 'device copied as template');
+  await page.fill('input[name=rackPosition]', '41');
+  check(await visible(page, '[data-test=warnings] >> text=Überschneidung mit SW-T1'), 'overlap warning in rack');
+  await page.fill('input[name=rackPosition]', '42');
+  check(await visible(page, '[data-test=warnings] >> text=nur 42 Höheneinheiten'), 'out-of-rack warning');
+  // delete the copy (no dependents)
+  await page.click('[data-test=delete]');
+  await page.click('[data-test=delete-confirm]');
+  await page.waitForSelector('[data-test=rack-units]');
+  check(await page.locator('[data-test=list-device] tbody tr').count() === 1, 'copy deleted, back on rack page');
+  // site with rooms cannot be deleted
+  await page.click('.breadcrumb >> text=Standort Zentrale');
+  await page.click('[data-test=delete]');
+  check(await visible(page, '[data-test=delete-blocked]'), 'deleting a site with rooms is blocked');
+
+  // 9b. Network + IP warnings
+  await page.click('[data-test=nav-network]');
+  await page.click('[data-test=new-network]');
+  await page.waitForSelector('[data-test=form-network] >> text=anlegen');
+  await page.fill('input[name=name]', 'Clients');
+  await page.fill('input[name=addressRange]', '10.0.20.0/24');
+  await page.fill('input[name=vlan]', '20');
+  await page.click('[data-test=save]');
+  await page.waitForSelector('[data-test=saved]');
+  await page.click('[data-test=new-ipAddress]');
+  await page.waitForSelector('[data-test=form-ipAddress] >> text=anlegen');
+  await page.fill('input[name=address]', '10.0.21.5');
+  check(await visible(page, '[data-test=warnings] >> text=nicht im Adressbereich'), 'IP outside network warns');
+  await page.fill('input[name=address]', '10.0.20.5');
+  await page.selectOption('select[name=deviceId]', { label: 'SW-T1 (RK-T1)' });
+  check(!(await page.locator('[data-test=warnings]').isVisible()), 'valid IP has no warnings');
+  await page.click('[data-test=save]');
+  await page.waitForSelector('[data-test=saved]');
+  await page.click('[data-test=nav-ipAddress]');
+  check(await visible(page, '[data-test=list-ipAddress] >> text=10.0.20.5'), 'IP address listed');
+
+  // 9c. Choice lists: add a device type, use it in the form
+  await page.goto(`${baseUrl}#/lists`);
+  await page.fill('[data-test=choice-new]', 'Videokonferenzsystem');
+  await page.click('.add-row button');
+  await page.waitForSelector('text=„Videokonferenzsystem“ hinzugefügt.');
+  await page.goto(overviewUrl + '/item/device/new');
+  await page.waitForSelector('[data-test=form-device] >> text=anlegen');
+  check(await page.locator('select[name=type] option', { hasText: 'Videokonferenzsystem' }).count() === 1, 'new choice entry offered in form');
+
   // 9. Example project imports
   await importFile(page, EXAMPLE);
   await page.click('[data-test=import-confirm]');
   await page.waitForSelector('[data-test=import-done]');
   await page.goto(`${baseUrl}#/projects`);
-  check(await visible(page, 'text=Beispielprojekt Bürostandort'), 'example project imported');
+  check(await visible(page, 'text=Beispielprojekt Musterfirma'), 'example project imported');
   await page.screenshot({ path: join(OUTPUT, 'projects.png'), fullPage: true });
+  await page.click('text=Beispielprojekt Musterfirma');
+  await page.waitForSelector('[data-test=project-overview]');
+  await page.screenshot({ path: join(OUTPUT, 'overview.png'), fullPage: true });
+  await page.click('[data-test=nav-rack]');
+  await page.click('[data-test=list-rack] >> text=RK-01');
+  await page.waitForSelector('[data-test=rack-units]');
+  await page.screenshot({ path: join(OUTPUT, 'rack.png'), fullPage: true });
+  await page.click('[data-test=list-device] >> text=SW-CORE-01');
+  await page.waitForSelector('[data-test=form-device]');
+  await page.screenshot({ path: join(OUTPUT, 'device.png'), fullPage: true });
 
   // 10. Offline: service worker serves the app
+  await page.goto(`${baseUrl}#/projects`);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload(); // ensure page is controlled by the SW
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await context.setOffline(true);
   await page.reload();
   await page.waitForSelector('[data-test=project-table]');
-  check(await page.locator('text=Beispielprojekt Bürostandort').isVisible(), 'app works offline');
+  check(await visible(page, 'text=Beispielprojekt Musterfirma'), 'app works offline');
   await context.setOffline(false);
 
   check(consoleErrors.length === 0, `no console errors${consoleErrors.length ? `: ${consoleErrors.join(' | ')}` : ''}`);

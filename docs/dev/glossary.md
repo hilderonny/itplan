@@ -7,8 +7,8 @@
 | Raum | `room` | Typ → choice list `roomType` |
 | Kontakt | `contact` | |
 | Rack | `rack` | Höheneinheiten = `heightUnits` |
-| Gerät | `device` | Typ → `deviceType`; Arbeitsplatz = `workplace`; HE-Position = `rackPosition` |
-| Port | `port` | Seite front/back = `side`; gekoppelter Port = `coupledPortId`; Vermerk „frei“ = `markedFree` |
+| Gerät | `device` | Name = `name`; Typ → `deviceType`; Arbeitsplatz = `workplace`; HE-Position = `rackPosition` |
+| Port | `port` | Anschluss (A, B, 12) = `connector`; Netz des Switch-Ports = `networkId` / `taggedNetworkIds`; Seite front/back = `side`; gekoppelter Port = `coupledPortId`; Vermerk „frei“ = `markedFree` |
 | Patchfeld | `patchPanel` | |
 | Dose | `outlet` | |
 | Verbindung / Kabel | `cable` | Art = `kind` (Anschluss- `connection`, Verlege- `installation`, Patchkabel `patch`) |

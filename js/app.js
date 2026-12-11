@@ -6,19 +6,24 @@
  *   - requests persistent storage so the browser keeps the IndexedDB data
  */
 import { createApp, ref, computed, onMounted } from 'vue';
-import { route } from './router.js';
+import { route, PROJECT_ROUTES } from './router.js';
 import { openDb } from './data/db.js';
 import ProjectList from './components/ProjectList.js';
 import ProjectForm from './components/ProjectForm.js';
+import ProjectLayout from './components/ProjectLayout.js';
 import DataTransfer from './components/DataTransfer.js';
+import ChoiceListEditor from './components/ChoiceListEditor.js';
+import { loadChoices } from './model/choices.js';
 
 /** Route name → page component. */
 const PAGES = {
   projects: ProjectList,
   projectNew: ProjectForm,
-  project: ProjectForm,
+  choiceLists: ChoiceListEditor,
   data: DataTransfer,
 };
+// All project pages share one frame that loads the project data.
+for (const name of PROJECT_ROUTES) PAGES[name] = ProjectLayout;
 
 const App = {
   setup() {
@@ -38,6 +43,7 @@ const App = {
       <a href="#/projects" class="brand"><img src="icons/icon.svg" alt="" width="28" height="28"> IT-Betriebsübergabe</a>
       <nav>
         <a href="#/projects" :class="{ active: route.name.startsWith('project') }">Projekte</a>
+        <a href="#/lists" :class="{ active: route.name === 'choiceLists' }">Auswahllisten</a>
         <a href="#/data" :class="{ active: route.name === 'data' }">Export / Import</a>
       </nav>
     </header>
@@ -54,6 +60,7 @@ const App = {
 
 // Open (and if needed create/upgrade) the database before rendering.
 await openDb();
+await loadChoices();
 createApp(App).mount('#app');
 
 if ('serviceWorker' in navigator) {
