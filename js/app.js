@@ -13,6 +13,7 @@ import ProjectForm from './components/ProjectForm.js';
 import ProjectLayout from './components/ProjectLayout.js';
 import DataTransfer from './components/DataTransfer.js';
 import ChoiceListEditor from './components/ChoiceListEditor.js';
+import HelpPage from './components/HelpPage.js';
 import { loadChoices } from './model/choices.js';
 
 /** Route name → page component. */
@@ -20,6 +21,8 @@ const PAGES = {
   projects: ProjectList,
   projectNew: ProjectForm,
   choiceLists: ChoiceListEditor,
+  help: HelpPage,
+  helpPage: HelpPage,
   data: DataTransfer,
 };
 // All project pages share one frame that loads the project data.
@@ -45,6 +48,7 @@ const App = {
         <a href="#/projects" :class="{ active: route.name.startsWith('project') }">Projekte</a>
         <a href="#/lists" :class="{ active: route.name === 'choiceLists' }">Auswahllisten</a>
         <a href="#/data" :class="{ active: route.name === 'data' }">Export / Import</a>
+        <a href="#/help" :class="{ active: route.name.startsWith('help') }" data-test="nav-help">Hilfe</a>
       </nav>
     </header>
     <main>

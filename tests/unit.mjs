@@ -11,6 +11,9 @@ import { parseIPv4, formatIPv4, parseCidr, isInCidr, cidrWarnings, addressWarnin
 import { occupiedUnits, rackOccupancy, placementWarnings } from '../js/logic/rack.js';
 import { planDeletion, clearedRecords } from '../js/data/integrity.js';
 import { expandRange, portNumbers, parseConnectors } from '../js/logic/bulk.js';
+import { readFileSync } from 'node:fs';
+import { checkProject, checkPremises, checkHardware, checkCabling, checkNetworks } from '../js/logic/wizardChecks.js';
+import { PAGES, getHelp, searchHelp } from '../js/help/index.js';
 import { buildCablingIndex, tracePath, reversePath, portLabel, endsAtPassive } from '../js/logic/pathTrace.js';
 
 let failures = 0;
@@ -202,6 +205,46 @@ test('loop is detected', () => {
 test('portLabel', () => {
   assert.equal(portLabel({ number: 'Gi1/0/1' }), 'Gi1/0/1');
   assert.equal(portLabel({ connector: '12', side: 'back' }), '12 (Rückseite)');
+});
+
+// ---------- wizardChecks.js (on the example project) ----------
+const example = JSON.parse(readFileSync(new URL('../examples/beispielprojekt.json', import.meta.url), 'utf8')).data;
+const texts = (findings) => findings.map((f) => f.text);
+test('example project: steps 1 and 2 complete', () => {
+  assert.deepEqual(checkProject(example), []);
+  assert.deepEqual(checkPremises(example), []);
+});
+test('example project: SRV-02 without serial number', () => {
+  assert.deepEqual(texts(checkHardware(example)), ['SRV-02: Seriennummer fehlt.']);
+});
+test('example project: broken printer path found', () => {
+  const t = texts(checkCabling(example));
+  assert.ok(t.includes('Pfad von DR-102 endet: Patchfeld PF-01, Port 7 (Vorderseite): kein Kabel.'), t.join(' | '));
+});
+test('example project: networks complete', () => {
+  assert.deepEqual(checkNetworks(example), []);
+});
+test('checks on empty project', () => {
+  const empty = { project: [{ id: 'p' }] };
+  assert.equal(checkProject(empty).length, 2);
+  assert.deepEqual(checkHardware(empty), []);
+  const sw = { device: [{ id: 's', name: 'SW', type: 'switch', serialNumber: 'x', roomId: 'r' }], port: [] };
+  assert.deepEqual(texts(checkHardware(sw)), ['SW hat noch keine Ports.']);
+});
+
+// ---------- help ----------
+test('help pages are complete and searchable', () => {
+  for (const page of PAGES) {
+    assert.ok(page.id && page.title && page.what, `page ${page.id} incomplete`);
+    assert.ok(page.when?.length && page.content?.length && page.example && page.mistakes?.length, `page ${page.id} misses a section`);
+  }
+  assert.equal(new Set(PAGES.map((p) => p.id)).size, PAGES.length, 'unique ids');
+  assert.ok(searchHelp('VLAN').length >= 2);
+  assert.equal(getHelp('glossary').title, 'Glossar');
+});
+test('every entity help id exists', () => {
+  const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists', 'wizard'];
+  for (const id of ids) assert.ok(getHelp(id), id);
 });
 
 console.log(failures ? `\n${failures} test(s) failed.` : '\nAll unit tests passed.');

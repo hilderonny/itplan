@@ -16,19 +16,24 @@ import FieldInput from './FieldInput.js';
 import EntityList from './EntityList.js';
 import RackUnits from './RackUnits.js';
 import PortTable from './PortTable.js';
+import HelpPanel from './HelpPanel.js';
+import { settings } from '../settings.js';
+import { WIZARD_STEPS } from '../model/wizard.js';
 
-/** Message to show after navigating to a just-created record. */
+/** Message and follow-up suggestions to show after navigating to a just-created record. */
 let pendingMessage = '';
+let pendingSuggestions = [];
 
 const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
 
 export default {
   name: 'EntityForm',
-  components: { FieldInput, EntityList, RackUnits, PortTable },
+  components: { FieldInput, EntityList, RackUnits, PortTable, HelpPanel },
   setup() {
     const ctx = useProject();
     const record = ref(null);
     const message = ref('');
+    const suggestions = ref([]);
     const errors = ref([]);
     const deleteInfo = ref(null);
 
@@ -38,9 +43,20 @@ export default {
     /** Stores whose records own ports (port table on the detail page). */
     const portOwner = computed(() => ['device', 'patchPanel', 'outlet'].includes(store.value));
 
+    /** Wizard in use for this project: show a way back to the current step. */
+    const wizardStep = computed(() => settings.wizardSteps[ctx.projectId]);
+    const wizardTitle = computed(() => WIZARD_STEPS[(wizardStep.value ?? 1) - 1]?.title);
+
+    /** Scrolls to a section of this page (suggestions without own link). */
+    function scrollTo(anchor) {
+      document.querySelector(`[data-anchor="${anchor}"]`)?.scrollIntoView({ behavior: 'smooth' });
+    }
+
     function load() {
       message.value = pendingMessage;
+      suggestions.value = pendingSuggestions;
       pendingMessage = '';
+      pendingSuggestions = [];
       errors.value = [];
       deleteInfo.value = null;
       if (!def.value) { record.value = null; return; }
@@ -147,6 +163,11 @@ export default {
         navigate(link.newItem(ctx.projectId, store.value, parent ? { [parent.field]: parent.id } : {}));
       } else if (isNew.value) {
         pendingMessage = 'Gespeichert.';
+        pendingSuggestions = (def.value.suggestions?.(saved) ?? []).map((sug) => ({
+          text: sug.text,
+          href: sug.store ? link.newItem(ctx.projectId, sug.store, sug.preset) : null,
+          anchor: sug.anchor ?? null,
+        }));
         navigate(link.item(ctx.projectId, store.value, saved.id));
       } else {
         load();
@@ -187,7 +208,7 @@ export default {
     }
 
     return {
-      ctx, record, message, errors, warnings, deleteInfo, store, def, isNew, breadcrumb, visibleFields, portOwner,
+      ctx, record, message, suggestions, wizardStep, wizardTitle, scrollTo, errors, warnings, deleteInfo, store, def, isNew, breadcrumb, visibleFields, portOwner,
       optionsFor, save, prepareDelete, confirmDelete, copyDevice, titleOf, link,
     };
   },
@@ -195,6 +216,10 @@ export default {
     <section v-if="!def"><p>Unbekannter Bereich.</p></section>
     <section v-else-if="!record"><p>Eintrag nicht gefunden. <a :href="link.list(ctx.projectId, store)">Zur Liste</a></p></section>
     <section v-else>
+      <p v-if="wizardStep" class="wizard-banner" data-test="wizard-banner">
+        Assistent: Schritt {{ wizardStep }} – {{ wizardTitle }} ·
+        <a :href="link.wizard(ctx.projectId, wizardStep)">Zurück zum Assistenten</a>
+      </p>
       <nav class="breadcrumb">
         <a :href="link.list(ctx.projectId, store)">{{ def.labelPlural }}</a>
         <template v-for="b in breadcrumb" :key="b.href"> › <a :href="b.href">{{ b.label }}</a></template>
@@ -202,6 +227,13 @@ export default {
       <form class="form" @submit.prevent="save(false)" @input="message = ''" :data-test="'form-' + store">
         <h1>{{ isNew ? def.label + ' anlegen' : def.label + ' ' + titleOf(store, record, ctx.byId) }}</h1>
         <p v-if="message" class="message ok" data-test="saved">{{ message }}</p>
+        <ul v-if="suggestions.length" class="suggestions" data-test="suggestions">
+          <li v-for="s in suggestions" :key="s.text">
+            <a v-if="s.href" :href="s.href">{{ s.text }}</a>
+            <button v-else type="button" class="link-button suggestion" @click="scrollTo(s.anchor)">{{ s.text }}</button>
+          </li>
+        </ul>
+        <HelpPanel :help-id="def.helpId" />
         <label v-for="f in visibleFields" :key="f.key" :class="{ checkbox: f.type === 'checkbox' }">
           {{ f.label }}<span v-if="f.required"> *</span>
           <FieldInput :field="f" v-model="record[f.key]" :options="optionsFor(f)" />
@@ -217,7 +249,7 @@ export default {
         <div class="buttons">
           <button type="submit" class="primary" data-test="save">Speichern</button>
           <button type="button" @click="save(true)" data-test="save-another">Speichern und weitere anlegen</button>
-          <button v-if="store === 'device' && !isNew" type="button" @click="copyDevice" data-test="copy-device">Als Vorlage kopieren</button>
+          <button v-if="store === 'device' && !isNew" type="button" @click="copyDevice" data-test="copy-device" data-anchor="copy">Als Vorlage kopieren</button>
           <button v-if="!isNew" type="button" class="danger" @click="prepareDelete" data-test="delete">Löschen</button>
         </div>
         <div v-if="deleteInfo" class="delete-info" data-test="delete-info">
@@ -242,7 +274,7 @@ export default {
       </form>
       <template v-if="!isNew">
         <RackUnits v-if="store === 'rack'" :rack="record" />
-        <PortTable v-if="portOwner" :owner-store="store" :owner="record" />
+        <PortTable v-if="portOwner" :owner-store="store" :owner="record" data-anchor="ports" />
         <EntityList v-for="c in def.children ?? []" :key="c.store + c.field" embedded
           :store="c.store" :filter-field="c.field" :filter-value="record.id" />
       </template>

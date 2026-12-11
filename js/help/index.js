@@ -1,0 +1,83 @@
+/**
+ * Help system: registry of all help pages (static app content, versioned
+ * with the app and cached offline — never stored in IndexedDB).
+ *
+ * Every help page is a module in js/help/pages/ with the structure from
+ * the spec („Aufbau einer Hilfeseite“):
+ *   { id, title,
+ *     what,     // Worum geht es?            (text)
+ *     when,     // Wann brauche ich das?      (list of texts)
+ *     content,  // Was gehört hinein?         (checklist, list of texts)
+ *     example,  // Beispiel                   (HTML string, trusted app content)
+ *     mistakes, // Häufige Fehler             (list of texts)
+ *     further } // Weiterführend: Normen etc. (list of texts)
+ * Entities, wizard steps and pages refer to a page by its `id`
+ * (`helpId`). To add a page: create the module, add it to PAGES below
+ * and to FILES in sw.js.
+ */
+import project from './pages/project.js';
+import sitesRooms from './pages/sites-rooms.js';
+import racks from './pages/racks.js';
+import devices from './pages/devices.js';
+import ports from './pages/ports.js';
+import patchPanels from './pages/patch-panels.js';
+import outlets from './pages/outlets.js';
+import cabling from './pages/cabling.js';
+import pathTracing from './pages/path-tracing.js';
+import networks from './pages/networks.js';
+import ipAddresses from './pages/ip-addresses.js';
+import choiceLists from './pages/choice-lists.js';
+import wizard from './pages/wizard.js';
+import glossary from './glossary.js';
+
+/** Table of contents: chapters with their pages, in reading order. */
+export const CHAPTERS = [
+  { title: 'Grundlagen', pages: [project, wizard, choiceLists] },
+  { title: 'Räumlichkeiten und Hardware', pages: [sitesRooms, racks, devices, ports] },
+  { title: 'Verkabelung', pages: [patchPanels, outlets, cabling, pathTracing] },
+  { title: 'Netze', pages: [networks, ipAddresses] },
+];
+
+/** All structured help pages (without the glossary). */
+export const PAGES = CHAPTERS.flatMap((c) => c.pages);
+
+export { glossary as GLOSSARY };
+
+/** Returns the help page with this id (or the glossary), or undefined. */
+export function getHelp(id) {
+  if (id === glossary.id) return glossary;
+  return PAGES.find((p) => p.id === id);
+}
+
+/** Plain text of a page, used for the full-text search. */
+function pageText(page) {
+  const parts = [page.title, page.what, ...(page.when ?? []), ...(page.content ?? []), page.example ?? '',
+    ...(page.mistakes ?? []), ...(page.further ?? [])];
+  return parts.join(' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+}
+
+/**
+ * Full-text search over all help pages and glossary terms.
+ * @param {string} term
+ * @returns {{id: string, title: string, snippet: string}[]}
+ */
+export function searchHelp(term) {
+  const needle = term.trim().toLowerCase();
+  if (needle.length < 2) return [];
+  const results = [];
+  for (const page of PAGES) {
+    const text = pageText(page);
+    const pos = text.toLowerCase().indexOf(needle);
+    if (pos >= 0) results.push({ id: page.id, title: page.title, snippet: snippet(text, pos, needle.length) });
+  }
+  for (const t of glossary.terms) {
+    if (`${t.term} ${t.text}`.toLowerCase().includes(needle)) results.push({ id: glossary.id, title: `Glossar: ${t.term}`, snippet: t.text });
+  }
+  return results;
+}
+
+function snippet(text, pos, length) {
+  const start = Math.max(0, pos - 60);
+  const end = Math.min(text.length, pos + length + 60);
+  return (start > 0 ? '…' : '') + text.slice(start, end).trim() + (end < text.length ? '…' : '');
+}

@@ -21,7 +21,7 @@ Unter `examples/beispielprojekt.json` liegt ein fiktives Beispielprojekt, das ü
 
 ## Stand
 
-Ausbaustufe 1 (Grundgerüst: Projektverwaltung, Export/Import, Offline-Betrieb) ist umgesetzt. Aus Ausbaustufe 2 sind Standorte, Räume, Racks, Geräte, Ports, Patchfelder, Dosen, Verbindungen, Netze, IP-Adressen, die Pfadverfolgung und die Pflege der Auswahllisten verfügbar. Die weiteren Stufen sind in der [Spezifikation](docs/spezifikation.md) beschrieben.
+Ausbaustufe 1 (Grundgerüst: Projektverwaltung, Export/Import, Offline-Betrieb) ist umgesetzt. Ausbaustufe 2 ist ebenfalls fertig: Standorte, Räume, Racks, Geräte, Ports, Patchfelder, Dosen, Verbindungen, Netze, IP-Adressen, Pfadverfolgung, ein Assistent für die geführte Erfassung, Hilfe zu jedem Bereich mit Nachschlagewerk sowie die Pflege der Auswahllisten. Die weiteren Stufen sind in der [Spezifikation](docs/spezifikation.md) beschrieben.
 
 ## Entwicklung
 

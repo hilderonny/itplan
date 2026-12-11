@@ -8,6 +8,7 @@ import * as repo from '../data/repository.js';
 import { PROJECT_STATUS } from '../data/schema.js';
 import { route, navigate, link } from '../router.js';
 import { useProject } from '../model/projectContext.js';
+import HelpPanel from './HelpPanel.js';
 import { setLastProjectId } from '../settings.js';
 
 /** Empty project with all fields, so the form is fully reactive. */
@@ -17,6 +18,7 @@ function emptyProject() {
 
 export default {
   name: 'ProjectForm',
+  components: { HelpPanel },
   setup() {
     const ctx = useProject(); // undefined when creating a new project
     const project = ref(null);
@@ -69,6 +71,7 @@ export default {
       <p v-if="notFound">Projekt nicht gefunden. <a href="#/projects">Zur Übersicht</a></p>
       <form v-else-if="project" class="form" @submit.prevent="submit" @input="saved = false" data-test="project-form">
         <h1>{{ project.id ? 'Projekt bearbeiten' : 'Neues Projekt' }}</h1>
+        <HelpPanel help-id="project" />
         <label>Name *
           <input v-model="project.name" name="name" required autofocus>
         </label>

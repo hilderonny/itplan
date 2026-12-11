@@ -179,6 +179,7 @@ try {
   await page.fill('input[name=city]', 'Teststadt');
   await page.click('[data-test=save]');
   await page.waitForSelector('[data-test=saved]');
+  check(await visible(page, '[data-test=suggestions] >> text=Räume anlegen?'), 'follow-up suggestion after creating a site');
   // create a room from the site's detail page (preset siteId)
   await page.click('[data-test=new-room]');
   await page.waitForSelector('[data-test=form-room] >> text=anlegen');
@@ -238,7 +239,7 @@ try {
   await page.click('[data-test=save]');
   await page.waitForSelector('[data-test=saved]');
   await page.click('[data-test=nav-ipAddress]');
-  check(await visible(page, '[data-test=list-ipAddress] >> text=10.0.20.5'), 'IP address listed');
+  check(await visible(page, '[data-test=list-ipAddress] table >> text=10.0.20.5'), 'IP address listed');
 
   // 9c. Choice lists: add a device type, use it in the form
   await page.goto(`${baseUrl}#/lists`);
@@ -252,7 +253,7 @@ try {
   // 9d. Cabling (stage 2b): device ports, patch panel, outlet range, cables, path
   await page.goto(overviewUrl);
   await page.click('[data-test=nav-device]');
-  await page.click('[data-test=list-device] >> text=SW-T1');
+  await page.click('[data-test=list-device] table >> text=SW-T1');
   await page.waitForSelector('[data-test=bulk-ports]');
   await page.fill('[data-test=bulk-ports] input[name=prefix]', 'p');
   await page.fill('[data-test=bulk-ports] input[name=count]', '4');
@@ -279,7 +280,7 @@ try {
   await page.selectOption('select[name=roomId]', { label: 'Serverraum (Zentrale)' });
   await page.click('[data-test=save]');
   check(await visible(page, 'text=3 Dosen angelegt.'), 'outlet range creates 3 outlets');
-  await page.click('[data-test=list-outlet] >> text=D-1');
+  await page.click('[data-test=list-outlet] table >> text=D-1');
   await page.waitForSelector('[data-test=connector-A]');
 
   // installation cable: outlet back ↔ patch panel back
@@ -313,7 +314,7 @@ try {
 
   // outlet shows derived network, path view shows the chain and the open end
   await page.click('[data-test=nav-outlet]');
-  await page.click('[data-test=list-outlet] >> text=D-1');
+  await page.click('[data-test=list-outlet] table >> text=D-1');
   check(await visible(page, '[data-test=connector-A] .badge >> text=Clients (VLAN 20)'), 'outlet shows network derived from switch port');
   await page.click('[data-test=path-A]');
   await page.waitForSelector('[data-test=path-view]');
@@ -325,7 +326,7 @@ try {
   check(await visible(page, '[data-test=path-results] >> text=Dose D-2'), 'quick search finds an outlet');
   // deleting the patch panel removes its ports and cables (cascade)
   await page.click('[data-test=nav-patchPanel]');
-  await page.click('[data-test=list-patchPanel] >> text=PF-T1');
+  await page.click('[data-test=list-patchPanel] table >> text=PF-T1');
   await page.click('[data-test=delete]');
   check((await page.locator('[data-test=delete-info]').innerText()).includes('2 Verbindungen'), 'delete preview lists cascaded cables');
   await page.click('[data-test=delete-confirm]');
@@ -344,26 +345,65 @@ try {
   await page.waitForSelector('[data-test=project-overview]');
   await page.screenshot({ path: join(OUTPUT, 'overview.png'), fullPage: true });
   await page.click('[data-test=nav-rack]');
-  await page.click('[data-test=list-rack] >> text=RK-01');
+  await page.click('[data-test=list-rack] table >> text=RK-01');
   await page.waitForSelector('[data-test=rack-units]');
   await page.screenshot({ path: join(OUTPUT, 'rack.png'), fullPage: true });
-  await page.click('[data-test=list-device] >> text=SW-CORE-01');
+  await page.click('[data-test=list-device] table >> text=SW-CORE-01');
   await page.waitForSelector('[data-test=port-table]');
   await page.screenshot({ path: join(OUTPUT, 'device.png'), fullPage: true });
   // example: printer path is deliberately broken at PF-01 port 7, PC-101 reaches the switch
   await page.click('[data-test=nav-paths]');
   await page.fill('[data-test=path-search]', 'D-104');
   await page.click('[data-test=path-results] >> text=Dose D-104');
-  check(await visible(page, 'text=Patchfeld PF-01, Port 7 (Vorderseite): kein Kabel'), 'example: broken printer path reported');
+  check(await visible(page, '[data-test=path-view] >> text=Patchfeld PF-01, Port 7 (Vorderseite): kein Kabel'), 'example: broken printer path reported');
   await page.fill('[data-test=path-search]', 'D-101');
   await page.click('[data-test=path-results] >> text=Dose D-101');
   await page.waitForSelector('[data-test=path-view]');
   check(await visible(page, '[data-test=path-view] >> text=Clients (VLAN 20)'), 'example: D-101 A is in network Clients');
   await page.screenshot({ path: join(OUTPUT, 'paths.png'), fullPage: true });
   await page.click('[data-test=nav-outlet]');
-  await page.click('[data-test=list-outlet] >> text=D-101');
+  await page.click('[data-test=list-outlet] table >> text=D-101');
   await page.waitForSelector('[data-test=port-table]');
   await page.screenshot({ path: join(OUTPUT, 'outlet.png'), fullPage: true });
+
+  // 9e. Wizard on the example project (stage 2c)
+  await page.click('[data-test=nav-wizard]');
+  await page.waitForSelector('[data-test=wizard]');
+  check(await visible(page, '[data-test=wizard-missing] >> text=In diesem Schritt fehlt nichts.'), 'wizard step 1 complete for example');
+  await page.click('[data-test=wizard-next]');
+  await page.click('[data-test=wizard-next]');
+  await page.waitForSelector('h1 >> text=Schritt 3: Hardware');
+  check(await visible(page, '[data-test=wizard-missing] >> text=SRV-02: Seriennummer fehlt.'), 'wizard step 3 lists missing serial number');
+  await page.screenshot({ path: join(OUTPUT, 'wizard.png'), fullPage: true });
+  await page.click('[data-test=wizard-missing] >> text=SRV-02: Seriennummer fehlt.');
+  await page.waitForSelector('[data-test=form-device]');
+  check(await visible(page, '[data-test=wizard-banner] >> text=Schritt 3'), 'record opened from wizard shows way back');
+  await page.click('[data-test=wizard-banner] a');
+  await page.click('[data-test=wizard-next]');
+  await page.waitForSelector('h1 >> text=Schritt 4: Verkabelung');
+  check(await visible(page, '[data-test=wizard-missing] >> text=Pfad von DR-102 endet'), 'wizard step 4 lists broken path');
+  await page.click('[data-test=wizard-next]');
+  await page.click('[data-test=wizard-finish]');
+  await page.waitForSelector('[data-test=project-overview]');
+  check(await visible(page, '[data-test=start-wizard] >> text=Mit dem Assistenten erfassen'), 'wizard finished, overview offers a fresh start');
+
+  // 9f. Help: context panel, reference, full-text search, hide help
+  await page.click('[data-test=nav-device]');
+  check(await visible(page, '[data-test=help-panel] >> text=Hilfe: Geräte'), 'context help panel on device list');
+  await page.click('[data-test=nav-help]');
+  await page.fill('[data-test=help-search]', 'VLAN');
+  await page.click('[data-test=help-results] >> text=Netze und VLANs');
+  check(await visible(page, '[data-test=help-page] >> text=Wann brauche ich das?'), 'help page opened from full-text search');
+  await page.screenshot({ path: join(OUTPUT, 'help.png'), fullPage: true });
+  await page.goto(`${baseUrl}#/help`);
+  await page.uncheck('[data-test=help-toggle]');
+  await page.goto(`${baseUrl}#/projects`);
+  await page.click('text=Beispielprojekt Musterfirma');
+  await page.click('[data-test=nav-device]');
+  await page.waitForSelector('[data-test=list-device] table');
+  check(await page.locator('[data-test=help-panel]').count() === 0, 'help can be hidden');
+  await page.goto(`${baseUrl}#/help`);
+  await page.check('[data-test=help-toggle]');
 
   // 10. Offline: service worker serves the app
   await page.goto(`${baseUrl}#/projects`);

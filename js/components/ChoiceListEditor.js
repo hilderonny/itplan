@@ -10,6 +10,7 @@ import { ref, computed } from 'vue';
 import * as repo from '../data/repository.js';
 import { ENTITIES, CHOICE_LIST_LABELS } from '../model/entities.js';
 import { choices, loadChoices } from '../model/choices.js';
+import HelpPanel from './HelpPanel.js';
 
 /** Makes a value key from a label: "Access Point" → "accessPoint". */
 function toValue(label) {
@@ -20,6 +21,7 @@ function toValue(label) {
 
 export default {
   name: 'ChoiceListEditor',
+  components: { HelpPanel },
   setup() {
     const selectedId = ref('deviceType');
     const newLabel = ref('');
@@ -95,6 +97,7 @@ export default {
       <h1>Auswahllisten</h1>
       <p>Hier legst du fest, welche Werte in Auswahlfeldern angeboten werden, z. B. Gerätetypen oder Kabelfarben.
         Die Listen gelten für alle Projekte. Umbenennen ist jederzeit möglich; verwendete Einträge können nicht gelöscht werden.</p>
+      <HelpPanel help-id="choice-lists" />
       <label class="inline">Liste
         <select v-model="selectedId" @change="message = ''" data-test="choice-list-select">
           <option v-for="l in lists" :key="l.id" :value="l.id">{{ l.title }}</option>

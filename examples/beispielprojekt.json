@@ -499,6 +499,17 @@
         "dnsName": "dr-102.muster.local"
       },
       {
+        "id": "2b820a0a-f3d0-554e-a99c-f61e42f7a33a",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "address": "10.10.99.20",
+        "networkId": "b58a0a0e-722c-5c0a-9727-36c7219fcfb1",
+        "deviceId": "41ef73f9-d2df-59f0-b4d9-5912a4358b33",
+        "dnsName": "ap-201.muster.local"
+      },
+      {
         "id": "78593f6c-a3ec-562f-bedb-6a0709cf4ae2",
         "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
         "note": "",

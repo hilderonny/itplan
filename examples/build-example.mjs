@@ -95,6 +95,7 @@ for (const [address, net, dev, dnsName] of [
   ['10.10.10.20', 'SRV', 'NAS-01', 'nas-01.muster.local'],
   ['10.10.20.1', 'CLI', 'FW-01', 'gw-cli.muster.local'],
   ['10.10.20.50', 'CLI', 'DR-102', 'dr-102.muster.local'],
+  ['10.10.99.20', 'MGMT', 'AP-201', 'ap-201.muster.local'],
   ['10.10.30.1', 'VOIP', 'FW-01', 'gw-voip.muster.local'],
 ]) add('ipAddress', address, { address, networkId: networks[net].id, deviceId: devices[dev].id, dnsName });
 

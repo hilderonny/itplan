@@ -12,12 +12,14 @@ import { ENTITIES, titleOf, parentOf } from '../model/entities.js';
 import { displayValue } from '../model/format.js';
 import { useProject } from '../model/projectContext.js';
 import { route, link } from '../router.js';
+import HelpPanel from './HelpPanel.js';
 
 /** Natural German sort ("PC-2" before "PC-10"). */
 const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
 
 export default {
   name: 'EntityList',
+  components: { HelpPanel },
   props: { store: String, filterField: String, filterValue: String, embedded: Boolean },
   setup(props) {
     const ctx = useProject();
@@ -84,6 +86,7 @@ export default {
         <component :is="embedded ? 'h2' : 'h1'">{{ def.labelPlural }}</component>
         <a class="button primary" :href="newLink" :data-test="'new-' + storeName">{{ def.label }} anlegen</a>
       </div>
+      <HelpPanel v-if="!embedded" :help-id="def.helpId" />
       <p v-if="filter && !embedded && filter.store" class="filter-info">
         Gefiltert nach {{ filterTitle }} ·
         <a :href="link.list(ctx.projectId, storeName)">Filter aufheben</a>

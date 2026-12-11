@@ -25,6 +25,9 @@
  *                        (e.g. outlet range „D-101 bis D-124“) (optional)
  *   afterCreate(saved, createValues)  runs once per created record, e.g. to
  *                        create ports (optional)
+ *   helpId               id of the help page (js/help/)
+ *   suggestions(saved)   follow-up suggestions after creating a record:
+ *                        [{ text, query: {store, preset} | anchor }] (optional)
  *   warnings(record, ctx) German warnings, never blocking (optional);
  *                        ctx = { data, byId } of the current project
  *
@@ -46,9 +49,11 @@ function rackWarnings(record, ctx) {
 
 export const ENTITIES = {
   site: {
+    helpId: 'sites-rooms',
     label: 'Standort',
     labelPlural: 'Standorte',
     title: (r) => r.name,
+    suggestions: (r) => [{ text: 'Standort angelegt: Räume anlegen?', store: 'room', preset: { siteId: r.id } }],
     fields: [
       { key: 'name', label: 'Name', type: 'text', required: true, placeholder: 'z. B. Hauptsitz' },
       { key: 'street', label: 'Straße und Hausnummer', type: 'text' },
@@ -60,10 +65,15 @@ export const ENTITIES = {
   },
 
   room: {
+    helpId: 'sites-rooms',
     label: 'Raum',
     labelPlural: 'Räume',
     title: (r) => r.name,
     parents: [{ field: 'siteId', store: 'site' }],
+    suggestions: (r) => (r.type === 'serverRoom' || r.type === 'technicalRoom'
+      ? [{ text: 'Technikraum angelegt: Rack anlegen?', store: 'rack', preset: { roomId: r.id } }]
+      : [{ text: 'Raum angelegt: Dosen anlegen?', store: 'outlet', preset: { roomId: r.id } },
+        { text: 'Endgeräte in diesem Raum erfassen?', store: 'device', preset: { roomId: r.id } }]),
     fields: [
       { key: 'name', label: 'Bezeichnung', type: 'text', required: true, placeholder: 'z. B. Büro 1.01' },
       { key: 'type', label: 'Typ', type: 'choice', list: 'roomType' },
@@ -78,10 +88,15 @@ export const ENTITIES = {
   },
 
   rack: {
+    helpId: 'racks',
     label: 'Rack',
     labelPlural: 'Racks',
     title: (r) => r.name,
     parents: [{ field: 'roomId', store: 'room' }],
+    suggestions: (r) => [
+      { text: 'Rack angelegt: Geräte einbauen?', store: 'device', preset: { rackId: r.id } },
+      { text: 'Patchfeld einbauen?', store: 'patchPanel', preset: { rackId: r.id } },
+    ],
     fields: [
       { key: 'name', label: 'Bezeichnung', type: 'text', required: true, placeholder: 'z. B. RK-01' },
       { key: 'roomId', label: 'Raum', type: 'ref', store: 'room', required: true },
@@ -92,10 +107,16 @@ export const ENTITIES = {
   },
 
   device: {
+    helpId: 'devices',
     label: 'Gerät',
     labelPlural: 'Geräte',
     title: (r) => r.name,
     parents: [{ field: 'rackId', store: 'rack' }, { field: 'roomId', store: 'room' }],
+    suggestions: (r) => [
+      ...(['switch', 'router', 'firewall', 'server', 'storage'].includes(r.type) ? [{ text: 'Gerät angelegt: Ports erzeugen? (unten unter „Mehrere Ports anlegen“)', anchor: 'ports' }] : []),
+      { text: 'IP-Adresse zuweisen?', store: 'ipAddress', preset: { deviceId: r.id } },
+      { text: 'Weiteres gleichartiges Gerät? „Als Vorlage kopieren“ nutzen.', anchor: 'copy' },
+    ],
     fields: [
       { key: 'name', label: 'Name', type: 'text', required: true, placeholder: 'z. B. SW-CORE-01', hint: 'Eindeutiger Name oder Hostname, wie er auch am Gerät beschriftet ist.' },
       { key: 'type', label: 'Typ', type: 'choice', list: 'deviceType', required: true },
@@ -126,10 +147,12 @@ export const ENTITIES = {
   },
 
   patchPanel: {
+    helpId: 'patch-panels',
     label: 'Patchfeld',
     labelPlural: 'Patchfelder',
     title: (r) => r.name,
     parents: [{ field: 'rackId', store: 'rack' }],
+    suggestions: () => [{ text: 'Patchfeld angelegt: Dosen über Verlegekabel anschließen? (unten „+ Kabel“ an der Rückseite)', anchor: 'ports' }],
     fields: [
       { key: 'name', label: 'Bezeichnung', type: 'text', required: true, placeholder: 'z. B. PF-01' },
       { key: 'rackId', label: 'Rack', type: 'ref', store: 'rack', required: true },
@@ -149,10 +172,12 @@ export const ENTITIES = {
   },
 
   outlet: {
+    helpId: 'outlets',
     label: 'Dose',
     labelPlural: 'Dosen',
     title: (r) => r.name,
     parents: [{ field: 'roomId', store: 'room' }],
+    suggestions: () => [{ text: 'Dose angelegt: Verlegekabel zum Patchfeld anlegen? (unten „+ Kabel“ an der Rückseite)', anchor: 'ports' }],
     fields: [
       { key: 'name', label: 'Bezeichnung', type: 'text', required: true, placeholder: 'z. B. D-101',
         hint: 'Mehrere Dosen auf einmal: Bereich angeben, z. B. „D-101 bis D-124“.' },
@@ -168,6 +193,7 @@ export const ENTITIES = {
   },
 
   cable: {
+    helpId: 'cabling',
     label: 'Verbindung',
     labelPlural: 'Verbindungen',
     title: (r, byId) => r.label || `${titleOf('port', byId?.get(r.portAId), byId)} ↔ ${titleOf('port', byId?.get(r.portBId), byId)}`,
@@ -191,9 +217,11 @@ export const ENTITIES = {
   },
 
   network: {
+    helpId: 'networks',
     label: 'Netz',
     labelPlural: 'Netze',
     title: (r) => r.name,
+    suggestions: (r) => [{ text: 'Netz angelegt: IP-Adressen eintragen?', store: 'ipAddress', preset: { networkId: r.id } }],
     fields: [
       { key: 'name', label: 'Name', type: 'text', required: true, placeholder: 'z. B. Clients' },
       { key: 'purpose', label: 'Zweck', type: 'text', placeholder: 'z. B. Arbeitsplatzrechner der Verwaltung' },
@@ -212,6 +240,7 @@ export const ENTITIES = {
   },
 
   ipAddress: {
+    helpId: 'ip-addresses',
     label: 'IP-Adresse',
     labelPlural: 'IP-Adressen',
     title: (r) => r.address,

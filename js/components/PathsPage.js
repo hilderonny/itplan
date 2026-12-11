@@ -10,6 +10,7 @@ import { buildCablingIndex, tracePath, portLabel } from '../logic/pathTrace.js';
 import { useProject } from '../model/projectContext.js';
 import { route, navigate, link } from '../router.js';
 import PathView from './PathView.js';
+import HelpPanel from './HelpPanel.js';
 
 const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
 const OWNER_LABEL = { device: 'Gerät', patchPanel: 'Patchfeld', outlet: 'Dose' };
@@ -17,7 +18,7 @@ const RESULT_LIMIT = 30;
 
 export default {
   name: 'PathsPage',
-  components: { PathView },
+  components: { PathView, HelpPanel },
   setup() {
     const ctx = useProject();
     const search = ref(route.query.q ?? '');
@@ -87,6 +88,7 @@ export default {
     <section data-test="paths-page">
       <h1>Pfade</h1>
       <p class="meta">Dose, Patchfeld oder Gerät suchen; für einen einzelnen Port Gerät und Port eingeben, z. B. „SW-ACC-01 Gi1/0/12“.</p>
+      <HelpPanel help-id="path-tracing" />
       <form @submit.prevent="submit">
         <input v-model="search" type="search" class="search" placeholder="z. B. D-101 oder SW-ACC-01 Gi1/0/1" data-test="path-search" autofocus>
       </form>

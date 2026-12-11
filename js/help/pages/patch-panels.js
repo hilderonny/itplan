@@ -1,0 +1,19 @@
+/** Help page: Patchfelder. */
+export default {
+  id: 'patch-panels',
+  title: 'Patchfelder',
+  what: 'Ein Patchfeld ist der Übergabepunkt zwischen fest verlegter Gebäudeverkabelung und den aktiven Geräten im Rack. Auf der Rückseite enden die Verlegekabel von den Dosen, auf der Vorderseite werden kurze Patchkabel zum Switch gesteckt. Jeder Port hat daher eine Vorder- und eine Rückseite, die fest miteinander verbunden sind.',
+  when: ['Für jedes Patchfeld im Rack, auch für LWL-Spleißboxen.'],
+  content: [
+    'Bezeichnung wie am Patchfeld beschriftet',
+    'Rack und HE-Position',
+    'Anzahl Ports (erzeugt die Anschlüsse automatisch)',
+    'Verlegekabel auf der Rückseite, Patchkabel auf der Vorderseite',
+  ],
+  example: '<p><strong>PF-01</strong> in RK-01, HE 37, 24 Ports: Rückseite 1–8 zu den Dosen D-101 bis D-104 (Etage 1), Vorderseite 1, 2, 3 und 5 gepatcht auf SW-ACC-01.</p>',
+  mistakes: [
+    'Nur die Patchkabel dokumentieren, nicht die Verlegekabel – dann bricht der Pfad am Patchfeld ab.',
+    'Beschriftung am Patchfeld und in der Dokumentation weichen voneinander ab.',
+  ],
+  further: ['DIN EN 50173 / ISO/IEC 11801: Strukturierte Verkabelung', 'TIA-606: Administration Standard (Beschriftung)', 'BSI IT-Grundschutz: INF.12 Verkabelung'],
+};

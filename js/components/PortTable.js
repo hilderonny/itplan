@@ -154,7 +154,8 @@ export default {
   },
   template: `
     <section class="port-table" data-test="port-table">
-      <h2>{{ isPassive ? 'Anschlüsse' : 'Ports' }} <span class="count">({{ isPassive ? connectors.length : devicePorts.length }})</span></h2>
+      <h2>{{ isPassive ? 'Anschlüsse' : 'Ports' }} <span class="count">({{ isPassive ? connectors.length : devicePorts.length }})</span>
+        <a :href="isPassive ? '#/help/cabling' : '#/help/ports'" class="help-link" title="Hilfe">?</a></h2>
       <p v-if="error" class="message error" data-test="port-error">{{ error }}</p>
       <p v-if="message" class="message ok" data-test="port-message">{{ message }}</p>
 
