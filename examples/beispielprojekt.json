@@ -4946,6 +4946,477 @@
         "label": "Uplink ACC-01"
       }
     ],
+    "service": [
+      {
+        "id": "db280915-0a56-5f83-bb3f-32c51d470f4e",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "Active Directory / DNS",
+        "deviceId": "9893b9f0-55e0-542e-b7c2-dcb4388486ca",
+        "startOrder": 1,
+        "dependsOnIds": [],
+        "description": "Anmeldung, Benutzerverwaltung und Namensauflösung für alle Arbeitsplätze."
+      },
+      {
+        "id": "a7bb0141-a847-583e-9b77-e709922faae3",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "DHCP",
+        "deviceId": "9893b9f0-55e0-542e-b7c2-dcb4388486ca",
+        "startOrder": 2,
+        "dependsOnIds": [
+          "db280915-0a56-5f83-bb3f-32c51d470f4e"
+        ],
+        "description": "Vergibt Adressen im Netz Clients und VoIP."
+      },
+      {
+        "id": "00b1654b-3706-5974-8574-38e5643a76db",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "Dateiserver",
+        "deviceId": "65cbf853-f41e-5bad-8ef4-43bdf922a279",
+        "startOrder": 3,
+        "dependsOnIds": [
+          "db280915-0a56-5f83-bb3f-32c51d470f4e"
+        ],
+        "description": "Abteilungslaufwerke und Benutzerprofile."
+      },
+      {
+        "id": "b7ff56ba-1bdd-56b1-bcd5-8d6d78c21ed9",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "Warenwirtschaft",
+        "deviceId": "65cbf853-f41e-5bad-8ef4-43bdf922a279",
+        "startOrder": 4,
+        "dependsOnIds": [
+          "db280915-0a56-5f83-bb3f-32c51d470f4e",
+          "00b1654b-3706-5974-8574-38e5643a76db"
+        ],
+        "description": "Warenwirtschaft mit Datenbank, Zugriff aus allen Büros."
+      }
+    ],
+    "backupJob": [
+      {
+        "id": "0759f07f-faf1-5614-b3b0-5a9af3f25b38",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "refType": "device",
+        "refId": "9893b9f0-55e0-542e-b7c2-dcb4388486ca",
+        "target": "NAS-01, Kopie in Cloud-Speicher",
+        "schedule": "täglich 22:00",
+        "retention": "30 Tage, 12 Monatssicherungen",
+        "lastRestoreTest": "2026-11-15"
+      },
+      {
+        "id": "412d8cbd-683f-5bee-bb98-fcf43617d048",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "Restore-Test steht aus (Termin mit Fachabteilung).",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "refType": "service",
+        "refId": "00b1654b-3706-5974-8574-38e5643a76db",
+        "target": "NAS-01, Kopie in Cloud-Speicher",
+        "schedule": "täglich 22:30",
+        "retention": "30 Tage, 12 Monatssicherungen",
+        "lastRestoreTest": "2025-06-02"
+      },
+      {
+        "id": "f17e8b6c-6c21-58eb-a86b-e3479b0b46d4",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "refType": "service",
+        "refId": "b7ff56ba-1bdd-56b1-bcd5-8d6d78c21ed9",
+        "target": "NAS-01",
+        "schedule": "stündlich Transaktionslog, täglich Vollsicherung",
+        "retention": "14 Tage",
+        "lastRestoreTest": "2026-10-20"
+      },
+      {
+        "id": "4f44ba76-b350-5262-93e3-2ecb034cff06",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "refType": "device",
+        "refId": "1364eccb-6c32-5517-a6a1-f85719254abb",
+        "target": "Cloud-Speicher (verschlüsselt)",
+        "schedule": "täglich 02:00",
+        "retention": "90 Tage",
+        "lastRestoreTest": "2026-09-30"
+      }
+    ],
+    "monitoringCheck": [
+      {
+        "id": "d3316b10-c45c-5f03-bc5b-06445fdef5f9",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "refType": "service",
+        "refId": "db280915-0a56-5f83-bb3f-32c51d470f4e",
+        "subject": "Dienst und Anmeldung erreichbar",
+        "threshold": "kritisch bei Ausfall > 2 min",
+        "alertPath": "E-Mail an IT, SMS an Bereitschaft"
+      },
+      {
+        "id": "0345fd44-b111-577a-ada4-929c31eaf041",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "refType": "service",
+        "refId": "00b1654b-3706-5974-8574-38e5643a76db",
+        "subject": "freier Speicher Datenlaufwerk",
+        "threshold": "Warnung < 20 %, kritisch < 10 %",
+        "alertPath": "E-Mail an IT"
+      },
+      {
+        "id": "b76c0baa-4f51-5f20-8587-431df4b100c5",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "refType": "service",
+        "refId": "b7ff56ba-1bdd-56b1-bcd5-8d6d78c21ed9",
+        "subject": "Datenbankdienst und Antwortzeit",
+        "threshold": "Warnung > 2 s, kritisch bei Ausfall",
+        "alertPath": "E-Mail an IT, SMS an Bereitschaft"
+      },
+      {
+        "id": "207f391f-f987-5cb5-8a83-4bcbfa5ddbaa",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "refType": "device",
+        "refId": "caa1d56d-a87a-536f-b269-2e5eed01d801",
+        "subject": "Netzbetrieb und Batteriezustand",
+        "threshold": "sofort bei Batteriebetrieb",
+        "alertPath": "SMS an Bereitschaft"
+      },
+      {
+        "id": "6758872e-0904-5631-9534-f9ad7026839e",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "refType": "device",
+        "refId": "762749af-6a0e-596e-b9eb-76d2057787d9",
+        "subject": "Erreichbarkeit (Ping) und Port-Status Uplinks",
+        "threshold": "kritisch bei Ausfall",
+        "alertPath": "E-Mail an IT"
+      }
+    ],
+    "runbook": [
+      {
+        "id": "f1f137c8-a6aa-5331-8d42-8f1e1998339e",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "refType": "service",
+        "refId": "00b1654b-3706-5974-8574-38e5643a76db",
+        "title": "Neustart Dateiserver",
+        "occasion": "monatliche Updates, Störung „Netzlaufwerk reagiert nicht“",
+        "steps": [
+          "Nutzer 15 Minuten vorher per E-Mail informieren",
+          "Offene Dateien in der Freigabeverwaltung prüfen",
+          "Updates installieren und Server neu starten",
+          "Freigaben von einem Client aus öffnen",
+          "Monitoring auf grün prüfen"
+        ]
+      },
+      {
+        "id": "4d39a35a-3694-5411-b24f-d9068eda1bc4",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "refType": "service",
+        "refId": "db280915-0a56-5f83-bb3f-32c51d470f4e",
+        "title": "Neuen Benutzer anlegen",
+        "occasion": "Neueinstellung",
+        "steps": [
+          "Benutzer in der richtigen Abteilungs-OU anlegen",
+          "Gruppen gemäß Rollenvorlage zuweisen",
+          "Postfach und Laufwerke prüfen",
+          "Startpasswort persönlich übergeben"
+        ]
+      }
+    ],
+    "permission": [
+      {
+        "id": "4cfbc0fb-64a7-5104-8bac-9f6e3403df7a",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "refType": "service",
+        "refId": "db280915-0a56-5f83-bb3f-32c51d470f4e",
+        "role": "Domänen-Admin",
+        "account": "adm-beispiel",
+        "scope": "Vollzugriff",
+        "vaultLocation": "Tresor „IT-Admin“ › Domänen-Admin"
+      },
+      {
+        "id": "837f30aa-c3ce-5bb1-a3a2-7adfb5fc9df0",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "refType": "device",
+        "refId": "762749af-6a0e-596e-b9eb-76d2057787d9",
+        "role": "Netzwerk-Admin",
+        "account": "netadmin",
+        "scope": "Konfiguration",
+        "vaultLocation": "Tresor „IT-Admin“ › Netzwerk-Admin"
+      },
+      {
+        "id": "36d90d7e-7b69-579f-99ba-16e6980402ef",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "refType": "device",
+        "refId": "beda5aa6-1978-5bc6-9a7e-291b42b106c9",
+        "role": "Netzwerk-Admin",
+        "account": "netadmin",
+        "scope": "Konfiguration",
+        "vaultLocation": "Tresor „IT-Admin“ › Netzwerk-Admin"
+      },
+      {
+        "id": "ef194d0d-395b-5b90-98e9-152ec1bad9bc",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "refType": "device",
+        "refId": "7401e95a-bb40-5cdc-90ad-2b4befd80c76",
+        "role": "Firewall-Admin",
+        "account": "fwadmin",
+        "scope": "Regelwerk und Updates",
+        "vaultLocation": "Tresor „IT-Admin“ › Firewall-Admin"
+      },
+      {
+        "id": "c7d62e35-bc5a-53bf-9f63-7cc954fcb2e5",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "refType": "device",
+        "refId": "1364eccb-6c32-5517-a6a1-f85719254abb",
+        "role": "Backup-Operator",
+        "account": "svc-backup",
+        "scope": "Sichern und Wiederherstellen",
+        "vaultLocation": "Tresor „IT-Admin“ › Backup-Operator"
+      },
+      {
+        "id": "6cf9e902-34aa-5149-bdba-3006c2e39fd8",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "refType": "service",
+        "refId": "b7ff56ba-1bdd-56b1-bcd5-8d6d78c21ed9",
+        "role": "Anwendungsbetreuer",
+        "account": "erp-admin",
+        "scope": "Anwendungsverwaltung, keine Serverrechte",
+        "vaultLocation": "Tresor „IT-Admin“ › Anwendungsbetreuer"
+      }
+    ],
+    "emergencyScenario": [
+      {
+        "id": "338fb52a-b43e-5056-9554-19eafc9bfb60",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "Ausfall Serverraum",
+        "trigger": "Brand- oder Wassermelder im Serverraum, alle Server unerreichbar. Ausgerufen durch IT-Leitung.",
+        "serviceIds": [
+          "db280915-0a56-5f83-bb3f-32c51d470f4e",
+          "a7bb0141-a847-583e-9b77-e709922faae3",
+          "00b1654b-3706-5974-8574-38e5643a76db",
+          "b7ff56ba-1bdd-56b1-bcd5-8d6d78c21ed9"
+        ],
+        "rtoMinutes": 2880,
+        "rpoMinutes": 1440,
+        "recoverySteps": [
+          "Notfallteam gemäß Eskalationsliste informieren",
+          "Ersatzhardware beim Systemhaus abrufen",
+          "Active Directory aus Cloud-Kopie wiederherstellen",
+          "DHCP und Dateiserver wiederherstellen",
+          "Warenwirtschaft wiederherstellen und mit Fachabteilung prüfen"
+        ]
+      },
+      {
+        "id": "e8e496ec-5f1c-5822-858a-62c844477026",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "Ransomware-Befall",
+        "trigger": "Verschlüsselte Dateien oder Erpressernachricht auf Clients oder Servern.",
+        "serviceIds": [
+          "00b1654b-3706-5974-8574-38e5643a76db",
+          "b7ff56ba-1bdd-56b1-bcd5-8d6d78c21ed9"
+        ],
+        "rtoMinutes": 1440,
+        "rpoMinutes": 1440,
+        "recoverySteps": [
+          "Betroffene Systeme vom Netz trennen (nicht ausschalten)",
+          "IT-Leitung und Geschäftsführung informieren",
+          "Infektionsweg ermitteln, Zugangsdaten ändern",
+          "Saubere Sicherung bestimmen und wiederherstellen"
+        ]
+      }
+    ],
+    "contact": [
+      {
+        "id": "84bb58e9-4c6f-575c-8ec0-3fabd9480c3e",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "IT-Hotline",
+        "company": "Systemhaus Beispiel GmbH",
+        "role": "Störungsannahme",
+        "phone": "0123 456-0",
+        "email": "hotline@systemhaus.example",
+        "escalationLevel": 1
+      },
+      {
+        "id": "9d253555-39df-5740-b628-6aad3bf472ab",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "Erika Beispiel",
+        "company": "Musterfirma GmbH",
+        "role": "IT-Leitung",
+        "phone": "0123 789-11",
+        "email": "e.beispiel@musterfirma.example",
+        "escalationLevel": 2
+      },
+      {
+        "id": "4fcba708-9adf-5a89-b161-61849fdebc3f",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "Herstellersupport",
+        "company": "Beispiel Networks",
+        "role": "Hersteller-Hotline",
+        "phone": "0800 000 111",
+        "email": "",
+        "escalationLevel": null
+      },
+      {
+        "id": "feadc7e9-f467-5868-9096-e703594601e5",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "Provider-Störungsstelle",
+        "company": "Netzanbieter AG",
+        "role": "Internetanschluss",
+        "phone": "0800 222 333",
+        "email": "",
+        "escalationLevel": 1
+      }
+    ],
+    "contract": [
+      {
+        "id": "6103305a-0225-523b-a0be-9bd41e95975f",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "Wartung Netzwerk 2026-114",
+        "kind": "maintenance",
+        "contactId": "84bb58e9-4c6f-575c-8ec0-3fabd9480c3e",
+        "startDate": "2026-10-01",
+        "endDate": "2029-09-30",
+        "term": "36 Monate, Kündigung 3 Monate zum Ende",
+        "deviceIds": [
+          "7401e95a-bb40-5cdc-90ad-2b4befd80c76",
+          "762749af-6a0e-596e-b9eb-76d2057787d9",
+          "beda5aa6-1978-5bc6-9a7e-291b42b106c9",
+          "41ef73f9-d2df-59f0-b4d9-5912a4358b33"
+        ]
+      },
+      {
+        "id": "288eaeb8-f415-5fef-9065-d4d94f98bedf",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "Serverwartung 2024-031",
+        "kind": "maintenance",
+        "contactId": "84bb58e9-4c6f-575c-8ec0-3fabd9480c3e",
+        "startDate": "2024-02-01",
+        "endDate": "2027-01-31",
+        "term": "36 Monate, Verlängerung angefragt",
+        "deviceIds": [
+          "9893b9f0-55e0-542e-b7c2-dcb4388486ca",
+          "65cbf853-f41e-5bad-8ef4-43bdf922a279",
+          "1364eccb-6c32-5517-a6a1-f85719254abb"
+        ]
+      },
+      {
+        "id": "041f9128-8b09-5d37-bd06-f8c31b5b1457",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "Herstellersupport Switches",
+        "kind": "support",
+        "contactId": "4fcba708-9adf-5a89-b161-61849fdebc3f",
+        "startDate": "2026-10-01",
+        "endDate": "2031-09-30",
+        "term": "5 Jahre",
+        "deviceIds": [
+          "762749af-6a0e-596e-b9eb-76d2057787d9",
+          "beda5aa6-1978-5bc6-9a7e-291b42b106c9"
+        ]
+      }
+    ],
+    "sla": [
+      {
+        "id": "d522d360-d527-5b4d-af28-6aed2d7f9a5c",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "serviceId": "00b1654b-3706-5974-8574-38e5643a76db",
+        "availabilityPercent": 99.5,
+        "responseTime": "4 Stunden",
+        "serviceTime": "Mo–Fr 8–18 Uhr"
+      },
+      {
+        "id": "f77a67c2-bf50-5f35-b44a-e91aa001d839",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "serviceId": "b7ff56ba-1bdd-56b1-bcd5-8d6d78c21ed9",
+        "availabilityPercent": 99,
+        "responseTime": "8 Stunden",
+        "serviceTime": "Mo–Fr 8–18 Uhr"
+      }
+    ],
     "task": [
       {
         "id": "7fa77f8e-494c-5797-8cb5-b90c006f4cd7",

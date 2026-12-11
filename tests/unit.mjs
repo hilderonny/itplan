@@ -214,7 +214,8 @@ test('portLabel', () => {
 
 // ---------- rules.js / progress.js (on the example project) ----------
 const example = JSON.parse(readFileSync(new URL('../examples/beispielprojekt.json', import.meta.url), 'utf8')).data;
-const findingsOf = (data, ruleId) => evaluateRules(data).find((r) => r.rule.id === ruleId).findings.map((f) => f.text);
+const TODAY = '2026-12-11';
+const findingsOf = (data, ruleId) => evaluateRules(data, { today: TODAY }).find((r) => r.rule.id === ruleId).findings.map((f) => f.text);
 test('rule catalogue is well-formed', () => {
   const areaIds = AREAS.map((a) => a.id);
   assert.equal(new Set(RULES.map((r) => r.id)).size, RULES.length, 'unique rule ids');
@@ -229,6 +230,31 @@ test('example project: expected findings', () => {
   assert.deepEqual(findingsOf(example, 'rack-overlap'), []);
   assert.deepEqual(findingsOf(example, 'device-ip'), []);
 });
+test('example project: operations, security, organisation findings', () => {
+  assert.deepEqual(findingsOf(example, 'server-backup'), []);
+  assert.deepEqual(findingsOf(example, 'backup-restore-test'), ['Backup Dateiserver: letzter Restore-Test am 02.06.2025 ist älter als 12 Monate.']);
+  assert.deepEqual(findingsOf(example, 'service-monitoring'), ['Dienst DHCP: kein Monitoring-Check.']);
+  assert.deepEqual(findingsOf(example, 'emergency-rto-rpo'), []);
+  assert.deepEqual(findingsOf(example, 'admin-permission'), []);
+  assert.deepEqual(findingsOf(example, 'device-contract'), [
+    'NAS-01: Wartungsvertrag endet in 51 Tagen.', 'SRV-01: Wartungsvertrag endet in 51 Tagen.',
+    'SRV-02: Wartungsvertrag endet in 51 Tagen.', 'USV-01: kein Wartungs- oder Supportvertrag.']);
+  assert.deepEqual(findingsOf(example, 'escalation-contact'), []);
+});
+test('rules for stage 5 detect problems', () => {
+  const data = structuredClone(example);
+  data.backupJob = data.backupJob.filter((b) => b.refId !== data.device.find((d) => d.name === 'SRV-01').id);
+  data.emergencyScenario[0].rtoMinutes = null;
+  data.service[1].startOrder = 1; // DHCP before/with AD
+  data.contact.forEach((c) => { c.escalationLevel = null; });
+  assert.ok(findingsOf(data, 'server-backup').some((t) => t.startsWith('SRV-01')));
+  assert.deepEqual(findingsOf(data, 'emergency-rto-rpo'), ['Notfallszenario Ausfall Serverraum: RTO oder RPO fehlt.']);
+  assert.deepEqual(findingsOf(data, 'service-start-order'), ['Dienst DHCP startet vor Active Directory / DNS, hängt aber davon ab.']);
+  assert.equal(findingsOf(data, 'escalation-contact').length, 1);
+  const empty = { project: [{ id: 'p' }], device: [{ id: 's', name: 'S', type: 'server' }] };
+  assert.deepEqual(findingsOf(empty, 'emergency-exists'), ['Es ist noch kein Notfallszenario erfasst.']);
+  assert.deepEqual(findingsOf(empty, 'server-backup'), ['S: kein Backup-Job für das Gerät oder seine Dienste.']);
+});
 test('rules detect errors', () => {
   const data = structuredClone(example);
   data.ipAddress[1].address = data.ipAddress[0].address; // duplicate
@@ -239,23 +265,24 @@ test('rules detect errors', () => {
   assert.deepEqual(findingsOf(sw, 'network-device-ports'), ['SW hat noch keine Ports.']);
 });
 test('progress: acceptance, tasks, traffic lights', () => {
-  const result = computeProgress(evaluateRules(example), example.findingAcceptance, example.task);
+  const result = computeProgress(evaluateRules(example, { today: TODAY }), example.findingAcceptance, example.task);
   const tech = result.areas.find((a) => a.id === 'technical');
   assert.equal(tech.light, 'yellow'); // open warnings
   assert.equal(tech.warnings, 2); // SRV-02 serial, printer path; TEL-101 is accepted
   assert.ok(result.findings.some((f) => f.accepted && f.text.startsWith('TEL-101')));
   const security = result.areas.find((a) => a.id === 'security');
-  assert.equal(security.percent, 50); // 1 of 2 tasks, no rules yet
+  assert.equal(security.light, 'yellow'); // 1 of 2 tasks done
+  assert.equal(result.areas.find((a) => a.id === 'operations').light, 'red'); // restore test too old
   // all tasks done + all findings accepted → green
   const tasks = example.task.map((t) => ({ ...t, status: 'done' }));
   const acceptAll = result.findings.map((f) => ({ ruleId: f.rule.id, refType: f.refType, refId: f.refId }));
-  const done = computeProgress(evaluateRules(example), acceptAll, tasks);
+  const done = computeProgress(evaluateRules(example, { today: TODAY }), acceptAll, tasks);
   assert.ok(done.areas.every((a) => a.light === 'green' && a.percent === 100));
   assert.equal(done.total.light, 'green');
   // red on open error
   const broken = structuredClone(example);
   broken.ipAddress[0].address = '192.168.1.1';
-  assert.equal(computeProgress(evaluateRules(broken), [], []).total.light, 'red');
+  assert.equal(computeProgress(evaluateRules(broken, { today: TODAY }), [], []).total.light, 'red');
 });
 test('progress: empty project', () => {
   const result = computeProgress(evaluateRules({ project: [{ id: 'p', startDate: '2026-01-01', endDate: '2026-02-01' }] }), [], []);

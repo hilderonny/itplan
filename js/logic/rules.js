@@ -12,12 +12,11 @@
  *       checked  = number of objects the rule looked at (for the percentage)
  *       refType/refId point to the record to open; refType may be 'project'
  *       or 'port' (opened on the port's device / patch panel / outlet)
- * ctx = shared lookups built once by `evaluateRules` (cabling index, …).
+ * ctx = shared lookups built once by `evaluateRules`: index (cabling),
+ *       byId, today ('YYYY-MM-DD', injectable for tests).
  *
  * To add a rule: append it to RULES (keep ids stable), add a unit test.
- * Rules for operations, security, organisation and acceptance (backup,
- * monitoring, contracts, emergency, open items) come with those entities
- * in stage 5/6.
+ * Rules for the acceptance area (tests, open items) come in stage 6.
  *
  * Device type groups refer to the default values of the choice list
  * `deviceType`; entries added by users are not classified.
@@ -29,6 +28,25 @@ import { occupiedUnits } from './rack.js';
 export const NETWORK_DEVICE_TYPES = ['switch', 'router', 'firewall'];
 export const END_DEVICE_TYPES = ['pc', 'laptop', 'printer', 'phone', 'accessPoint'];
 export const NEEDS_IP_TYPES = ['server', 'switch', 'router', 'firewall', 'storage', 'ups', 'printer', 'accessPoint'];
+export const SERVER_TYPES = ['server', 'storage'];
+/** Devices that need a maintenance or support contract. */
+export const CONTRACT_DEVICE_TYPES = ['server', 'storage', 'switch', 'router', 'firewall', 'ups', 'accessPoint'];
+/** Devices whose administrative access belongs in the permission concept. */
+export const ADMIN_DEVICE_TYPES = ['server', 'storage', 'switch', 'router', 'firewall'];
+
+/** Days from `from` to `to` (both 'YYYY-MM-DD'). */
+export function daysBetween(from, to) {
+  return Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
+}
+
+/** True if a polymorphic record (refType/refId) concerns the device or one of its services. */
+function concernsDevice(record, device, servicesOnDevice) {
+  return (record.refType === 'device' && record.refId === device.id)
+    || (record.refType === 'service' && servicesOnDevice.has(record.refId));
+}
+function servicesOn(data, deviceId) {
+  return new Set((data.service ?? []).filter((x) => x.deviceId === deviceId).map((x) => x.id));
+}
 
 const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
 const sorted = (records) => [...(records ?? [])].sort((a, b) => collator.compare(a.name ?? '', b.name ?? ''));
@@ -220,16 +238,171 @@ export const RULES = [
       return { checked: devices.length, findings: devices.filter((d) => !withIp.has(d.id)).map((d) => finding('device', d.id, `${d.name} hat keine IP-Adresse.`)) };
     },
   },
+
+  // ---------- Betriebshandbuch ----------
+  {
+    id: 'server-backup', area: 'operations', severity: 'error', helpId: 'backups',
+    title: 'Server ohne Backup-Job',
+    check(data) {
+      const servers = sorted(data.device).filter((d) => SERVER_TYPES.includes(d.type));
+      const findings = servers.filter((d) => !(data.backupJob ?? []).some((b) => concernsDevice(b, d, servicesOn(data, d.id))))
+        .map((d) => finding('device', d.id, `${d.name}: kein Backup-Job für das Gerät oder seine Dienste.`));
+      return { checked: servers.length, findings };
+    },
+  },
+  {
+    id: 'backup-restore-test', area: 'operations', severity: 'error', helpId: 'backups',
+    title: 'Backup ohne Restore-Test oder Test älter als 12 Monate',
+    check(data, ctx) {
+      const jobs = data.backupJob ?? [];
+      const findings = [];
+      for (const b of jobs) {
+        const name = ctx.byId.get(b.refId)?.name ?? '?';
+        if (!b.lastRestoreTest) findings.push(finding('backupJob', b.id, `Backup ${name}: noch kein Restore-Test.`));
+        else if (daysBetween(b.lastRestoreTest, ctx.today) > 365) findings.push(finding('backupJob', b.id, `Backup ${name}: letzter Restore-Test am ${b.lastRestoreTest.split('-').reverse().join('.')} ist älter als 12 Monate.`));
+      }
+      return { checked: jobs.length, findings };
+    },
+  },
+  {
+    id: 'service-monitoring', area: 'operations', severity: 'warning', helpId: 'monitoring',
+    title: 'Dienst ohne Monitoring-Check',
+    check(data) {
+      const services = sorted(data.service);
+      const monitored = new Set((data.monitoringCheck ?? []).filter((m) => m.refType === 'service').map((m) => m.refId));
+      return { checked: services.length, findings: services.filter((x) => !monitored.has(x.id)).map((x) => finding('service', x.id, `Dienst ${x.name}: kein Monitoring-Check.`)) };
+    },
+  },
+  {
+    id: 'service-start-order', area: 'operations', severity: 'hint', helpId: 'services',
+    title: 'Startreihenfolge fehlt oder widerspricht den Abhängigkeiten',
+    check(data, ctx) {
+      const services = sorted(data.service);
+      const findings = [];
+      for (const x of services) {
+        if (!x.startOrder) { findings.push(finding('service', x.id, `Dienst ${x.name}: Startreihenfolge fehlt.`)); continue; }
+        for (const dep of (x.dependsOnIds ?? []).map((id) => ctx.byId.get(id)).filter(Boolean)) {
+          if (dep.startOrder && dep.startOrder >= x.startOrder) findings.push(finding('service', x.id, `Dienst ${x.name} startet vor ${dep.name}, hängt aber davon ab.`));
+        }
+      }
+      return { checked: services.length, findings };
+    },
+  },
+  {
+    id: 'runbook-steps', area: 'operations', severity: 'hint', helpId: 'runbooks',
+    title: 'Runbook ohne Schritte',
+    check(data) {
+      const runbooks = data.runbook ?? [];
+      return { checked: runbooks.length, findings: runbooks.filter((b) => !(b.steps ?? []).length).map((b) => finding('runbook', b.id, `Runbook „${b.title}“: keine Schritte.`)) };
+    },
+  },
+
+  // ---------- Sicherheit und Notfall ----------
+  {
+    id: 'emergency-exists', area: 'security', severity: 'warning', helpId: 'emergency',
+    title: 'Kein Notfallszenario erfasst',
+    check(data) {
+      if (!(data.device ?? []).some((d) => SERVER_TYPES.includes(d.type))) return { checked: 0, findings: [] };
+      const p = data.project?.[0];
+      return { checked: 1, findings: (data.emergencyScenario ?? []).length ? [] : [finding('project', p?.id, 'Es ist noch kein Notfallszenario erfasst.')] };
+    },
+  },
+  {
+    id: 'emergency-rto-rpo', area: 'security', severity: 'error', helpId: 'emergency',
+    title: 'Notfallszenario ohne RTO/RPO',
+    check(data) {
+      const list = sorted(data.emergencyScenario);
+      const missing = list.filter((e) => e.rtoMinutes === null || e.rtoMinutes === undefined || e.rpoMinutes === null || e.rpoMinutes === undefined);
+      return { checked: list.length, findings: missing.map((e) => finding('emergencyScenario', e.id, `Notfallszenario ${e.name}: RTO oder RPO fehlt.`)) };
+    },
+  },
+  {
+    id: 'emergency-steps', area: 'security', severity: 'warning', helpId: 'emergency',
+    title: 'Notfallszenario ohne betroffene Dienste oder Wiederanlaufschritte',
+    check(data) {
+      const list = sorted(data.emergencyScenario);
+      const findings = [];
+      for (const e of list) {
+        if (!(e.serviceIds ?? []).length) findings.push(finding('emergencyScenario', e.id, `Notfallszenario ${e.name}: keine betroffenen Dienste.`));
+        if (!(e.recoverySteps ?? []).length) findings.push(finding('emergencyScenario', e.id, `Notfallszenario ${e.name}: keine Wiederanlaufschritte.`));
+      }
+      return { checked: list.length, findings };
+    },
+  },
+  {
+    id: 'admin-permission', area: 'security', severity: 'hint', helpId: 'permissions',
+    title: 'Server oder Netzwerkgerät ohne Berechtigungseintrag',
+    check(data) {
+      const devices = sorted(data.device).filter((d) => ADMIN_DEVICE_TYPES.includes(d.type));
+      const findings = devices.filter((d) => !(data.permission ?? []).some((p) => concernsDevice(p, d, servicesOn(data, d.id))))
+        .map((d) => finding('device', d.id, `${d.name}: keine Berechtigung im Berechtigungskonzept.`));
+      return { checked: devices.length, findings };
+    },
+  },
+
+  // ---------- Organisatorisches ----------
+  {
+    id: 'device-contract', area: 'organisation', severity: 'warning', helpId: 'contracts',
+    title: 'Gerät ohne Wartungsvertrag oder Vertrag läuft in 90 Tagen ab',
+    check(data, ctx) {
+      const devices = sorted(data.device).filter((d) => CONTRACT_DEVICE_TYPES.includes(d.type));
+      const contracts = (data.contract ?? []).filter((c) => ['maintenance', 'support'].includes(c.kind));
+      const findings = [];
+      for (const d of devices) {
+        const covering = contracts.filter((c) => (c.deviceIds ?? []).includes(d.id));
+        if (!covering.length) { findings.push(finding('device', d.id, `${d.name}: kein Wartungs- oder Supportvertrag.`)); continue; }
+        const latestEnd = covering.some((c) => !c.endDate) ? null : covering.map((c) => c.endDate).sort().at(-1);
+        if (latestEnd) {
+          const days = daysBetween(ctx.today, latestEnd);
+          if (days < 0) findings.push(finding('device', d.id, `${d.name}: Wartungsvertrag ist abgelaufen.`));
+          else if (days <= 90) findings.push(finding('device', d.id, `${d.name}: Wartungsvertrag endet in ${days} Tagen.`));
+        }
+      }
+      return { checked: devices.length, findings };
+    },
+  },
+  {
+    id: 'escalation-contact', area: 'organisation', severity: 'warning', helpId: 'contacts',
+    title: 'Kein Kontakt für die erste Eskalationsstufe',
+    check(data) {
+      const p = data.project?.[0];
+      if (!p) return { checked: 0, findings: [] };
+      const ok = (data.contact ?? []).some((c) => Number(c.escalationLevel) === 1);
+      return { checked: 1, findings: ok ? [] : [finding('project', p.id, 'Kein Kontakt mit Eskalationsstufe 1 (erster Ansprechpartner bei Störungen).')] };
+    },
+  },
+  {
+    id: 'contact-reachable', area: 'organisation', severity: 'hint', helpId: 'contacts',
+    title: 'Kontakt ohne Telefon und E-Mail',
+    check(data) {
+      const contacts = sorted(data.contact);
+      return { checked: contacts.length, findings: contacts.filter((c) => !c.phone && !c.email).map((c) => finding('contact', c.id, `Kontakt ${c.name}: weder Telefon noch E-Mail.`)) };
+    },
+  },
+  {
+    id: 'contract-partner', area: 'organisation', severity: 'hint', helpId: 'contracts',
+    title: 'Vertrag ohne Vertragspartner oder Enddatum',
+    check(data) {
+      const contracts = sorted(data.contract);
+      const findings = [];
+      for (const c of contracts) {
+        if (!c.contactId) findings.push(finding('contract', c.id, `Vertrag ${c.name}: kein Vertragspartner.`));
+        if (!c.endDate) findings.push(finding('contract', c.id, `Vertrag ${c.name}: kein Enddatum.`));
+      }
+      return { checked: contracts.length, findings };
+    },
+  },
 ];
 
 /**
  * Runs all rules.
  * @param {object} data project data grouped by store
+ * @param {{today?: string}} [options] reference date 'YYYY-MM-DD' (default: today)
  * @returns {{rule: object, checked: number, findings: object[]}[]} one entry per rule
  */
-export function evaluateRules(data) {
+export function evaluateRules(data, { today } = {}) {
   const byId = new Map();
   for (const records of Object.values(data)) for (const r of records ?? []) byId.set(r.id, r);
-  const ctx = { index: buildCablingIndex(data), byId };
+  const ctx = { index: buildCablingIndex(data), byId, today: today ?? new Date().toISOString().slice(0, 10) };
   return RULES.map((rule) => ({ rule, ...rule.check(data, ctx) }));
 }

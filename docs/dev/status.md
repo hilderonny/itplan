@@ -55,7 +55,8 @@ _Update at the end of every session. Newest information first._
 
 ## Stage 5 progress
 - **5a – done:** entities service, backupJob, monitoringCheck, runbook, permission, emergencyScenario, contact, contract, sla with UI (entities.js, grouped `NAV_GROUPS`), new field types `polyRef` (refType/refId, ComboBox over devices + services), `refList` (chips + ComboBox), `lines` (one entry per line → array); polymorphic child lists (`children[].polymorphic`); delete rules in REFERENCES; 8 help pages; follow-up suggestions (device → service/backup, service → monitoring/backup). New fields: contact.escalationLevel, contract.name, sla.serviceTime, emergencyScenario.name.
-- **5b – next:** rules for these areas + example data. **5c:** documents Betriebshandbuch, Sicherheit und Notfall, Organisatorisches.
+- **5b – done:** 13 new rules (operations: server-backup, backup-restore-test, service-monitoring, service-start-order, runbook-steps; security: emergency-exists, emergency-rto-rpo, emergency-steps, admin-permission; organisation: device-contract, escalation-contact, contact-reachable, contract-partner). `evaluateRules(data, { today })` — pass a fixed date in tests. Example: 4 services, 4 backup jobs (Dateiserver restore test too old → red), 5 monitoring checks (DHCP missing), 2 runbooks, 6 permissions, 2 emergency scenarios, 4 contacts, 3 contracts (server contract ends 2027-01-31 → warnings near that date; USV without contract), 2 SLAs.
+- **5c – next:** documents Betriebshandbuch, Sicherheit und Notfall, Organisatorisches.
 
 ## Next steps (stage 5: operations, security, organisation)
 - Entities with UI (entity definitions + help pages): contact, contract, sla (organisation); service (on device, dependencies, start order), backupJob, monitoringCheck, runbook (operations); permission, emergencyScenario (security). Polymorphic `refType/refId` fields need a picker (device or service) — extend FieldInput/ComboBox.

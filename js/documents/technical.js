@@ -259,7 +259,7 @@ export function buildTechnicalDocument(data, options = {}) {
   }
 
   // ---------- closing note: open findings of the progress check (area technical) ----------
-  const progress = computeProgress(evaluateRules(scoped), data.findingAcceptance ?? [], []);
+  const progress = computeProgress(evaluateRules(scoped, { today: options.date }), data.findingAcceptance ?? [], []);
   const open = progress.findings.filter((f) => f.area === 'technical' && !f.accepted)
     .sort((a, b) => SEVERITIES[b.severity].rank - SEVERITIES[a.severity].rank);
   const acceptedCount = progress.findings.filter((f) => f.area === 'technical' && f.accepted).length;

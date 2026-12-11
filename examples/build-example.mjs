@@ -190,6 +190,67 @@ cable(ports['USV-01'].mgmt, core(8), 'patch', { color: 'grey', lengthM: 3 });
 cable(ports['FW-01'].port1, core(23), 'patch', { color: 'red', lengthM: 1, label: 'FW-Trunk' });
 cable(ports['SW-ACC-01']['Gi1/0/48'], core(24), 'patch', { category: 'os2', color: 'yellow', lengthM: 1, label: 'Uplink ACC-01' });
 
+// ---------- Operations: services, backups, monitoring, runbooks ----------
+const services = {};
+function service(key, name, dev, startOrder, dependsOn, description) {
+  services[key] = add('service', key, { name, deviceId: devices[dev].id, startOrder, dependsOnIds: dependsOn.map((k) => services[k].id), description });
+}
+service('AD', 'Active Directory / DNS', 'SRV-01', 1, [], 'Anmeldung, Benutzerverwaltung und Namensauflösung für alle Arbeitsplätze.');
+service('DHCP', 'DHCP', 'SRV-01', 2, ['AD'], 'Vergibt Adressen im Netz Clients und VoIP.');
+service('FILE', 'Dateiserver', 'SRV-02', 3, ['AD'], 'Abteilungslaufwerke und Benutzerprofile.');
+service('ERP', 'Warenwirtschaft', 'SRV-02', 4, ['AD', 'FILE'], 'Warenwirtschaft mit Datenbank, Zugriff aus allen Büros.');
+const ref = (type, key) => ({ refType: type, refId: (type === 'device' ? devices : services)[key].id });
+add('backupJob', 'SRV-01', { ...ref('device', 'SRV-01'), target: 'NAS-01, Kopie in Cloud-Speicher', schedule: 'täglich 22:00', retention: '30 Tage, 12 Monatssicherungen', lastRestoreTest: '2026-11-15' });
+add('backupJob', 'FILE', { ...ref('service', 'FILE'), target: 'NAS-01, Kopie in Cloud-Speicher', schedule: 'täglich 22:30', retention: '30 Tage, 12 Monatssicherungen', lastRestoreTest: '2025-06-02', note: 'Restore-Test steht aus (Termin mit Fachabteilung).' });
+add('backupJob', 'ERP', { ...ref('service', 'ERP'), target: 'NAS-01', schedule: 'stündlich Transaktionslog, täglich Vollsicherung', retention: '14 Tage', lastRestoreTest: '2026-10-20' });
+add('backupJob', 'NAS-01', { ...ref('device', 'NAS-01'), target: 'Cloud-Speicher (verschlüsselt)', schedule: 'täglich 02:00', retention: '90 Tage', lastRestoreTest: '2026-09-30' });
+for (const [key, type, target, subject, threshold, alertPath] of [
+  ['AD-ping', 'service', 'AD', 'Dienst und Anmeldung erreichbar', 'kritisch bei Ausfall > 2 min', 'E-Mail an IT, SMS an Bereitschaft'],
+  ['FILE-disk', 'service', 'FILE', 'freier Speicher Datenlaufwerk', 'Warnung < 20 %, kritisch < 10 %', 'E-Mail an IT'],
+  ['ERP-db', 'service', 'ERP', 'Datenbankdienst und Antwortzeit', 'Warnung > 2 s, kritisch bei Ausfall', 'E-Mail an IT, SMS an Bereitschaft'],
+  ['USV', 'device', 'USV-01', 'Netzbetrieb und Batteriezustand', 'sofort bei Batteriebetrieb', 'SMS an Bereitschaft'],
+  ['SW-CORE', 'device', 'SW-CORE-01', 'Erreichbarkeit (Ping) und Port-Status Uplinks', 'kritisch bei Ausfall', 'E-Mail an IT'],
+]) add('monitoringCheck', key, { ...ref(type, target), subject, threshold, alertPath });
+add('runbook', 'restart-file', { ...ref('service', 'FILE'), title: 'Neustart Dateiserver', occasion: 'monatliche Updates, Störung „Netzlaufwerk reagiert nicht“',
+  steps: ['Nutzer 15 Minuten vorher per E-Mail informieren', 'Offene Dateien in der Freigabeverwaltung prüfen', 'Updates installieren und Server neu starten', 'Freigaben von einem Client aus öffnen', 'Monitoring auf grün prüfen'] });
+add('runbook', 'new-user', { ...ref('service', 'AD'), title: 'Neuen Benutzer anlegen', occasion: 'Neueinstellung',
+  steps: ['Benutzer in der richtigen Abteilungs-OU anlegen', 'Gruppen gemäß Rollenvorlage zuweisen', 'Postfach und Laufwerke prüfen', 'Startpasswort persönlich übergeben'] });
+
+// ---------- Security: permissions and emergency scenarios ----------
+for (const [key, role, account, type, target, scope] of [
+  ['dom-admin', 'Domänen-Admin', 'adm-beispiel', 'service', 'AD', 'Vollzugriff'],
+  ['net-core', 'Netzwerk-Admin', 'netadmin', 'device', 'SW-CORE-01', 'Konfiguration'],
+  ['net-acc', 'Netzwerk-Admin', 'netadmin', 'device', 'SW-ACC-01', 'Konfiguration'],
+  ['net-fw', 'Firewall-Admin', 'fwadmin', 'device', 'FW-01', 'Regelwerk und Updates'],
+  ['backup', 'Backup-Operator', 'svc-backup', 'device', 'NAS-01', 'Sichern und Wiederherstellen'],
+  ['erp', 'Anwendungsbetreuer', 'erp-admin', 'service', 'ERP', 'Anwendungsverwaltung, keine Serverrechte'],
+]) add('permission', key, { ...ref(type, target), role, account, scope, vaultLocation: `Tresor „IT-Admin“ › ${role}` });
+add('emergencyScenario', 'serverroom', {
+  name: 'Ausfall Serverraum', trigger: 'Brand- oder Wassermelder im Serverraum, alle Server unerreichbar. Ausgerufen durch IT-Leitung.',
+  serviceIds: Object.values(services).map((x) => x.id), rtoMinutes: 2880, rpoMinutes: 1440,
+  recoverySteps: ['Notfallteam gemäß Eskalationsliste informieren', 'Ersatzhardware beim Systemhaus abrufen', 'Active Directory aus Cloud-Kopie wiederherstellen', 'DHCP und Dateiserver wiederherstellen', 'Warenwirtschaft wiederherstellen und mit Fachabteilung prüfen'],
+});
+add('emergencyScenario', 'ransomware', {
+  name: 'Ransomware-Befall', trigger: 'Verschlüsselte Dateien oder Erpressernachricht auf Clients oder Servern.',
+  serviceIds: [services.FILE.id, services.ERP.id], rtoMinutes: 1440, rpoMinutes: 1440,
+  recoverySteps: ['Betroffene Systeme vom Netz trennen (nicht ausschalten)', 'IT-Leitung und Geschäftsführung informieren', 'Infektionsweg ermitteln, Zugangsdaten ändern', 'Saubere Sicherung bestimmen und wiederherstellen'],
+});
+
+// ---------- Organisation: contacts, contracts, SLAs ----------
+const contacts = {};
+for (const [key, name, company, role, phone, email, escalationLevel] of [
+  ['hotline', 'IT-Hotline', 'Systemhaus Beispiel GmbH', 'Störungsannahme', '0123 456-0', 'hotline@systemhaus.example', 1],
+  ['lead', 'Erika Beispiel', 'Musterfirma GmbH', 'IT-Leitung', '0123 789-11', 'e.beispiel@musterfirma.example', 2],
+  ['vendor', 'Herstellersupport', 'Beispiel Networks', 'Hersteller-Hotline', '0800 000 111', '', null],
+  ['isp', 'Provider-Störungsstelle', 'Netzanbieter AG', 'Internetanschluss', '0800 222 333', '', 1],
+]) contacts[key] = add('contact', key, { name, company, role, phone, email, escalationLevel });
+const dev = (...names) => names.map((n) => devices[n].id);
+add('contract', 'net', { name: 'Wartung Netzwerk 2026-114', kind: 'maintenance', contactId: contacts.hotline.id, startDate: '2026-10-01', endDate: '2029-09-30', term: '36 Monate, Kündigung 3 Monate zum Ende', deviceIds: dev('FW-01', 'SW-CORE-01', 'SW-ACC-01', 'AP-201') });
+add('contract', 'server', { name: 'Serverwartung 2024-031', kind: 'maintenance', contactId: contacts.hotline.id, startDate: '2024-02-01', endDate: '2027-01-31', term: '36 Monate, Verlängerung angefragt', deviceIds: dev('SRV-01', 'SRV-02', 'NAS-01') });
+add('contract', 'firmware', { name: 'Herstellersupport Switches', kind: 'support', contactId: contacts.vendor.id, startDate: '2026-10-01', endDate: '2031-09-30', term: '5 Jahre', deviceIds: dev('SW-CORE-01', 'SW-ACC-01') });
+add('sla', 'FILE', { serviceId: services.FILE.id, availabilityPercent: 99.5, responseTime: '4 Stunden', serviceTime: 'Mo–Fr 8–18 Uhr' });
+add('sla', 'ERP', { serviceId: services.ERP.id, availabilityPercent: 99, responseTime: '8 Stunden', serviceTime: 'Mo–Fr 8–18 Uhr' });
+
 // ---------- Progress: checklist and an accepted finding ----------
 const doneTasks = {
   'Beschriftung vor Ort mit der Dokumentation abgeglichen': '2026-12-02',
