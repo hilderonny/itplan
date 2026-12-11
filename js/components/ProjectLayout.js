@@ -74,6 +74,9 @@ export default {
         <a :href="link.paths(ctx.projectId)" :class="{ active: route.name === 'paths' }" data-test="nav-paths">Pfade</a>
         <h3>Dokumente</h3>
         <a :href="link.print(ctx.projectId, 'technical')" data-test="nav-doc-technical">Technische Dokumentation</a>
+        <a :href="link.print(ctx.projectId, 'operations')" data-test="nav-doc-operations">Betriebshandbuch</a>
+        <a :href="link.print(ctx.projectId, 'security')" data-test="nav-doc-security">Sicherheit und Notfall</a>
+        <a :href="link.print(ctx.projectId, 'organisation')" data-test="nav-doc-organisation">Organisatorisches</a>
       </aside>
       <div class="project-page">
         <component :is="page" :key="route.name" />

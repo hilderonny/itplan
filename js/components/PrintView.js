@@ -17,6 +17,9 @@ import { loadProjectData } from '../data/repository.js';
 import { choiceLabel } from '../model/choices.js';
 import { route, link } from '../router.js';
 import { buildTechnicalDocument } from '../documents/technical.js';
+import { buildOperationsManual } from '../documents/operations.js';
+import { buildSecurityDocument } from '../documents/security.js';
+import { buildOrganisationDocument } from '../documents/organisation.js';
 
 /** Quotes a text for use as CSS string (content: "…"). */
 function cssString(text) {
@@ -25,7 +28,10 @@ function cssString(text) {
 
 /** Document id (URL) → builder. Stage 5/6 add more documents here. */
 export const DOCUMENTS = {
-  technical: { title: 'Technische Dokumentation', helpId: 'technical-documentation', build: buildTechnicalDocument },
+  technical: { title: 'Technische Dokumentation', helpId: 'technical-documentation', build: buildTechnicalDocument, siteFilter: true },
+  operations: { title: 'Betriebshandbuch', helpId: 'documents', build: buildOperationsManual },
+  security: { title: 'Sicherheit und Notfall', helpId: 'documents', build: buildSecurityDocument },
+  organisation: { title: 'Organisatorisches', helpId: 'documents', build: buildOrganisationDocument },
 };
 
 export default {
@@ -72,7 +78,7 @@ export default {
     <div class="print-view" data-test="print-view">
       <div class="print-toolbar no-print">
         <a :href="link.project(route.params.id)">← Zurück zum Projekt</a>
-        <label v-if="sites.length > 1">Standort
+        <label v-if="docDef?.siteFilter && sites.length > 1">Standort
           <select v-model="siteId" data-test="print-site">
             <option value="">Alle Standorte</option>
             <option v-for="s in sites" :key="s.id" :value="s.id">{{ s.name }}</option>

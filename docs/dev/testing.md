@@ -23,7 +23,8 @@ node tests/e2e.mjs
 9b. network + IP address warnings (outside range), IP listed · 9c. choice list entry added and offered in form
 9d. bulk device ports, patch panel with 4 connectors, outlet range „D-1 bis D-3“, installation + patch cable via port picker, identical-port cable rejected, derived network on outlet, path view (5 ports, open end), quick search, patch panel delete cascades cables
 9. example project imports, screenshots of overview, rack, device, paths, outlet; broken printer path (PF-01 port 7) reported; D-101 in network Clients
-9g. technical documentation: chapters, rack SVG, broken path in patch list, PDF via `page.pdf()` (≥ 8 pages) → `tests/output/technische-dokumentation.pdf` (open it to check the layout) · 9h. progress: 5 area cards, findings, accept with reason (required), show accepted, check task, own task, nav light, accepted finding not in document, overview summary; new project gets 10 predefined tasks · 9f. help panel, reference search „VLAN“, hide help
+9i. stage 5 areas: service from device, monitoring check via suggestion (polyRef preset), breadcrumb with polymorphic parent, dependency chip + start-order warning, runbook lines, contact/contract ending soon + device chip, contact deletion blocked, service delete cascades monitoring and clears dependencies
+9g. technical documentation (and operations/security/organisation documents → PDFs in tests/output): chapters, rack SVG, broken path in patch list, PDF via `page.pdf()` (≥ 8 pages) → `tests/output/technische-dokumentation.pdf` (open it to check the layout) · 9h. progress: 5 area cards, findings, accept with reason (required), show accepted, check task, own task, nav light, accepted finding not in document, overview summary; new project gets 10 predefined tasks · 9f. help panel, reference search „VLAN“, hide help
 Also: follow-up suggestion after creating a site (9a). · 10. offline reload via service worker
 plus: no console errors, no requests to external hosts.
 

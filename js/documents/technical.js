@@ -8,13 +8,12 @@
  *   const doc = buildTechnicalDocument(data, { siteId, version, date, label });
  *   doc.html  // complete document (cover, contents, chapters, closing note)
  */
-import { esc, raw, table, facts, section, chapter, toc, cover, note, formatDate } from './blocks.js';
+import { esc, raw, table, facts, section, chapter, formatDate } from './blocks.js';
+import { findingsChapter, assemble } from './common.js';
 import { rackSvg } from './rackSvg.js';
 import { occupiedUnits } from '../logic/rack.js';
 import { parseIPv4 } from '../logic/ip.js';
 import { buildCablingIndex, tracePath, portLabel } from '../logic/pathTrace.js';
-import { evaluateRules } from '../logic/rules.js';
-import { computeProgress, SEVERITIES } from '../logic/progress.js';
 
 const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
 const byName = (a, b) => collator.compare(a.name ?? '', b.name ?? '');
@@ -258,18 +257,8 @@ export function buildTechnicalDocument(data, options = {}) {
     chapters.push(chapter('patchlist', '6', 'Patchliste', body));
   }
 
-  // ---------- closing note: open findings of the progress check (area technical) ----------
-  const progress = computeProgress(evaluateRules(scoped, { today: options.date }), data.findingAcceptance ?? [], []);
-  const open = progress.findings.filter((f) => f.area === 'technical' && !f.accepted)
-    .sort((a, b) => SEVERITIES[b.severity].rank - SEVERITIES[a.severity].rank);
-  const acceptedCount = progress.findings.filter((f) => f.area === 'technical' && f.accepted).length;
-  chapters.push(chapter('findings', '7', 'Offene Befunde',
-    `<p>Ergebnis der Fortschrittsprüfung für diesen Dokumentbereich (Stand ${esc(formatDate(options.date))}).${acceptedCount ? ` ${acceptedCount} bewusst akzeptierte Befunde sind nicht aufgeführt.` : ''}</p>`
-    + note('Offene Befunde', open.map((f) => `${SEVERITIES[f.severity].label}: ${f.text}`))));
-
-  const title = 'Technische Dokumentation';
-  const html = cover({
-    title, project, scope: site ? `Standort ${site.name}` : 'Alle Standorte', version: options.version || project.documentVersion || '1.0', date: options.date,
-  }) + toc(chapters) + chapters.map((c) => c.html).join('\n');
-  return { title, chapters, html };
+  chapters.push(findingsChapter(scoped, data.findingAcceptance, 'technical', '7', options.date));
+  return assemble({
+    title: 'Technische Dokumentation', project, scope: site ? `Standort ${site.name}` : 'Alle Standorte', options, chapters,
+  });
 }

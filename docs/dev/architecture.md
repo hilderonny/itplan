@@ -16,6 +16,7 @@ components (UI, German texts) ──► js/model/* (entity definitions, project 
 
 ## Generic entity pattern (stage 2)
 - `js/model/entities.js` describes every editable entity: fields (type text/textarea/number/date/checkbox/choice/ref), list columns, `parents` (breadcrumb, filter, preset), `children` (lists on detail page), `beforeSave`, `warnings(record, ctx)`.
+- Field types beyond the basics: `port` (ComboBox of free ports), `polyRef` (one field, stored as refType + refId, options `store:id` over `stores`), `refList` (array of ids, chips + ComboBox), `lines` (array of strings, textarea one per line). `EntityForm.fieldValue/setFieldValue` map polyRef. Child lists of polymorphic children use `children[].polymorphic: true` (filters by refType too and presets refType). Navigation/overview groups: `NAV_GROUPS`.
 - `EntityList` (page `#/project/:id/list/:store` or embedded with filterField/filterValue) and `EntityForm` (`#/project/:id/item/:store/:itemId|new?field=preset`) render any entity from that description. Entity-specific extras are added in `EntityForm`'s template with `v-if="store === '…'"` (e.g. `RackUnits`, device copy).
 - `ProjectLayout` loads all data of the open project into the project context (`js/model/projectContext.js`, provide/inject). Pages read `ctx.data` / `ctx.byId`, write via repository, then `await ctx.reload()`.
 - Deleting: `repo.deletionPlan` (preview) and `repo.removeWithDependents`, rules in `REFERENCES` (schema.js) — never `repo.remove` from UI.
@@ -47,7 +48,7 @@ components (UI, German texts) ──► js/model/* (entity definitions, project 
 | `js/logic/` | pure domain logic: `ip`, `rack`, `bulk` (ranges, port numbers), `pathTrace` (cable path tracing), `rules` (rule catalogue), `progress` (percentages, traffic lights, default tasks) |
 | `js/components/` | page and widget components |
 | `js/util/` | small helpers (download) |
-| `js/documents/` | print documents: `blocks.js` (escaped HTML building blocks), `rackSvg.js`, one module per document (`technical.js`) — pure functions |
+| `js/documents/` | print documents: `blocks.js` (escaped HTML building blocks), `common.js` (findings chapter, assemble, lookups, formatMinutes, start order), `rackSvg.js`, `dependencyGraph.js`, one module per document (`technical.js`, `operations.js`, `security.js`, `organisation.js`) — pure functions |
 | `js/help/` | help system: `index.js` (registry, `getHelp`, `searchHelp`), `pages/*.js` (one page each), `glossary.js` |
 | `examples/` | `build-example.mjs` → `beispielprojekt.json` (stable ids) |
 | `tests/unit.mjs` | Node tests for pure logic |
@@ -75,7 +76,7 @@ Use `data-test="…"` attributes for elements the e2e test needs.
 
 **Add a help page:** module in `js/help/pages/` exporting `{ id, title, what, when[], content[], example (HTML), mistakes[], further[] }` (spec's 6-part structure, German) → add to a chapter in `CHAPTERS` (`js/help/index.js`) → reference via `helpId` (entity) or `<HelpPanel help-id=…>` → add to `sw.js` → `tests/unit.mjs` checks completeness.
 
-**Add a document:** pure builder in `js/documents/<name>.js` returning `{title, chapters, html}` built only from `blocks.js` (always `esc()` user data; `raw()` only for block output) → register in `DOCUMENTS` in `PrintView.js` (+ helpId) → nav link in `ProjectLayout` → help page → unit test on the example project + e2e/PDF check.
+**Add a document:** pure builder in `js/documents/<name>.js` returning `assemble({…})` built only from `blocks.js` + `common.js` (end with `findingsChapter(data, data.findingAcceptance, area, n, options.date)`) (always `esc()` user data; `raw()` only for block output) → register in `DOCUMENTS` in `PrintView.js` (+ helpId, `siteFilter: true` if it supports the site filter) → nav link in `ProjectLayout` → help page → unit test on the example project + e2e/PDF check.
 
 **Add a rule:** date-dependent rules use `ctx.today`; append to `RULES` in `js/logic/rules.js` (new stable id, area, severity, helpId; `checked` = number of objects examined) → unit test (example project + a failing case). Never rename rule ids (accepted findings refer to them). If the rule points to a new kind of record, add a `findingAcceptance` cascade entry in `REFERENCES`.
 

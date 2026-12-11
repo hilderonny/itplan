@@ -484,6 +484,21 @@ try {
   const pageCount = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length;
   check(pageCount >= 8, `PDF has ${pageCount} pages`);
   await page.emulateMedia({ media: 'screen' });
+  // further documents (stage 5)
+  for (const [doc, title, needle] of [
+    ['operations', 'Betriebshandbuch', 'Startreihenfolge und Wiederanlauf'],
+    ['security', 'Sicherheit und Notfall', 'Berechtigungskonzept'],
+    ['organisation', 'Organisatorisches', 'Kontakt- und Eskalationsliste'],
+  ]) {
+    await page.click('text=← Zurück zum Projekt');
+    await page.click(`[data-test=nav-doc-${doc}]`);
+    await page.waitForSelector('[data-test=document] h1');
+    check((await page.locator('[data-test=document] h1').innerText()) === title && await visible(page, `[data-test=document] h2 >> text=${needle}`), `document ${title}`);
+    if (doc === 'operations') check(await page.locator('[data-test=document] svg.dep-svg').count() === 1, 'operations manual has dependency graph');
+    await page.emulateMedia({ media: 'print' });
+    await page.pdf({ path: join(OUTPUT, `${doc}.pdf`), format: 'A4' });
+    await page.emulateMedia({ media: 'screen' });
+  }
   await page.click('text=← Zurück zum Projekt');
   await page.waitForSelector('[data-test=project-overview]');
 

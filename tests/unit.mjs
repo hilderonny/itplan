@@ -19,6 +19,11 @@ import { PAGES, getHelp, searchHelp } from '../js/help/index.js';
 import { esc, table } from '../js/documents/blocks.js';
 import { rackSvg } from '../js/documents/rackSvg.js';
 import { buildTechnicalDocument, scopeToSite, compactRanges } from '../js/documents/technical.js';
+import { buildOperationsManual } from '../js/documents/operations.js';
+import { buildSecurityDocument } from '../js/documents/security.js';
+import { buildOrganisationDocument } from '../js/documents/organisation.js';
+import { dependencyLevels, dependencyGraphSvg } from '../js/documents/dependencyGraph.js';
+import { formatMinutes } from '../js/documents/common.js';
 import { buildCablingIndex, tracePath, reversePath, portLabel, endsAtPassive } from '../js/logic/pathTrace.js';
 
 let failures = 0;
@@ -310,7 +315,7 @@ test('every editable entity has a help page and valid parents', () => {
   }
 });
 test('every entity help id exists', () => {
-  const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists', 'technical-documentation', 'progress', 'services', 'backups', 'monitoring', 'runbooks', 'permissions', 'emergency', 'contacts', 'contracts'];
+  const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists', 'technical-documentation', 'progress', 'services', 'backups', 'monitoring', 'runbooks', 'permissions', 'emergency', 'contacts', 'contracts', 'documents'];
   for (const id of ids) assert.ok(getHelp(id), id);
 });
 
@@ -347,6 +352,36 @@ test('technical document escapes names', () => {
   data.device[0].name = '<img src=x onerror=alert(1)>';
   const doc = buildTechnicalDocument(data, {});
   assert.ok(!doc.html.includes('<img src=x'));
+});
+test('operations manual from the example project', () => {
+  const doc = buildOperationsManual(example, { date: '2026-12-11' });
+  assert.deepEqual(doc.chapters.map((c) => c.id), ['services', 'startup', 'backup', 'monitoring', 'runbooks', 'findings']);
+  assert.ok(doc.html.includes('<svg class="dep-svg"'));
+  assert.ok(doc.html.includes('02.06.2025 (älter als 12 Monate)'));
+  assert.ok(doc.html.includes('<li>Freigaben von einem Client aus öffnen</li>'));
+  assert.ok(doc.html.includes('Fehler: Backup Dateiserver'));
+});
+test('security and organisation documents from the example project', () => {
+  const sec = buildSecurityDocument(example, { date: '2026-12-11' });
+  assert.ok(sec.html.includes('48 h (2 Tage)'));
+  assert.ok(sec.html.includes('adm-beispiel'));
+  const org = buildOrganisationDocument(example, { date: '2026-12-11' });
+  assert.ok(org.html.includes('31.01.2027 (in 51 Tagen)'));
+  assert.ok(org.html.includes('Warnung: USV-01: kein Wartungs- oder Supportvertrag.'));
+});
+test('dependency graph levels and cycles', () => {
+  const services = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B', dependsOnIds: ['a'] }, { id: 'c', name: 'C', dependsOnIds: ['b', 'a'] }];
+  const levels = dependencyLevels(services);
+  assert.deepEqual([levels.get('a'), levels.get('b'), levels.get('c')], [0, 1, 2]);
+  const cyclic = [{ id: 'x', name: 'X', dependsOnIds: ['y'] }, { id: 'y', name: 'Y', dependsOnIds: ['x'] }];
+  assert.ok(dependencyGraphSvg(cyclic).startsWith('<svg'));
+  assert.equal(dependencyGraphSvg([]), '');
+});
+test('formatMinutes', () => {
+  assert.equal(formatMinutes(30), '30 min');
+  assert.equal(formatMinutes(240), '4 h');
+  assert.equal(formatMinutes(1440), '24 h (1 Tag)');
+  assert.equal(formatMinutes(null), '–');
 });
 test('scopeToSite keeps only records of the site', () => {
   const data = structuredClone(example);

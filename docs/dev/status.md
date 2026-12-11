@@ -9,8 +9,8 @@ _Update at the end of every session. Newest information first._
 | 2 | Inventory and network: sites, rooms, racks, devices, ports, patch panels, outlets, cables, networks, IPs; help pages (wizard removed) | **done** |
 | 3 | First document: technical documentation incl. rack view and patch list | **done** |
 | 4 | Progress: rule catalogue, manual tasks, traffic-light overview | **done** |
-| 5 | Operations, security, organisation: remaining entities, help pages, documents | **in progress** (5a done) |
-| 6 | Acceptance and polish: tests, open items, handover protocol, network diagram, search | open |
+| 5 | Operations, security, organisation: remaining entities, help pages, documents | **done** |
+| 6 | Acceptance and polish: tests, open items, handover protocol, network diagram, search | next |
 
 ## Stage 2 plan (sub-steps, each tested and pushed to main)
 - **2a – done:** generic entity model (`js/model/entities.js`) + `EntityList`/`EntityForm`; project frame with area navigation and overview; sites, rooms, racks (height-unit table), devices (copy as template), networks, IP addresses with warnings (CIDR, duplicate IP/VLAN, rack overlap/out of range); deletion rules (`REFERENCES` in schema.js, `js/data/integrity.js`); choice list editor `#/lists`; example project builder; `tests/unit.mjs`.
@@ -56,13 +56,14 @@ _Update at the end of every session. Newest information first._
 ## Stage 5 progress
 - **5a – done:** entities service, backupJob, monitoringCheck, runbook, permission, emergencyScenario, contact, contract, sla with UI (entities.js, grouped `NAV_GROUPS`), new field types `polyRef` (refType/refId, ComboBox over devices + services), `refList` (chips + ComboBox), `lines` (one entry per line → array); polymorphic child lists (`children[].polymorphic`); delete rules in REFERENCES; 8 help pages; follow-up suggestions (device → service/backup, service → monitoring/backup). New fields: contact.escalationLevel, contract.name, sla.serviceTime, emergencyScenario.name.
 - **5b – done:** 13 new rules (operations: server-backup, backup-restore-test, service-monitoring, service-start-order, runbook-steps; security: emergency-exists, emergency-rto-rpo, emergency-steps, admin-permission; organisation: device-contract, escalation-contact, contact-reachable, contract-partner). `evaluateRules(data, { today })` — pass a fixed date in tests. Example: 4 services, 4 backup jobs (Dateiserver restore test too old → red), 5 monitoring checks (DHCP missing), 2 runbooks, 6 permissions, 2 emergency scenarios, 4 contacts, 3 contracts (server contract ends 2027-01-31 → warnings near that date; USV without contract), 2 SLAs.
-- **5c – next:** documents Betriebshandbuch, Sicherheit und Notfall, Organisatorisches.
+- **5c – done:** documents Betriebshandbuch (services, SVG dependency graph, start order, backup concept with old restore tests marked, monitoring, runbooks), Sicherheit und Notfall (permission concept, emergency scenarios with RTO/RPO as hours/days, emergency contacts, restart order), Organisatorisches (escalation list, all contacts, contracts with ending-soon marks, SLAs); each ends with open findings of its area. Shared code in `js/documents/common.js`. Help page `documents`.
 
-## Next steps (stage 5: operations, security, organisation)
-- Entities with UI (entity definitions + help pages): contact, contract, sla (organisation); service (on device, dependencies, start order), backupJob, monitoringCheck, runbook (operations); permission, emergencyScenario (security). Polymorphic `refType/refId` fields need a picker (device or service) — extend FieldInput/ComboBox.
-- Rules from the spec for these areas: server without backup job (error), backup without restore test or older than 12 months (error), service without monitoring (warning), device without maintenance contract or contract ending within 90 days (warning), emergency scenario without RTO/RPO (error); add `findingAcceptance` cascade entries for new stores.
-- Documents: Betriebshandbuch, Sicherheit und Notfall, Organisatorisches (blocks.js; dependency graph of services as simple SVG).
-- Extend example builder with these entities.
+## Next steps (stage 6: acceptance and polish)
+- Entities acceptanceTest (kind, date, result, evidence; device or service) and openItem (description, responsible contact, due date, status; reference to any record) with UI + help pages; openItem needs a polyRef over all stores.
+- Rules for area acceptance: open item without responsible or overdue (warning, spec), failed test without open item (warning), device/service without test (hint).
+- Document „Abnahme und Abschluss“: test protocols, open items, handover protocol with signature fields.
+- Network diagram SVG in the technical documentation (switches, patch panels, networks; rule-based layout).
+- Global search over all records of a project (spec „Suche“).
 
 ## Old next steps (stage 3, done)
 - Print view route (outside project frame, e.g. `#/print/:projectId/technical`), print CSS (`@page` A4, page breaks, repeating table heads), cover page, TOC, optional site filter.

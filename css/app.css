@@ -285,6 +285,17 @@ main:has(.print-view) { max-width: none; }
 .rack-svg .rack-label { font: 600 9px system-ui, sans-serif; }
 .rack-svg .rack-sub { font: 8px system-ui, sans-serif; fill: #444; }
 
+.document h4 { font-size: 10.5pt; margin: 4mm 0 1mm; }
+.doc-steps { margin: 1mm 0 4mm; padding-left: 7mm; }
+.doc-steps li { margin-bottom: 1mm; }
+.doc-graph { overflow-x: auto; }
+.dep-svg { max-width: 100%; height: auto; }
+.dep-svg .dep-box { fill: #dce8f5; stroke: #1f4e79; }
+.dep-svg .dep-name { font: 600 11px system-ui, sans-serif; }
+.dep-svg .dep-sub { font: 10px system-ui, sans-serif; fill: #444; }
+.dep-svg .dep-line { fill: none; stroke: #555; stroke-width: 1.3; }
+.dep-svg .dep-arrow { fill: #555; }
+
 @page { size: A4; margin: 18mm 15mm 16mm; @bottom-right { content: "Seite " counter(page) " von " counter(pages); font-size: 8pt; color: #555; } @top-left { font-size: 8pt; color: #555; } }
 @page :first { @top-left { content: none; } @bottom-right { content: none; } }
 @media print {
@@ -300,5 +311,5 @@ main:has(.print-view) { max-width: none; }
   .page-break { break-before: page; }
   .doc-table tr, .doc-facts, .doc-note li { break-inside: avoid; }
   .document h2, .document h3 { break-after: avoid; }
-  .doc-rack { break-inside: avoid; }
+  .doc-rack, .doc-graph, .doc-steps li { break-inside: avoid; }
 }

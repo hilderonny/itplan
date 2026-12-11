@@ -19,7 +19,7 @@ Dates without time (`startDate`, `dueDate` …) are `YYYY-MM-DD` strings. ⟨nam
 | project | name, description, status (`planning`/`implementation`/`handedOver`/`operation`), startDate, endDate, logo (data URL), headerText, documentVersion (printed on document covers) | – |
 | site | name, street, zip, city | – |
 | room | name, type ⟨roomType⟩ | siteId |
-| contact | name, company, role, phone, email | – |
+| contact | name, company, role, phone, email, escalationLevel (1 = first contact in incidents, empty = none) | – |
 | rack | name, heightUnits | roomId |
 | device | name, type ⟨deviceType⟩, workplace, manufacturer, model, serialNumber, firmware, rackPosition (lowest HU), heightUnits | rackId (racked) or roomId (end device) |
 | patchPanel | name, portCount, rackPosition, heightUnits | rackId |
@@ -29,13 +29,13 @@ Dates without time (`startDate`, `dueDate` …) are `YYYY-MM-DD` strings. ⟨nam
 | network | name, purpose, addressRange (CIDR), vlan (optional number) | – |
 | ipAddress | address, dnsName | networkId, deviceId |
 | service | name, description, startOrder | deviceId, dependsOnIds[] |
-| backupJob | target, schedule, retention, lastRestoreTest (date) | refType/refId |
-| monitoringCheck | subject, threshold, alertPath | refType/refId |
-| runbook | title, occasion, steps[] | refType/refId |
-| permission | role, account, scope, vaultLocation | refType/refId |
-| emergencyScenario | trigger, rtoMinutes, rpoMinutes, recoverySteps[] | serviceIds[] |
-| contract | kind ⟨contractKind⟩, startDate, endDate, term | contactId, deviceIds[] |
-| sla | availabilityPercent, responseTime | serviceId |
+| backupJob | target, schedule, retention, lastRestoreTest (date) | refType/refId (`device` or `service`) |
+| monitoringCheck | subject (what is checked), threshold, alertPath | refType/refId (`device` or `service`) |
+| runbook | title, occasion, steps[] | refType/refId (`device` or `service`, optional) |
+| permission | role, account, scope, vaultLocation (never a password) | refType/refId (`device` or `service`) |
+| emergencyScenario | name, trigger, rtoMinutes, rpoMinutes, recoverySteps[] | serviceIds[] |
+| contract | name (title / contract number), kind ⟨contractKind⟩, startDate, endDate, term | contactId, deviceIds[] |
+| sla | availabilityPercent, responseTime, serviceTime | serviceId |
 | acceptanceTest | kind, date, result (`passed`/`limited`/`failed`), evidence | refType/refId |
 | openItem | description, dueDate, status (`open`/`inProgress`/`done`) | responsibleContactId, refType/refId (any store) |
 | task | area (`technical`/`operations`/`security`/`organisation`/`acceptance`), description, status (`open`/`inProgress`/`done`), doneAt, predefined (bool) | – |
@@ -47,7 +47,9 @@ Indexes: `projectId` on all project-bound stores, plus FK indexes listed in `STO
 ## Delete rules (`REFERENCES` in schema.js, applied by `js/data/integrity.js`)
 | Reference | On delete of target |
 |---|---|
-| room.siteId, rack.roomId, device.rackId/roomId, patchPanel.rackId, outlet.roomId, ipAddress.networkId | block |
+| room.siteId, rack.roomId, device.rackId/roomId, patchPanel.rackId, outlet.roomId, ipAddress.networkId, service.deviceId, contract.contactId | block |
+| sla.serviceId; backupJob/monitoringCheck/runbook/permission.refId (device or service) | cascade |
+| service.dependsOnIds, emergencyScenario.serviceIds, contract.deviceIds | clear |
 | port.ownerId (device/patchPanel/outlet), cable.portAId/portBId, ipAddress.deviceId | cascade |
 | port.coupledPortId, port.networkId, port.taggedNetworkIds | clear |
 | findingAcceptance.refId (matched by refType) | cascade |
