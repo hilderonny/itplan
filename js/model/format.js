@@ -20,12 +20,15 @@ export function formatDate(iso) {
  */
 export function displayValue(store, key, record, byId) {
   const f = ENTITIES[store].fields.find((x) => x.key === key);
+  if (f?.type === 'polyRef') return record.refId ? titleOf(record.refType, byId.get(record.refId), byId) || '(gelöscht)' : '';
   const value = record[key];
-  if (!f || value === null || value === undefined || value === '') return '';
+  if (!f || value === null || value === undefined || value === '' || (Array.isArray(value) && !value.length)) return '';
   switch (f.type) {
     case 'choice': return choiceLabel(f.list, value);
     case 'ref': return titleOf(f.store, byId.get(value), byId) || '(gelöscht)';
     case 'port': return titleOf('port', byId.get(value), byId) || '(gelöscht)';
+    case 'refList': return value.map((id) => titleOf(f.store, byId.get(id), byId) || '(gelöscht)').join(', ');
+    case 'lines': return value.length ? `${value.length} ${value.length === 1 ? 'Eintrag' : 'Einträge'}` : '';
     case 'checkbox': return value ? 'Ja' : 'Nein';
     case 'date': return formatDate(value);
     default: return String(value);

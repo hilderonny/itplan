@@ -251,7 +251,7 @@ try {
   await page.click('[data-test=save]');
   await page.waitForSelector('[data-test=saved]');
   await page.click('[data-test=nav-ipAddress]');
-  check(await visible(page, '[data-test=list-ipAddress] table >> text=10.0.20.5'), 'IP address listed');
+  check(await visible(page, '[data-test=list-ipAddress] table.list >> text=10.0.20.5'), 'IP address listed');
 
   // 9c. Choice lists: add a device type, use it in the form
   await page.goto(`${baseUrl}#/lists`);
@@ -265,7 +265,7 @@ try {
   // 9d. Cabling (stage 2b): device ports, patch panel, outlet range, cables, path
   await page.goto(overviewUrl);
   await page.click('[data-test=nav-device]');
-  await page.click('[data-test=list-device] table >> text=SW-T1');
+  await page.click('[data-test=list-device] table.list >> text=SW-T1');
   await page.waitForSelector('[data-test=bulk-ports]');
   await page.fill('[data-test=bulk-ports] input[name=prefix]', 'p');
   await page.fill('[data-test=bulk-ports] input[name=count]', '4');
@@ -292,7 +292,7 @@ try {
   await page.selectOption('select[name=roomId]', { label: 'Serverraum (Zentrale)' });
   await page.click('[data-test=save]');
   check(await visible(page, 'text=3 Dosen angelegt.'), 'outlet range creates 3 outlets');
-  await page.click('[data-test=list-outlet] table >> text=D-1');
+  await page.click('[data-test=list-outlet] table.list >> text=D-1');
   await page.waitForSelector('[data-test=connector-A]');
 
   // installation cable: outlet back ↔ patch panel back
@@ -338,7 +338,7 @@ try {
 
   // outlet shows derived network, path view shows the chain and the open end
   await page.click('[data-test=nav-outlet]');
-  await page.click('[data-test=list-outlet] table >> text=D-1');
+  await page.click('[data-test=list-outlet] table.list >> text=D-1');
   check(await visible(page, '[data-test=connector-A] .badge >> text=Clients (VLAN 20)'), 'outlet shows network derived from switch port');
   await page.click('[data-test=path-A]');
   await page.waitForSelector('[data-test=path-view]');
@@ -350,13 +350,91 @@ try {
   check(await visible(page, '[data-test=path-results] >> text=Dose D-2'), 'quick search finds an outlet');
   // deleting the patch panel removes its ports and cables (cascade)
   await page.click('[data-test=nav-patchPanel]');
-  await page.click('[data-test=list-patchPanel] table >> text=PF-T1');
+  await page.click('[data-test=list-patchPanel] table.list >> text=PF-T1');
   await page.click('[data-test=delete]');
   check((await page.locator('[data-test=delete-info]').innerText()).includes('2 Verbindungen'), 'delete preview lists cascaded cables');
   await page.click('[data-test=delete-confirm]');
   await page.waitForSelector('[data-test=rack-units]'); // back on the rack page
   await page.click('[data-test=nav-cable]');
   check(await visible(page, '[data-test=list-cable] >> text=Noch keine Einträge'), 'cables removed with patch panel');
+
+  // 9i. Operations, security, organisation (stage 5): services, polymorphic refs, ref lists, lines
+  await page.click('[data-test=nav-device]');
+  await page.click('[data-test=list-device] table.list >> text=SW-T1');
+  await page.click('[data-test=new-service]');
+  await page.waitForSelector('[data-test=form-service] >> text=anlegen');
+  check(await page.locator('select[name=deviceId] option:checked').innerText() === 'SW-T1 (RK-T1)', 'service preset with device');
+  await page.fill('input[name=name]', 'DNS');
+  await page.fill('input[name=startOrder]', '1');
+  await page.click('[data-test=save]');
+  await page.waitForSelector('[data-test=suggestions]');
+  // follow-up suggestion: monitoring check for this service (polymorphic preset)
+  await page.click('[data-test=suggestions] >> text=Monitoring-Check anlegen?');
+  await page.waitForSelector('[data-test=form-monitoringCheck] >> text=anlegen');
+  check(await page.inputValue('[data-test=combo-ref]') === 'Dienst DNS (SW-T1)', 'monitoring check preset with service');
+  await page.fill('input[name=subject]', 'Namensauflösung');
+  await page.click('[data-test=save]');
+  await page.waitForSelector('[data-test=saved]');
+  check((await page.locator('.breadcrumb').innerText()).includes('Dienst DNS'), 'breadcrumb shows polymorphic parent');
+  // second service depending on the first
+  await page.click('[data-test=nav-service]');
+  await page.click('[data-test=new-service]');
+  await page.waitForSelector('[data-test=form-service] >> text=anlegen');
+  await page.fill('input[name=name]', 'Dateiablage');
+  await page.selectOption('select[name=deviceId]', { label: 'SW-T1 (RK-T1)' });
+  await page.fill('input[name=startOrder]', '1');
+  await choose(page, 'dependsOnIds', 'DNS', 'DNS (SW-T1)').catch(async () => {
+    await page.fill('[data-test=combo-dependsOnIds]', 'DNS');
+    await page.locator('[data-test=combo-dependsOnIds-options] li', { hasText: 'DNS' }).first().click();
+  });
+  check(await visible(page, '[data-test=reflist-dependsOnIds] .chip >> text=DNS'), 'dependency added as chip');
+  check(await visible(page, '[data-test=warnings] >> text=startet laut Startreihenfolge nicht vor'), 'start order warning');
+  await page.fill('input[name=startOrder]', '2');
+  await page.click('[data-test=save]');
+  await page.waitForSelector('[data-test=saved]');
+  // runbook with steps (lines)
+  await page.click('[data-test=new-runbook]');
+  await page.waitForSelector('[data-test=form-runbook] >> text=anlegen');
+  await page.fill('input[name=title]', 'Neustart');
+  await page.fill('textarea[name=steps]', 'Nutzer informieren\n\nNeu starten\nTesten');
+  await page.locator('textarea[name=steps]').blur();
+  await page.click('[data-test=save]');
+  await page.waitForSelector('[data-test=saved]');
+  check(await page.inputValue('textarea[name=steps]') === 'Nutzer informieren\nNeu starten\nTesten', 'runbook steps stored as lines');
+  // contact + contract covering the device, ending soon → warning
+  await page.click('[data-test=nav-contact]');
+  await page.click('[data-test=new-contact]');
+  await page.waitForSelector('[data-test=form-contact] >> text=anlegen');
+  await page.fill('input[name=name]', 'Systemhaus');
+  await page.click('[data-test=save]');
+  await page.waitForSelector('[data-test=saved]');
+  await page.click('[data-test=new-contract]');
+  await page.waitForSelector('[data-test=form-contract] >> text=anlegen');
+  await page.fill('input[name=name]', 'Wartung 1');
+  await page.selectOption('select[name=kind]', 'maintenance');
+  const soon = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+  await page.fill('input[name=endDate]', soon);
+  check(await visible(page, '[data-test=warnings] >> text=Der Vertrag endet in'), 'contract ending soon warns');
+  await page.fill('[data-test=combo-deviceIds]', 'SW-T1');
+  await page.locator('[data-test=combo-deviceIds-options] li', { hasText: 'SW-T1' }).first().click();
+  await page.click('[data-test=save]');
+  await page.waitForSelector('[data-test=saved]');
+  check(await visible(page, '[data-test=reflist-deviceIds] .chip >> text=SW-T1'), 'contract covers device');
+  // contact with contract cannot be deleted
+  await page.click('.breadcrumb >> text=Kontakt Systemhaus');
+  await page.click('[data-test=delete]');
+  check(await visible(page, '[data-test=delete-blocked]'), 'contact with contract is blocked');
+  // deleting a service cascades its monitoring check
+  await page.click('[data-test=nav-service]');
+  await page.click('[data-test=list-service] table.list a:text-is("DNS")');
+  await page.click('[data-test=delete]');
+  check((await page.locator('[data-test=delete-info]').innerText()).includes('1 Monitoring-Check'), 'service delete cascades monitoring check');
+  await page.click('[data-test=delete-confirm]');
+  await page.waitForSelector('[data-test=list-service]');
+  await page.click('[data-test=nav-service]');
+  await page.click('[data-test=list-service] table.list >> text=Dateiablage');
+  await page.waitForSelector('[data-test=form-service]');
+  check(await page.locator('[data-test=reflist-dependsOnIds] .chip').count() === 0, 'dependency to deleted service cleared');
 
   // 9. Example project imports
   await importFile(page, EXAMPLE);
@@ -369,10 +447,10 @@ try {
   await page.waitForSelector('[data-test=project-overview]');
   await page.screenshot({ path: join(OUTPUT, 'overview.png'), fullPage: true });
   await page.click('[data-test=nav-rack]');
-  await page.click('[data-test=list-rack] table >> text=RK-01');
+  await page.click('[data-test=list-rack] table.list >> text=RK-01');
   await page.waitForSelector('[data-test=rack-units]');
   await page.screenshot({ path: join(OUTPUT, 'rack.png'), fullPage: true });
-  await page.click('[data-test=list-device] table >> text=SW-CORE-01');
+  await page.click('[data-test=list-device] table.list >> text=SW-CORE-01');
   await page.waitForSelector('[data-test=port-table]');
   await page.screenshot({ path: join(OUTPUT, 'device.png'), fullPage: true });
   // example: printer path is deliberately broken at PF-01 port 7, PC-101 reaches the switch
@@ -386,7 +464,7 @@ try {
   check(await visible(page, '[data-test=path-view] >> text=Clients (VLAN 20)'), 'example: D-101 A is in network Clients');
   await page.screenshot({ path: join(OUTPUT, 'paths.png'), fullPage: true });
   await page.click('[data-test=nav-outlet]');
-  await page.click('[data-test=list-outlet] table >> text=D-101');
+  await page.click('[data-test=list-outlet] table.list >> text=D-101');
   await page.waitForSelector('[data-test=port-table]');
   await page.screenshot({ path: join(OUTPUT, 'outlet.png'), fullPage: true });
 

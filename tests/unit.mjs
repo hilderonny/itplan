@@ -12,6 +12,7 @@ import { occupiedUnits, rackOccupancy, placementWarnings } from '../js/logic/rac
 import { planDeletion, clearedRecords } from '../js/data/integrity.js';
 import { expandRange, portNumbers, parseConnectors } from '../js/logic/bulk.js';
 import { readFileSync } from 'node:fs';
+import { ENTITIES, AREAS as ENTITY_AREAS } from '../js/model/entities.js';
 import { RULES, evaluateRules } from '../js/logic/rules.js';
 import { computeProgress, AREAS, DEFAULT_TASKS } from '../js/logic/progress.js';
 import { PAGES, getHelp, searchHelp } from '../js/help/index.js';
@@ -272,8 +273,17 @@ test('help pages are complete and searchable', () => {
   assert.ok(searchHelp('VLAN').length >= 2);
   assert.equal(getHelp('glossary').title, 'Glossar');
 });
+test('every editable entity has a help page and valid parents', () => {
+  for (const store of ENTITY_AREAS) {
+    const def = ENTITIES[store];
+    assert.ok(getHelp(def.helpId), `${store}: help page ${def.helpId}`);
+    for (const f of def.fields) {
+      if (['ref', 'refList'].includes(f.type)) assert.ok(ENTITIES[f.store] || f.store === 'port', `${store}.${f.key} → ${f.store}`);
+    }
+  }
+});
 test('every entity help id exists', () => {
-  const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists', 'technical-documentation', 'progress'];
+  const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists', 'technical-documentation', 'progress', 'services', 'backups', 'monitoring', 'runbooks', 'permissions', 'emergency', 'contacts', 'contracts'];
   for (const id of ids) assert.ok(getHelp(id), id);
 });
 

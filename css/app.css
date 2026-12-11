@@ -92,6 +92,11 @@ main:has(.project-layout) { max-width: 1300px; }
 .breadcrumb { font-size: .9rem; margin-bottom: .75rem; color: var(--color-muted); }
 
 /* Overview tiles */
+.tiles-title { font-size: 1rem; margin: 1.25rem 0 0; color: var(--color-muted); }
+.ref-list { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-top: .25rem; }
+.ref-list .combobox { flex: 1 1 14rem; margin-top: 0; }
+.chip { display: inline-flex; align-items: center; gap: .2rem; background: var(--color-primary-light); border-radius: 999px; padding: .1rem .2rem .1rem .6rem; font-weight: normal; font-size: .9rem; }
+.chip button { border: none; background: none; padding: 0 .3rem; color: var(--color-muted); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: .75rem; margin-top: 1rem; }
 .tile { background: #fff; border: 1px solid var(--color-border); border-radius: var(--radius); padding: .75rem; display: flex; flex-direction: column; gap: .4rem; }
 .tile-main { text-decoration: none; color: var(--color-text); font-weight: 500; }

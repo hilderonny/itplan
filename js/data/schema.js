@@ -83,8 +83,18 @@ export const REFERENCES = [
   { store: 'cable', field: 'portBId', target: 'port', onDelete: 'cascade' },
   { store: 'ipAddress', field: 'networkId', target: 'network', onDelete: 'block' },
   { store: 'ipAddress', field: 'deviceId', target: 'device', onDelete: 'cascade' },
+  { store: 'service', field: 'deviceId', target: 'device', onDelete: 'block' },
+  { store: 'service', field: 'dependsOnIds', target: 'service', many: true, onDelete: 'clear' },
+  { store: 'sla', field: 'serviceId', target: 'service', onDelete: 'cascade' },
+  // backup jobs, monitoring checks, runbooks and permissions belong to their device or service
+  ...['backupJob', 'monitoringCheck', 'runbook', 'permission'].flatMap((store) => ['device', 'service'].map((target) => (
+    { store, field: 'refId', target, when: { refType: target }, onDelete: 'cascade' }))),
+  { store: 'emergencyScenario', field: 'serviceIds', target: 'service', many: true, onDelete: 'clear' },
+  { store: 'contract', field: 'contactId', target: 'contact', onDelete: 'block' },
+  { store: 'contract', field: 'deviceIds', target: 'device', many: true, onDelete: 'clear' },
   // An accepted finding belongs to the record it is about.
-  ...['site', 'room', 'rack', 'device', 'patchPanel', 'outlet', 'port', 'network', 'ipAddress'].map((target) => (
+  ...['site', 'room', 'rack', 'device', 'patchPanel', 'outlet', 'port', 'network', 'ipAddress', 'service', 'backupJob',
+    'monitoringCheck', 'runbook', 'permission', 'emergencyScenario', 'contact', 'contract', 'sla'].map((target) => (
     { store: 'findingAcceptance', field: 'refId', target, when: { refType: target }, onDelete: 'cascade' })),
 ];
 

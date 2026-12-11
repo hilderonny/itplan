@@ -86,7 +86,19 @@ export default {
      */
     function optionsFor(field) {
       if (field.type === 'port') return portOptions(field);
+      if (field.type === 'polyRef') {
+        // records of several stores; value "store:id"
+        return field.stores.flatMap((s) => refOptions(s).map((o) => ({ value: `${s}:${o.value}`, label: `${ENTITIES[s].label} ${o.label}` })))
+          .sort((a, b) => collator.compare(a.label, b.label));
+      }
+      if (field.type === 'refList') return refOptions(field.store).filter((o) => o.value !== record.value?.id);
       if (field.type !== 'ref') return [];
+      return refOptions(field.store);
+    }
+
+    /** Records of a store as options, labelled with their parent. */
+    function refOptions(storeName) {
+      const field = { store: storeName };
       return (ctx.data[field.store] ?? [])
         .map((r) => {
           const parent = parentOf(field.store, r);
@@ -111,6 +123,24 @@ export default {
         .sort((a, b) => collator.compare(a.label, b.label));
     }
 
+    /**
+     * Value of a field for the input. polyRef fields are stored in two
+     * record fields (refType, refId) and edited as one value "store:id".
+     */
+    function fieldValue(f) {
+      if (f.type === 'polyRef') return record.value.refType && record.value.refId ? `${record.value.refType}:${record.value.refId}` : null;
+      return record.value[f.key];
+    }
+    function setFieldValue(f, value) {
+      if (f.type === 'polyRef') {
+        const [type, id] = value ? value.split(':') : [null, null];
+        record.value.refType = type;
+        record.value.refId = id;
+      } else {
+        record.value[f.key] = value;
+      }
+    }
+
     /** Fields shown in the form (createOnly fields only when creating). */
     const visibleFields = computed(() => def.value.fields.filter((f) => !f.createOnly || isNew.value));
 
@@ -118,7 +148,7 @@ export default {
 
     async function save(another = false) {
       errors.value = visibleFields.value
-        .filter((f) => f.required && (record.value[f.key] === null || record.value[f.key] === '' || record.value[f.key] === undefined))
+        .filter((f) => f.required && [null, '', undefined].includes(fieldValue(f)))
         .map((f) => `Bitte „${f.label}“ angeben.`);
       if (errors.value.length) return;
       const data = { ...record.value };
@@ -154,7 +184,7 @@ export default {
       if (another) {
         const parent = parentOf(store.value, saved);
         pendingMessage = `${def.value.label} „${titleOf(store.value, saved, ctx.byId)}“ gespeichert. Nächsten anlegen:`;
-        navigate(link.newItem(ctx.projectId, store.value, parent ? { [parent.field]: parent.id } : {}));
+        navigate(link.newItem(ctx.projectId, store.value, parent ? { [parent.field]: parent.id, ...(parent.typeField ? { [parent.typeField]: parent.store } : {}) } : {}));
       } else if (isNew.value) {
         pendingMessage = 'Gespeichert.';
         pendingSuggestions = (def.value.suggestions?.(saved) ?? []).map((sug) => ({
@@ -203,7 +233,7 @@ export default {
 
     return {
       ctx, record, message, suggestions, scrollTo, errors, warnings, deleteInfo, store, def, isNew, breadcrumb, visibleFields, portOwner,
-      optionsFor, save, prepareDelete, confirmDelete, copyDevice, titleOf, link,
+      optionsFor, fieldValue, setFieldValue, save, prepareDelete, confirmDelete, copyDevice, titleOf, link,
     };
   },
   template: `
@@ -226,7 +256,7 @@ export default {
         <HelpPanel :help-id="def.helpId" />
         <label v-for="f in visibleFields" :key="f.key" :class="{ checkbox: f.type === 'checkbox' }">
           {{ f.label }}<span v-if="f.required"> *</span>
-          <FieldInput :field="f" v-model="record[f.key]" :options="optionsFor(f)" />
+          <FieldInput :field="f" :model-value="fieldValue(f)" @update:model-value="setFieldValue(f, $event)" :options="optionsFor(f)" />
           <small v-if="f.hint" class="hint">{{ f.hint }}</small>
         </label>
         <label>Notiz
@@ -266,7 +296,7 @@ export default {
         <RackUnits v-if="store === 'rack'" :rack="record" />
         <PortTable v-if="portOwner" :owner-store="store" :owner="record" data-anchor="ports" />
         <EntityList v-for="c in def.children ?? []" :key="c.store + c.field" embedded
-          :store="c.store" :filter-field="c.field" :filter-value="record.id" />
+          :store="c.store" :filter-field="c.field" :filter-value="record.id" :filter-type="c.polymorphic ? store : null" />
       </template>
     </section>
   `,

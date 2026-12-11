@@ -20,7 +20,7 @@ const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' })
 export default {
   name: 'EntityList',
   components: { HelpPanel },
-  props: { store: String, filterField: String, filterValue: String, embedded: Boolean },
+  props: { store: String, filterField: String, filterValue: String, filterType: String, embedded: Boolean },
   setup(props) {
     const ctx = useProject();
     const search = ref('');
@@ -30,9 +30,9 @@ export default {
 
     /** Active filter: from props (embedded) or from the URL query. */
     const filter = computed(() => {
-      if (props.filterField) return { field: props.filterField, value: props.filterValue };
+      if (props.filterField) return { field: props.filterField, value: props.filterValue, type: props.filterType };
       for (const p of def.value?.parents ?? []) {
-        if (route.query[p.field]) return { field: p.field, value: route.query[p.field], store: p.store };
+        if (route.query[p.field]) return { field: p.field, value: route.query[p.field], store: p.store ?? route.query[p.typeField] };
       }
       return null;
     });
@@ -46,7 +46,7 @@ export default {
     const rows = computed(() => {
       if (!def.value) return [];
       let records = ctx.data[storeName.value] ?? [];
-      if (filter.value) records = records.filter((r) => r[filter.value.field] === filter.value.value);
+      if (filter.value) records = records.filter((r) => r[filter.value.field] === filter.value.value && (!filter.value.type || r.refType === filter.value.type));
       const term = search.value.trim().toLowerCase();
       if (term) {
         records = records.filter((r) => columns.value.some((c) =>
@@ -59,7 +59,7 @@ export default {
     });
 
     const newLink = computed(() => {
-      const query = filter.value ? { [filter.value.field]: filter.value.value } : {};
+      const query = filter.value ? { [filter.value.field]: filter.value.value, ...(filter.value.type ? { refType: filter.value.type } : {}) } : {};
       return link.newItem(ctx.projectId, storeName.value, query);
     });
 

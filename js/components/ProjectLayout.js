@@ -4,7 +4,7 @@
  * navigation on the left and the current page on the right.
  */
 import { computed, watch } from 'vue';
-import { ENTITIES, AREAS } from '../model/entities.js';
+import { ENTITIES, NAV_GROUPS } from '../model/entities.js';
 import { createProjectContext, provideProject } from '../model/projectContext.js';
 import { route, link } from '../router.js';
 import { setLastProjectId } from '../settings.js';
@@ -40,19 +40,19 @@ export default {
     }, { immediate: true });
 
     const page = computed(() => PAGES[route.name]);
-    const areas = computed(() => AREAS.map((store) => ({
+    const groups = computed(() => NAV_GROUPS.map((g) => ({ title: g.title, areas: g.stores.map((store) => ({
       store,
       label: ENTITIES[store].labelPlural,
       href: link.list(ctx.projectId, store),
       count: ctx.data[store]?.length ?? 0,
       active: route.params.store === store,
-    })));
+    })) })));
 
     /** Overall traffic light for the navigation. */
     const totalLight = computed(() => (ctx.loaded && ctx.project
       ? computeProgress(evaluateRules(ctx.data), ctx.data.findingAcceptance ?? [], ctx.data.task ?? []).total
       : null));
-    return { ctx, page, areas, route, link, totalLight };
+    return { ctx, page, groups, route, link, totalLight };
   },
   template: `
     <div v-if="!ctx.loaded" class="loading">Lade …</div>
@@ -61,10 +61,12 @@ export default {
       <aside class="project-nav" data-test="project-nav">
         <a :href="link.project(ctx.projectId)" class="project-name" :class="{ active: route.name === 'project' }">{{ ctx.project.name }}</a>
         <a :href="link.projectEdit(ctx.projectId)" :class="{ active: route.name === 'projectEdit' }">Stammdaten</a>
-        <h3>Inventar und Netz</h3>
-        <a v-for="a in areas" :key="a.store" :href="a.href" :class="{ active: a.active }" :data-test="'nav-' + a.store">
-          {{ a.label }} <span class="count">{{ a.count }}</span>
-        </a>
+        <template v-for="g in groups" :key="g.title">
+          <h3>{{ g.title }}</h3>
+          <a v-for="a in g.areas" :key="a.store" :href="a.href" :class="{ active: a.active }" :data-test="'nav-' + a.store">
+            {{ a.label }} <span class="count">{{ a.count }}</span>
+          </a>
+        </template>
         <h3>Auswertung</h3>
         <a :href="link.progress(ctx.projectId)" :class="{ active: route.name === 'progress' }" data-test="nav-progress">
           Fortschritt <span v-if="totalLight" class="count"><span :class="'light light-' + totalLight.light"></span> {{ totalLight.percent ?? '–' }} %</span>

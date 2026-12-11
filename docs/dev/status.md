@@ -9,7 +9,7 @@ _Update at the end of every session. Newest information first._
 | 2 | Inventory and network: sites, rooms, racks, devices, ports, patch panels, outlets, cables, networks, IPs; help pages (wizard removed) | **done** |
 | 3 | First document: technical documentation incl. rack view and patch list | **done** |
 | 4 | Progress: rule catalogue, manual tasks, traffic-light overview | **done** |
-| 5 | Operations, security, organisation: remaining entities, help pages, documents | next |
+| 5 | Operations, security, organisation: remaining entities, help pages, documents | **in progress** (5a done) |
 | 6 | Acceptance and polish: tests, open items, handover protocol, network diagram, search | open |
 
 ## Stage 2 plan (sub-steps, each tested and pushed to main)
@@ -52,6 +52,10 @@ _Update at the end of every session. Newest information first._
 - `js/logic/progress.js`: percentage per area = (objects without open finding + done tasks) / (objects + tasks); project total = average of rated areas; light red (open error) / yellow (open warning or unfinished task) / green / none.
 - Accept finding with mandatory reason (`findingAcceptance`, cascade-deleted with its record incl. ports); manual tasks (`task.area`, predefined checklist of 10 tasks created for every new project, button for existing projects, own tasks, status + done date).
 - `ProgressPage` (`#/project/:id/progress`, nav „Fortschritt“ with light + %), summary on the project overview, chapter 7 of the technical document = open findings of area technical (accepted ones omitted, count mentioned). Help page `progress`. Example: tasks (2 done, 1 own in progress) and accepted finding TEL-101 serial.
+
+## Stage 5 progress
+- **5a – done:** entities service, backupJob, monitoringCheck, runbook, permission, emergencyScenario, contact, contract, sla with UI (entities.js, grouped `NAV_GROUPS`), new field types `polyRef` (refType/refId, ComboBox over devices + services), `refList` (chips + ComboBox), `lines` (one entry per line → array); polymorphic child lists (`children[].polymorphic`); delete rules in REFERENCES; 8 help pages; follow-up suggestions (device → service/backup, service → monitoring/backup). New fields: contact.escalationLevel, contract.name, sla.serviceTime, emergencyScenario.name.
+- **5b – next:** rules for these areas + example data. **5c:** documents Betriebshandbuch, Sicherheit und Notfall, Organisatorisches.
 
 ## Next steps (stage 5: operations, security, organisation)
 - Entities with UI (entity definitions + help pages): contact, contract, sla (organisation); service (on device, dependencies, start order), backupJob, monitoringCheck, runbook (operations); permission, emergencyScenario (security). Polymorphic `refType/refId` fields need a picker (device or service) — extend FieldInput/ComboBox.

@@ -3,7 +3,7 @@
  * records per area, with links into the areas.
  */
 import { computed } from 'vue';
-import { ENTITIES, AREAS } from '../model/entities.js';
+import { ENTITIES, NAV_GROUPS } from '../model/entities.js';
 import { PROJECT_STATUS } from '../data/schema.js';
 import { formatDate } from '../model/format.js';
 import { useProject } from '../model/projectContext.js';
@@ -16,16 +16,16 @@ export default {
   setup() {
     const ctx = useProject();
     const status = computed(() => PROJECT_STATUS.find((s) => s.value === ctx.project.status)?.label ?? '');
-    const areas = computed(() => AREAS.map((store) => ({
+    const groups = computed(() => NAV_GROUPS.map((g) => ({ title: g.title, areas: g.stores.map((store) => ({
       store,
       label: ENTITIES[store].labelPlural,
       count: ctx.data[store]?.length ?? 0,
       href: link.list(ctx.projectId, store),
       newHref: link.newItem(ctx.projectId, store),
       newLabel: ENTITIES[store].label,
-    })));
+    })) })));
     const progress = computed(() => computeProgress(evaluateRules(ctx.data), ctx.data.findingAcceptance ?? [], ctx.data.task ?? []));
-    return { ctx, status, areas, formatDate, link, progress };
+    return { ctx, status, groups, formatDate, link, progress };
   },
   template: `
     <section data-test="project-overview">
@@ -44,12 +44,15 @@ export default {
           <span :class="'light light-' + a.light"></span> {{ a.label }} {{ a.percent === null ? '' : a.percent + ' %' }}
         </span>
       </a>
-      <div class="tiles">
-        <div v-for="a in areas" :key="a.store" class="tile">
-          <a :href="a.href" class="tile-main"><span class="tile-count">{{ a.count }}</span> {{ a.label }}</a>
-          <a :href="a.newHref" class="tile-new">+ {{ a.newLabel }}</a>
+      <template v-for="g in groups" :key="g.title">
+        <h2 class="tiles-title">{{ g.title }}</h2>
+        <div class="tiles">
+          <div v-for="a in g.areas" :key="a.store" class="tile">
+            <a :href="a.href" class="tile-main"><span class="tile-count">{{ a.count }}</span> {{ a.label }}</a>
+            <a :href="a.newHref" class="tile-new">+ {{ a.newLabel }}</a>
+          </div>
         </div>
-      </div>
+      </template>
     </section>
   `,
 };

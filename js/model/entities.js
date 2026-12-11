@@ -8,6 +8,10 @@
  *   choice – value from a choice list (`list` = choice list id)
  *   ref    – id of a record in `store` (same project)
  *   port   – id of a port; rendered as searchable port picker (cables)
+ *   polyRef – reference to a record of one of `stores` (e.g. device or
+ *            service); stored in the record fields refType + refId
+ *   refList – array of ids of records in `store` (e.g. covered devices)
+ *   lines  – array of texts, edited as one line per entry (e.g. steps)
  * Optional field properties: required, default, hint (German help text
  * shown below the field), placeholder, min, max, listLabel (short column
  * header in lists), createOnly (only asked when creating; not stored on the
@@ -16,7 +20,8 @@
  * Entity properties:
  *   label / labelPlural  German names
  *   title(record, byId)  display name of a record (byId: all project records)
- *   parents              [{ field, store }] — first filled one is the parent
+ *   parents              [{ field, store }] — first filled one is the parent;
+ *                        polymorphic: [{ field: 'refId', typeField: 'refType' }]
  *                        (breadcrumb, list filter, preset for "new")
  *   children             [{ store, field }] — lists shown on the detail page
  *   columns              field keys shown in lists
@@ -115,6 +120,10 @@ export const ENTITIES = {
     suggestions: (r) => [
       ...(['switch', 'router', 'firewall', 'server', 'storage'].includes(r.type) ? [{ text: 'Gerät angelegt: Ports erzeugen? (unten unter „Mehrere Ports anlegen“)', anchor: 'ports' }] : []),
       { text: 'IP-Adresse zuweisen?', store: 'ipAddress', preset: { deviceId: r.id } },
+      ...(['server', 'storage'].includes(r.type) ? [
+        { text: 'Dienste auf diesem Gerät erfassen?', store: 'service', preset: { deviceId: r.id } },
+        { text: 'Backup-Job anlegen?', store: 'backupJob', preset: { refType: 'device', refId: r.id } },
+      ] : []),
       { text: 'Weiteres gleichartiges Gerät? „Als Vorlage kopieren“ nutzen.', anchor: 'copy' },
     ],
     fields: [
@@ -131,7 +140,13 @@ export const ENTITIES = {
       { key: 'workplace', label: 'Arbeitsplatz', type: 'text', placeholder: 'z. B. AP 1.01-1', hint: 'Bei Endgeräten: an welchem Arbeitsplatz das Gerät steht.' },
     ],
     columns: ['name', 'type', 'model', 'rackId', 'rackPosition', 'roomId'],
-    children: [{ store: 'ipAddress', field: 'deviceId' }],
+    children: [
+      { store: 'ipAddress', field: 'deviceId' },
+      { store: 'service', field: 'deviceId' },
+      { store: 'backupJob', field: 'refId', polymorphic: true },
+      { store: 'monitoringCheck', field: 'refId', polymorphic: true },
+      { store: 'permission', field: 'refId', polymorphic: true },
+    ],
     beforeSave(record) {
       // The room of a racked device follows from the rack (store each fact once).
       if (record.rackId) record.roomId = null;
@@ -216,6 +231,207 @@ export const ENTITIES = {
     },
   },
 
+  // ---------- Operations (Betrieb) ----------
+  service: {
+    helpId: 'services',
+    label: 'Dienst',
+    labelPlural: 'Dienste',
+    title: (r) => r.name,
+    parents: [{ field: 'deviceId', store: 'device' }],
+    fields: [
+      { key: 'name', label: 'Name', type: 'text', required: true, placeholder: 'z. B. Active Directory, Dateiserver, Telefonanlage' },
+      { key: 'deviceId', label: 'Läuft auf Gerät', type: 'ref', store: 'device', required: true },
+      { key: 'description', label: 'Beschreibung', type: 'textarea' },
+      { key: 'startOrder', label: 'Startreihenfolge', listLabel: 'Start', type: 'number', min: 1, max: 999,
+        hint: 'Position beim Wiederanlauf nach einem Komplettausfall: 1 startet zuerst.' },
+      { key: 'dependsOnIds', label: 'Hängt ab von', type: 'refList', store: 'service',
+        hint: 'Dienste, die laufen müssen, bevor dieser Dienst funktioniert (z. B. DNS, Datenbank).' },
+    ],
+    columns: ['name', 'deviceId', 'startOrder', 'dependsOnIds'],
+    sortKey: (r) => r.startOrder ?? 9999,
+    children: [
+      { store: 'backupJob', field: 'refId', polymorphic: true },
+      { store: 'monitoringCheck', field: 'refId', polymorphic: true },
+      { store: 'runbook', field: 'refId', polymorphic: true },
+      { store: 'sla', field: 'serviceId' },
+      { store: 'permission', field: 'refId', polymorphic: true },
+    ],
+    suggestions: (r) => [
+      { text: 'Dienst angelegt: Monitoring-Check anlegen?', store: 'monitoringCheck', preset: { refType: 'service', refId: r.id } },
+      { text: 'Backup-Job für diesen Dienst anlegen?', store: 'backupJob', preset: { refType: 'service', refId: r.id } },
+    ],
+    warnings(record, ctx) {
+      const warnings = [];
+      for (const id of record.dependsOnIds ?? []) {
+        const dep = ctx.byId.get(id);
+        if (dep?.startOrder && record.startOrder && dep.startOrder >= record.startOrder) {
+          warnings.push(`${dep.name} startet laut Startreihenfolge nicht vor diesem Dienst.`);
+        }
+      }
+      return warnings;
+    },
+  },
+
+  backupJob: {
+    helpId: 'backups',
+    label: 'Backup-Job',
+    labelPlural: 'Backup-Jobs',
+    title: (r, byId) => `Backup ${titleOf(r.refType, byId?.get(r.refId), byId) || ''}`.trim(),
+    parents: [{ field: 'refId', typeField: 'refType' }],
+    fields: [
+      { key: 'ref', label: 'Sichert', listLabel: 'Sichert', type: 'polyRef', stores: ['device', 'service'], required: true },
+      { key: 'target', label: 'Sicherungsziel', type: 'text', placeholder: 'z. B. NAS-01, Bandlaufwerk, Cloud-Speicher' },
+      { key: 'schedule', label: 'Zeitplan', type: 'text', placeholder: 'z. B. täglich 22:00, Vollsicherung sonntags' },
+      { key: 'retention', label: 'Aufbewahrung', type: 'text', placeholder: 'z. B. 30 Tage, 12 Monatssicherungen' },
+      { key: 'lastRestoreTest', label: 'Letzter Restore-Test', type: 'date',
+        hint: 'Datum der letzten erfolgreichen Probe-Wiederherstellung. Ohne Test ist ein Backup nicht belastbar.' },
+    ],
+    columns: ['ref', 'target', 'schedule', 'retention', 'lastRestoreTest'],
+  },
+
+  monitoringCheck: {
+    helpId: 'monitoring',
+    label: 'Monitoring-Check',
+    labelPlural: 'Monitoring-Checks',
+    title: (r) => r.subject,
+    parents: [{ field: 'refId', typeField: 'refType' }],
+    fields: [
+      { key: 'ref', label: 'Für', listLabel: 'Für', type: 'polyRef', stores: ['device', 'service'], required: true },
+      { key: 'subject', label: 'Was wird überwacht?', listLabel: 'Prüfung', type: 'text', required: true, placeholder: 'z. B. Erreichbarkeit (Ping), freier Speicher C:' },
+      { key: 'threshold', label: 'Schwellwert', type: 'text', placeholder: 'z. B. Warnung < 20 %, kritisch < 10 %' },
+      { key: 'alertPath', label: 'Alarmweg', type: 'text', placeholder: 'z. B. E-Mail an it@…, SMS an Bereitschaft' },
+    ],
+    columns: ['subject', 'ref', 'threshold', 'alertPath'],
+  },
+
+  runbook: {
+    helpId: 'runbooks',
+    label: 'Runbook',
+    labelPlural: 'Runbooks',
+    title: (r) => r.title,
+    parents: [{ field: 'refId', typeField: 'refType' }],
+    fields: [
+      { key: 'title', label: 'Titel', type: 'text', required: true, placeholder: 'z. B. Neustart Dateiserver' },
+      { key: 'ref', label: 'Zu', listLabel: 'Zu', type: 'polyRef', stores: ['device', 'service'] },
+      { key: 'occasion', label: 'Anlass', type: 'text', placeholder: 'z. B. monatliche Updates, Störung „Netzlaufwerk nicht erreichbar“' },
+      { key: 'steps', label: 'Schritte', type: 'lines', placeholder: 'Ein Schritt pro Zeile' },
+    ],
+    columns: ['title', 'ref', 'occasion', 'steps'],
+  },
+
+  // ---------- Security (Sicherheit und Notfall) ----------
+  permission: {
+    helpId: 'permissions',
+    label: 'Berechtigung',
+    labelPlural: 'Berechtigungen',
+    title: (r) => [r.role, r.account].filter(Boolean).join(' – '),
+    parents: [{ field: 'refId', typeField: 'refType' }],
+    fields: [
+      { key: 'role', label: 'Rolle', type: 'text', required: true, placeholder: 'z. B. Domänen-Admin, Netzwerk-Admin' },
+      { key: 'account', label: 'Konto', type: 'text', placeholder: 'z. B. adm-mueller, admin (lokal)' },
+      { key: 'ref', label: 'System', listLabel: 'System', type: 'polyRef', stores: ['device', 'service'] },
+      { key: 'scope', label: 'Umfang der Rechte', type: 'text', placeholder: 'z. B. Vollzugriff, nur Lesen, Benutzerverwaltung' },
+      { key: 'vaultLocation', label: 'Ablageort im Passwortsafe', listLabel: 'Passwortsafe', type: 'text',
+        hint: 'Nur den Ablageort angeben (z. B. Tresor „IT-Admin“ › Server), niemals das Passwort selbst.' },
+    ],
+    columns: ['role', 'account', 'ref', 'scope', 'vaultLocation'],
+    warnings(record) {
+      return /passw(or)?t\s*[:=]/i.test(`${record.vaultLocation} ${record.note}`) ? ['Hier scheint ein Passwort zu stehen – Passwörter gehören nur in den Passwortsafe.'] : [];
+    },
+  },
+
+  emergencyScenario: {
+    helpId: 'emergency',
+    label: 'Notfallszenario',
+    labelPlural: 'Notfallszenarien',
+    title: (r) => r.name,
+    fields: [
+      { key: 'name', label: 'Bezeichnung', type: 'text', required: true, placeholder: 'z. B. Ausfall Serverraum, Ransomware-Befall' },
+      { key: 'trigger', label: 'Auslöser', type: 'textarea', placeholder: 'Woran erkennt man den Notfall, wer ruft ihn aus?' },
+      { key: 'serviceIds', label: 'Betroffene Dienste', type: 'refList', store: 'service' },
+      { key: 'rtoMinutes', label: 'RTO – max. Ausfallzeit (Minuten)', listLabel: 'RTO (min)', type: 'number', min: 0,
+        hint: 'Recovery Time Objective: Zeit bis die Dienste wieder laufen müssen, z. B. 240 = 4 Stunden.' },
+      { key: 'rpoMinutes', label: 'RPO – max. Datenverlust (Minuten)', listLabel: 'RPO (min)', type: 'number', min: 0,
+        hint: 'Recovery Point Objective: maximal tolerierter Datenverlust seit der letzten Sicherung, z. B. 1440 = 1 Tag.' },
+      { key: 'recoverySteps', label: 'Wiederanlaufschritte', type: 'lines', placeholder: 'Ein Schritt pro Zeile' },
+    ],
+    columns: ['name', 'serviceIds', 'rtoMinutes', 'rpoMinutes'],
+    warnings(record, ctx) {
+      const warnings = [];
+      if (record.rtoMinutes === null || record.rpoMinutes === null) warnings.push('Ohne RTO und RPO ist das Szenario nicht bewertbar.');
+      // RPO below the backup interval is only a hint: backups are documented as text
+      if (record.rpoMinutes !== null && record.rpoMinutes < 60 && (ctx.data.backupJob ?? []).length) {
+        warnings.push('Ein RPO unter einer Stunde erfordert mehr als nächtliche Backups (z. B. Replikation).');
+      }
+      return warnings;
+    },
+  },
+
+  // ---------- Organisation ----------
+  contact: {
+    helpId: 'contacts',
+    label: 'Kontakt',
+    labelPlural: 'Kontakte',
+    title: (r) => r.name,
+    fields: [
+      { key: 'name', label: 'Name', type: 'text', required: true },
+      { key: 'company', label: 'Firma', type: 'text' },
+      { key: 'role', label: 'Rolle', type: 'text', placeholder: 'z. B. IT-Leitung, Wartungsdienstleister, Hotline' },
+      { key: 'phone', label: 'Telefon', type: 'text' },
+      { key: 'email', label: 'E-Mail', type: 'text' },
+      { key: 'escalationLevel', label: 'Eskalationsstufe', listLabel: 'Stufe', type: 'number', min: 1, max: 9,
+        hint: '1 = erster Ansprechpartner bei Störungen, 2 = nächste Stufe usw. Leer = keine Eskalation.' },
+    ],
+    columns: ['name', 'company', 'role', 'phone', 'escalationLevel'],
+    children: [{ store: 'contract', field: 'contactId' }],
+    warnings(record) {
+      return record.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(record.email) ? ['Die E-Mail-Adresse sieht nicht gültig aus.'] : [];
+    },
+  },
+
+  contract: {
+    helpId: 'contracts',
+    label: 'Vertrag',
+    labelPlural: 'Verträge',
+    title: (r) => r.name,
+    parents: [{ field: 'contactId', store: 'contact' }],
+    fields: [
+      { key: 'name', label: 'Bezeichnung / Vertragsnummer', type: 'text', required: true, placeholder: 'z. B. Wartung Netzwerk 2027-114' },
+      { key: 'kind', label: 'Art', type: 'choice', list: 'contractKind', required: true },
+      { key: 'contactId', label: 'Vertragspartner (Kontakt)', listLabel: 'Partner', type: 'ref', store: 'contact' },
+      { key: 'startDate', label: 'Beginn', type: 'date' },
+      { key: 'endDate', label: 'Ende', type: 'date' },
+      { key: 'term', label: 'Laufzeit / Kündigung', type: 'text', placeholder: 'z. B. 36 Monate, Kündigung 3 Monate zum Ende' },
+      { key: 'deviceIds', label: 'Abgedeckte Geräte', type: 'refList', store: 'device' },
+    ],
+    columns: ['name', 'kind', 'contactId', 'endDate', 'deviceIds'],
+    warnings(record) {
+      const warnings = [];
+      if (record.startDate && record.endDate && record.endDate < record.startDate) warnings.push('Das Ende liegt vor dem Beginn.');
+      if (record.endDate) {
+        const days = Math.round((new Date(record.endDate) - new Date(new Date().toISOString().slice(0, 10))) / 86400000);
+        if (days < 0) warnings.push('Der Vertrag ist abgelaufen.');
+        else if (days <= 90) warnings.push(`Der Vertrag endet in ${days} Tagen.`);
+      }
+      return warnings;
+    },
+  },
+
+  sla: {
+    helpId: 'contracts',
+    label: 'SLA',
+    labelPlural: 'SLAs',
+    title: (r, byId) => `SLA ${byId?.get(r.serviceId)?.name ?? ''}`.trim(),
+    parents: [{ field: 'serviceId', store: 'service' }],
+    fields: [
+      { key: 'serviceId', label: 'Dienst', type: 'ref', store: 'service', required: true },
+      { key: 'availabilityPercent', label: 'Verfügbarkeit (%)', listLabel: 'Verfügbarkeit', type: 'number', min: 0, max: 100, placeholder: 'z. B. 99.5' },
+      { key: 'responseTime', label: 'Reaktionszeit', type: 'text', placeholder: 'z. B. 4 Stunden' },
+      { key: 'serviceTime', label: 'Servicezeit', type: 'text', placeholder: 'z. B. Mo–Fr 8–18 Uhr' },
+    ],
+    columns: ['serviceId', 'availabilityPercent', 'responseTime', 'serviceTime'],
+  },
+
   network: {
     helpId: 'networks',
     label: 'Netz',
@@ -266,7 +482,15 @@ export const ENTITIES = {
 };
 
 /** Areas in the project navigation, in this order. */
-export const AREAS = ['site', 'room', 'rack', 'device', 'patchPanel', 'outlet', 'cable', 'network', 'ipAddress'];
+export const NAV_GROUPS = [
+  { title: 'Inventar und Netz', stores: ['site', 'room', 'rack', 'device', 'patchPanel', 'outlet', 'cable', 'network', 'ipAddress'] },
+  { title: 'Betrieb', stores: ['service', 'backupJob', 'monitoringCheck', 'runbook'] },
+  { title: 'Sicherheit und Notfall', stores: ['permission', 'emergencyScenario'] },
+  { title: 'Organisation', stores: ['contact', 'contract', 'sla'] },
+];
+
+/** All editable areas, in navigation order. */
+export const AREAS = NAV_GROUPS.flatMap((g) => g.stores);
 
 /**
  * Ports are not an area of their own (they are edited on their device,
@@ -308,7 +532,9 @@ export function titleOf(store, record, byId) {
 /** The parent link {field, store, id} of a record, or null. */
 export function parentOf(store, record) {
   for (const p of ENTITIES[store]?.parents ?? []) {
-    if (record?.[p.field]) return { ...p, id: record[p.field] };
+    if (!record?.[p.field]) continue;
+    const parentStore = p.typeField ? record[p.typeField] : p.store;
+    if (parentStore) return { ...p, store: parentStore, id: record[p.field] };
   }
   return null;
 }
@@ -317,10 +543,18 @@ export function parentOf(store, record) {
 export function emptyRecord(store, projectId, presets = {}) {
   const record = { projectId, note: '' };
   for (const f of ENTITIES[store].fields) {
-    record[f.key] = f.default ?? (f.type === 'checkbox' ? false : ['ref', 'port', 'number'].includes(f.type) ? null : '');
+    if (f.type === 'polyRef') {
+      record.refType = null;
+      record.refId = null;
+      continue;
+    }
+    record[f.key] = f.default ?? (f.type === 'checkbox' ? false
+      : ['ref', 'port', 'number'].includes(f.type) ? null
+        : ['refList', 'lines'].includes(f.type) ? [] : '');
   }
+  const hasPolyRef = ENTITIES[store].fields.some((f) => f.type === 'polyRef');
   for (const [key, value] of Object.entries(presets)) {
-    if (field(store, key)) record[key] = value;
+    if (field(store, key) || (hasPolyRef && ['refType', 'refId'].includes(key))) record[key] = value;
   }
   return record;
 }

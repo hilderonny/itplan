@@ -29,6 +29,14 @@ import ipAddresses from './pages/ip-addresses.js';
 import choiceLists from './pages/choice-lists.js';
 import technicalDocumentation from './pages/technical-documentation.js';
 import progress from './pages/progress.js';
+import services from './pages/services.js';
+import backups from './pages/backups.js';
+import monitoring from './pages/monitoring.js';
+import runbooks from './pages/runbooks.js';
+import permissions from './pages/permissions.js';
+import emergency from './pages/emergency.js';
+import contacts from './pages/contacts.js';
+import contracts from './pages/contracts.js';
 import glossary from './glossary.js';
 
 /** Table of contents: chapters with their pages, in reading order. */
@@ -37,6 +45,9 @@ export const CHAPTERS = [
   { title: 'Räumlichkeiten und Hardware', pages: [sitesRooms, racks, devices, ports] },
   { title: 'Verkabelung', pages: [patchPanels, outlets, cabling, pathTracing] },
   { title: 'Netze', pages: [networks, ipAddresses] },
+  { title: 'Betrieb', pages: [services, backups, monitoring, runbooks] },
+  { title: 'Sicherheit und Notfall', pages: [permissions, emergency] },
+  { title: 'Organisation', pages: [contacts, contracts] },
   { title: 'Dokumente', pages: [technicalDocumentation] },
 ];
 
