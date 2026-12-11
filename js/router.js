@@ -18,7 +18,6 @@ const ROUTES = [
   { name: 'entityList', pattern: '/project/:id/list/:store' },
   { name: 'entityItem', pattern: '/project/:id/item/:store/:itemId' },
   { name: 'paths', pattern: '/project/:id/paths' },
-  { name: 'wizard', pattern: '/project/:id/wizard/:step' },
   { name: 'project', pattern: '/project/:id' },
   { name: 'choiceLists', pattern: '/lists' },
   { name: 'help', pattern: '/help' },
@@ -27,7 +26,7 @@ const ROUTES = [
 ];
 
 /** Route names that are shown inside the project frame (ProjectLayout). */
-export const PROJECT_ROUTES = ['project', 'projectEdit', 'entityList', 'entityItem', 'paths', 'wizard'];
+export const PROJECT_ROUTES = ['project', 'projectEdit', 'entityList', 'entityItem', 'paths'];
 
 /** The current route (reactive). */
 export const route = reactive({ name: 'projects', params: {}, query: {} });
@@ -64,7 +63,6 @@ export const link = {
   projectEdit: (projectId) => `#/project/${projectId}/edit`,
   list: (projectId, store, query) => `#/project/${projectId}/list/${store}${toQuery(query)}`,
   item: (projectId, store, itemId) => `#/project/${projectId}/item/${store}/${itemId}`,
-  wizard: (projectId, step) => `#/project/${projectId}/wizard/${step}`,
   paths: (projectId, query) => `#/project/${projectId}/paths${toQuery(query)}`,
   newItem: (projectId, store, query) => `#/project/${projectId}/item/${store}/new${toQuery(query)}`,
 };

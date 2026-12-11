@@ -190,19 +190,9 @@ dl.glossary dt { font-weight: 600; margin-top: .6rem; }
 dl.glossary dd { margin: 0 0 0 1rem; }
 .checkbox-line { display: flex; gap: .5rem; align-items: center; margin-top: 1.5rem; }
 
-/* Wizard */
-.wizard-steps { display: flex; flex-wrap: wrap; gap: .25rem; list-style: none; padding: 0; margin: 0 0 1rem; }
-.wizard-steps li a { display: block; padding: .35rem .7rem; border-radius: var(--radius); background: #fff; border: 1px solid var(--color-border); text-decoration: none; color: var(--color-text); font-size: .9rem; }
-.wizard-steps li.done a { border-color: var(--color-ok); }
-.wizard-steps li.active a { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
-.wizard-steps .count { color: var(--color-warn); }
-.wizard-steps li.active .count { color: #ffe08a; }
-.missing ul { margin: .25rem 0; }
-.wizard-nav { justify-content: space-between; margin-top: 1.5rem; }
-.wizard-banner { background: var(--color-primary-light); border-radius: var(--radius); padding: .4rem .75rem; font-size: .9rem; }
+/* Follow-up suggestions */
 .suggestions { background: #eef7f0; border-radius: var(--radius); padding: .5rem .75rem .5rem 1.75rem; margin: .5rem 0; }
 .link-button.suggestion { color: var(--color-primary); font-size: inherit; text-decoration: underline; padding: 0; text-align: left; }
-.buttons-inline { display: flex; gap: .5rem; flex-wrap: wrap; }
 
 @media (max-width: 800px) {
   .project-layout { flex-direction: column; }

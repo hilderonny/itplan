@@ -28,10 +28,8 @@ export const settings = reactive({
   lastProjectId: read('lastProjectId', null),
   /** ISO time of the last export (any scope), or null. */
   lastExportAt: read('lastExportAt', null),
-  /** true: help panels in forms and wizard are hidden (reference stays available). */
+  /** true: help panels in forms and lists are hidden (reference stays available). */
   helpHidden: read('helpHidden', false),
-  /** projectId → current wizard step (1–5) while the wizard is in use for that project. */
-  wizardSteps: read('wizardSteps', {}),
 });
 
 export function setHelpHidden(hidden) {
@@ -39,13 +37,6 @@ export function setHelpHidden(hidden) {
   write('helpHidden', hidden);
 }
 
-/** Remembers the wizard step of a project; null ends the wizard for it. */
-export function setWizardStep(projectId, step) {
-  const steps = { ...settings.wizardSteps };
-  if (step) steps[projectId] = step; else delete steps[projectId];
-  settings.wizardSteps = steps;
-  write('wizardSteps', steps);
-}
 
 export function setLastProjectId(id) {
   settings.lastProjectId = id;

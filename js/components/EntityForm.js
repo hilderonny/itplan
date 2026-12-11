@@ -17,8 +17,6 @@ import EntityList from './EntityList.js';
 import RackUnits from './RackUnits.js';
 import PortTable from './PortTable.js';
 import HelpPanel from './HelpPanel.js';
-import { settings } from '../settings.js';
-import { WIZARD_STEPS } from '../model/wizard.js';
 
 /** Message and follow-up suggestions to show after navigating to a just-created record. */
 let pendingMessage = '';
@@ -42,10 +40,6 @@ export default {
     const isNew = computed(() => route.params.itemId === 'new');
     /** Stores whose records own ports (port table on the detail page). */
     const portOwner = computed(() => ['device', 'patchPanel', 'outlet'].includes(store.value));
-
-    /** Wizard in use for this project: show a way back to the current step. */
-    const wizardStep = computed(() => settings.wizardSteps[ctx.projectId]);
-    const wizardTitle = computed(() => WIZARD_STEPS[(wizardStep.value ?? 1) - 1]?.title);
 
     /** Scrolls to a section of this page (suggestions without own link). */
     function scrollTo(anchor) {
@@ -208,7 +202,7 @@ export default {
     }
 
     return {
-      ctx, record, message, suggestions, wizardStep, wizardTitle, scrollTo, errors, warnings, deleteInfo, store, def, isNew, breadcrumb, visibleFields, portOwner,
+      ctx, record, message, suggestions, scrollTo, errors, warnings, deleteInfo, store, def, isNew, breadcrumb, visibleFields, portOwner,
       optionsFor, save, prepareDelete, confirmDelete, copyDevice, titleOf, link,
     };
   },
@@ -216,10 +210,6 @@ export default {
     <section v-if="!def"><p>Unbekannter Bereich.</p></section>
     <section v-else-if="!record"><p>Eintrag nicht gefunden. <a :href="link.list(ctx.projectId, store)">Zur Liste</a></p></section>
     <section v-else>
-      <p v-if="wizardStep" class="wizard-banner" data-test="wizard-banner">
-        Assistent: Schritt {{ wizardStep }} – {{ wizardTitle }} ·
-        <a :href="link.wizard(ctx.projectId, wizardStep)">Zurück zum Assistenten</a>
-      </p>
       <nav class="breadcrumb">
         <a :href="link.list(ctx.projectId, store)">{{ def.labelPlural }}</a>
         <template v-for="b in breadcrumb" :key="b.href"> › <a :href="b.href">{{ b.label }}</a></template>

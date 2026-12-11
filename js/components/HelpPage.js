@@ -53,7 +53,7 @@ export default {
         </div>
         <label class="checkbox-line">
           <input type="checkbox" :checked="!settings.helpHidden" @change="setHelpHidden(!$event.target.checked)" data-test="help-toggle">
-          Hilfe in Formularen und im Assistenten anzeigen
+          Hilfe in Formularen und Listen anzeigen
         </label>
       </template>
     </section>

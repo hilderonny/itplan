@@ -13,8 +13,6 @@ import ProjectForm from './ProjectForm.js';
 import EntityList from './EntityList.js';
 import EntityForm from './EntityForm.js';
 import PathsPage from './PathsPage.js';
-import WizardPage from './WizardPage.js';
-import { settings } from '../settings.js';
 
 /** Route name → page component inside the frame. */
 const PAGES = {
@@ -23,7 +21,6 @@ const PAGES = {
   entityList: EntityList,
   entityItem: EntityForm,
   paths: PathsPage,
-  wizard: WizardPage,
 };
 
 export default {
@@ -47,9 +44,7 @@ export default {
       active: route.params.store === store,
     })));
 
-    /** Wizard link: resume the remembered step or start at step 1. */
-    const wizardStep = computed(() => settings.wizardSteps[ctx.projectId] ?? 1);
-    return { ctx, page, areas, route, link, wizardStep };
+    return { ctx, page, areas, route, link };
   },
   template: `
     <div v-if="!ctx.loaded" class="loading">Lade …</div>
@@ -58,7 +53,6 @@ export default {
       <aside class="project-nav" data-test="project-nav">
         <a :href="link.project(ctx.projectId)" class="project-name" :class="{ active: route.name === 'project' }">{{ ctx.project.name }}</a>
         <a :href="link.projectEdit(ctx.projectId)" :class="{ active: route.name === 'projectEdit' }">Stammdaten</a>
-        <a :href="link.wizard(ctx.projectId, wizardStep)" :class="{ active: route.name === 'wizard' }" data-test="nav-wizard">Assistent</a>
         <h3>Inventar und Netz</h3>
         <a v-for="a in areas" :key="a.store" :href="a.href" :class="{ active: a.active }" :data-test="'nav-' + a.store">
           {{ a.label }} <span class="count">{{ a.count }}</span>

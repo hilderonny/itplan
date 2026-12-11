@@ -366,27 +366,6 @@ try {
   await page.waitForSelector('[data-test=port-table]');
   await page.screenshot({ path: join(OUTPUT, 'outlet.png'), fullPage: true });
 
-  // 9e. Wizard on the example project (stage 2c)
-  await page.click('[data-test=nav-wizard]');
-  await page.waitForSelector('[data-test=wizard]');
-  check(await visible(page, '[data-test=wizard-missing] >> text=In diesem Schritt fehlt nichts.'), 'wizard step 1 complete for example');
-  await page.click('[data-test=wizard-next]');
-  await page.click('[data-test=wizard-next]');
-  await page.waitForSelector('h1 >> text=Schritt 3: Hardware');
-  check(await visible(page, '[data-test=wizard-missing] >> text=SRV-02: Seriennummer fehlt.'), 'wizard step 3 lists missing serial number');
-  await page.screenshot({ path: join(OUTPUT, 'wizard.png'), fullPage: true });
-  await page.click('[data-test=wizard-missing] >> text=SRV-02: Seriennummer fehlt.');
-  await page.waitForSelector('[data-test=form-device]');
-  check(await visible(page, '[data-test=wizard-banner] >> text=Schritt 3'), 'record opened from wizard shows way back');
-  await page.click('[data-test=wizard-banner] a');
-  await page.click('[data-test=wizard-next]');
-  await page.waitForSelector('h1 >> text=Schritt 4: Verkabelung');
-  check(await visible(page, '[data-test=wizard-missing] >> text=Pfad von DR-102 endet'), 'wizard step 4 lists broken path');
-  await page.click('[data-test=wizard-next]');
-  await page.click('[data-test=wizard-finish]');
-  await page.waitForSelector('[data-test=project-overview]');
-  check(await visible(page, '[data-test=start-wizard] >> text=Mit dem Assistenten erfassen'), 'wizard finished, overview offers a fresh start');
-
   // 9f. Help: context panel, reference, full-text search, hide help
   await page.click('[data-test=nav-device]');
   check(await visible(page, '[data-test=help-panel] >> text=Hilfe: Geräte'), 'context help panel on device list');

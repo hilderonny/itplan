@@ -12,7 +12,7 @@ import { occupiedUnits, rackOccupancy, placementWarnings } from '../js/logic/rac
 import { planDeletion, clearedRecords } from '../js/data/integrity.js';
 import { expandRange, portNumbers, parseConnectors } from '../js/logic/bulk.js';
 import { readFileSync } from 'node:fs';
-import { checkProject, checkPremises, checkHardware, checkCabling, checkNetworks } from '../js/logic/wizardChecks.js';
+import { checkProject, checkPremises, checkHardware, checkCabling, checkNetworks } from '../js/logic/completeness.js';
 import { PAGES, getHelp, searchHelp } from '../js/help/index.js';
 import { buildCablingIndex, tracePath, reversePath, portLabel, endsAtPassive } from '../js/logic/pathTrace.js';
 
@@ -207,7 +207,7 @@ test('portLabel', () => {
   assert.equal(portLabel({ connector: '12', side: 'back' }), '12 (Rückseite)');
 });
 
-// ---------- wizardChecks.js (on the example project) ----------
+// ---------- completeness.js (on the example project) ----------
 const example = JSON.parse(readFileSync(new URL('../examples/beispielprojekt.json', import.meta.url), 'utf8')).data;
 const texts = (findings) => findings.map((f) => f.text);
 test('example project: steps 1 and 2 complete', () => {
@@ -243,7 +243,7 @@ test('help pages are complete and searchable', () => {
   assert.equal(getHelp('glossary').title, 'Glossar');
 });
 test('every entity help id exists', () => {
-  const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists', 'wizard'];
+  const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists'];
   for (const id of ids) assert.ok(getHelp(id), id);
 });
 

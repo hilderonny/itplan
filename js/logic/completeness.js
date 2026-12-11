@@ -1,7 +1,9 @@
 /**
- * "Missing information" checks of the wizard steps (pure functions over
- * project data, testable in Node). They never block anything; they only
- * list what is still missing. Stage 4 (progress rules) can reuse them.
+ * Completeness checks per area group (pure functions over project data,
+ * testable in Node). They never block anything; they only list what is
+ * still missing. Not shown in the UI yet: they are the starting point for
+ * the progress rules of stage 4 (rule catalogue, traffic lights).
+ * (Originally written for the wizard, which was removed at the user's request.)
  *
  * Each check returns findings: { text, store, id } — `store`/`id` point to
  * the record to open (store may be 'project').

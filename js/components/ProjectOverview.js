@@ -8,7 +8,6 @@ import { PROJECT_STATUS } from '../data/schema.js';
 import { formatDate } from '../model/format.js';
 import { useProject } from '../model/projectContext.js';
 import { link } from '../router.js';
-import { settings } from '../settings.js';
 
 export default {
   name: 'ProjectOverview',
@@ -23,17 +22,13 @@ export default {
       newHref: link.newItem(ctx.projectId, store),
       newLabel: ENTITIES[store].label,
     })));
-    const wizardStep = computed(() => settings.wizardSteps[ctx.projectId]);
-    return { ctx, status, areas, formatDate, link, wizardStep };
+    return { ctx, status, areas, formatDate, link };
   },
   template: `
     <section data-test="project-overview">
       <div class="toolbar">
         <h1>{{ ctx.project.name }}</h1>
-        <span class="buttons-inline">
-          <a class="button primary" :href="link.wizard(ctx.projectId, wizardStep ?? 1)" data-test="start-wizard">{{ wizardStep ? 'Assistent fortsetzen (Schritt ' + wizardStep + ')' : 'Mit dem Assistenten erfassen' }}</a>
-          <a class="button" :href="link.projectEdit(ctx.projectId)">Stammdaten bearbeiten</a>
-        </span>
+        <a class="button" :href="link.projectEdit(ctx.projectId)">Stammdaten bearbeiten</a>
       </div>
       <p class="meta">
         {{ status }}<template v-if="ctx.project.startDate || ctx.project.endDate"> ·

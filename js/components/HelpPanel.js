@@ -1,5 +1,5 @@
 /**
- * Collapsible context help shown in forms, lists and wizard steps.
+ * Collapsible context help shown in forms and lists.
  * Hidden completely when the user switched help off (settings.helpHidden).
  * Props: helpId (id of a page in js/help/).
  */

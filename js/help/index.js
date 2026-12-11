@@ -11,7 +11,7 @@
  *     example,  // Beispiel                   (HTML string, trusted app content)
  *     mistakes, // Häufige Fehler             (list of texts)
  *     further } // Weiterführend: Normen etc. (list of texts)
- * Entities, wizard steps and pages refer to a page by its `id`
+ * Entities and pages refer to a page by its `id`
  * (`helpId`). To add a page: create the module, add it to PAGES below
  * and to FILES in sw.js.
  */
@@ -27,12 +27,11 @@ import pathTracing from './pages/path-tracing.js';
 import networks from './pages/networks.js';
 import ipAddresses from './pages/ip-addresses.js';
 import choiceLists from './pages/choice-lists.js';
-import wizard from './pages/wizard.js';
 import glossary from './glossary.js';
 
 /** Table of contents: chapters with their pages, in reading order. */
 export const CHAPTERS = [
-  { title: 'Grundlagen', pages: [project, wizard, choiceLists] },
+  { title: 'Grundlagen', pages: [project, choiceLists] },
   { title: 'Räumlichkeiten und Hardware', pages: [sitesRooms, racks, devices, ports] },
   { title: 'Verkabelung', pages: [patchPanels, outlets, cabling, pathTracing] },
   { title: 'Netze', pages: [networks, ipAddresses] },

@@ -23,7 +23,8 @@ components (UI, German texts) ──► js/model/* (entity definitions, project 
 - Field type `port` (cables) renders a searchable picker offering only uncabled ports; the data layer enforces one cable per port (`assertCablePortsFree` in repository.save).
 - Entity hooks used in 2b: `createOnly` fields (e.g. patch panel `portCount`), `expand` (outlet ranges), `afterCreate` (create ports).
 - Paths: `js/logic/pathTrace.js` (`buildCablingIndex`, `tracePath`, `reversePath`), drawn by `PathView` (SVG), searched on `PathsPage` (`#/project/:id/paths?port=|object=|q=`).
-- Help & wizard: `HelpPanel` (collapsible, hidden via `settings.helpHidden`), reference `HelpPage`; `WizardPage` shows per step embedded `EntityList`s and findings from `js/logic/wizardChecks.js`; the current step per project is kept in `settings.wizardSteps` and `EntityForm` shows a „back to wizard“ banner while set. Entities may define `suggestions(saved)` shown after creation.
+- Help: `HelpPanel` (collapsible, hidden via `settings.helpHidden`) in forms and lists, reference `HelpPage`. Entities may define `suggestions(saved)` shown after creation.
+- Completeness checks: pure functions in `js/logic/completeness.js` (`{text, store, id}` findings, unit-tested on the example project); not shown in the UI yet — basis for stage 4 progress rules.
 - Choice lists: reactive cache `js/model/choices.js` (`choiceLabel(list, value)`), editor `ChoiceListEditor`.
 
 ## Folder layout
@@ -71,9 +72,9 @@ Use `data-test="…"` attributes for elements the e2e test needs.
 
 **Add a field:** add to the form/defaults, document in `data-model.md`; existing records lack it, so read with a fallback (or add a migration that fills it).
 
-**Add a help page:** module in `js/help/pages/` exporting `{ id, title, what, when[], content[], example (HTML), mistakes[], further[] }` (spec's 6-part structure, German) → add to a chapter in `CHAPTERS` (`js/help/index.js`) → reference via `helpId` (entity, wizard step) or `<HelpPanel help-id=…>` → add to `sw.js` → `tests/unit.mjs` checks completeness.
+**Add a help page:** module in `js/help/pages/` exporting `{ id, title, what, when[], content[], example (HTML), mistakes[], further[] }` (spec's 6-part structure, German) → add to a chapter in `CHAPTERS` (`js/help/index.js`) → reference via `helpId` (entity) or `<HelpPanel help-id=…>` → add to `sw.js` → `tests/unit.mjs` checks completeness.
 
-**Add a wizard step (stage 5/6):** entry in `WIZARD_STEPS` (`js/model/wizard.js`) with title, intro, helpId, areas, check → check as pure function in `js/logic/wizardChecks.js` returning `{text, store, id}` with unit test.
+**Add a completeness check:** pure function in `js/logic/completeness.js` returning `{text, store, id}` findings, with unit test.
 
 ## Service worker
 Cache-first for all files in `FILES`. A new `CACHE_VERSION` installs a new cache and deletes old ones; `skipWaiting` + `clients.claim` activate it immediately, the user gets the new version on the next load.
