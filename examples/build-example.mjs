@@ -98,6 +98,96 @@ for (const [address, net, dev, dnsName] of [
   ['10.10.30.1', 'VOIP', 'FW-01', 'gw-voip.muster.local'],
 ]) add('ipAddress', address, { address, networkId: networks[net].id, deviceId: devices[dev].id, dnsName });
 
+// ---------- Patch panels and outlets ----------
+const patchPanels = {};
+patchPanels['PF-01'] = add('patchPanel', 'PF-01', { name: 'PF-01', rackId: rack.id, rackPosition: 37, heightUnits: 1, note: 'Etage 1' });
+patchPanels['PF-02'] = add('patchPanel', 'PF-02', { name: 'PF-02', rackId: rack.id, rackPosition: 36, heightUnits: 1, note: 'Etage 2' });
+
+const outlets = {};
+for (const [name, room] of [['D-101', 'B101'], ['D-102', 'B101'], ['D-103', 'B102'], ['D-104', 'B102'], ['D-201', 'B201'], ['D-202', 'B201']]) {
+  outlets[name] = add('outlet', name, { name, roomId: rooms[room].id });
+}
+
+// ---------- Ports ----------
+/** ports[ownerName][portName] → port record; passive: portName = "<connector>:front|back". */
+const ports = {};
+function devicePort(dev, number, fields = {}) {
+  const p = add('port', `${dev}:${number}`, {
+    ownerType: 'device', ownerId: devices[dev].id, number, connector: '', side: null, type: 'rj45', speed: '1 GbE',
+    coupledPortId: null, networkId: null, taggedNetworkIds: [], markedFree: false, ...fields,
+  });
+  (ports[dev] ??= {})[number] = p;
+  return p;
+}
+function passivePorts(ownerType, owner, connectors) {
+  for (const connector of connectors) {
+    const front = add('port', `${owner.name}:${connector}:front`, { ownerType, ownerId: owner.id, connector, number: '', side: 'front', type: 'rj45', speed: '', networkId: null, taggedNetworkIds: [], markedFree: false });
+    const back = add('port', `${owner.name}:${connector}:back`, { ownerType, ownerId: owner.id, connector, number: '', side: 'back', type: 'rj45', speed: '', networkId: null, taggedNetworkIds: [], markedFree: false });
+    front.coupledPortId = back.id;
+    back.coupledPortId = front.id;
+    (ports[owner.name] ??= {})[`${connector}:front`] = front;
+    ports[owner.name][`${connector}:back`] = back;
+  }
+}
+for (const pf of Object.values(patchPanels)) passivePorts('patchPanel', pf, Array.from({ length: 24 }, (_, i) => String(i + 1)));
+for (const o of Object.values(outlets)) passivePorts('outlet', o, ['A', 'B']);
+
+const net = (key) => networks[key].id;
+// Access switch: 48 ports, clients by default; port 2 phone (VoIP), 9 access point, 48 uplink
+for (let i = 1; i <= 48; i += 1) {
+  const number = `Gi1/0/${i}`;
+  const fields = { networkId: net('CLI'), markedFree: i >= 12 && i <= 47 };
+  if (i === 2) fields.networkId = net('VOIP');
+  if (i === 9) Object.assign(fields, { networkId: net('MGMT'), taggedNetworkIds: [net('CLI'), net('VOIP')] });
+  if (i === 48) Object.assign(fields, { networkId: net('MGMT'), taggedNetworkIds: [net('CLI'), net('VOIP')], type: 'sfp', speed: '10 GbE', markedFree: false });
+  devicePort('SW-ACC-01', number, fields);
+}
+// Core switch: 24 ports 10 GbE; servers, UPS, firewall and uplink
+for (let i = 1; i <= 24; i += 1) {
+  const fields = { type: 'sfpPlus', speed: '10 GbE', networkId: i <= 8 ? net('SRV') : null, markedFree: i >= 9 && i <= 22 };
+  if (i === 8) Object.assign(fields, { networkId: net('MGMT'), type: 'rj45', speed: '1 GbE' });
+  if (i === 23) Object.assign(fields, { networkId: net('MGMT'), taggedNetworkIds: [net('SRV'), net('CLI'), net('VOIP')] });
+  if (i === 24) Object.assign(fields, { networkId: net('MGMT'), taggedNetworkIds: [net('CLI'), net('VOIP')] });
+  devicePort('SW-CORE-01', `Te1/0/${i}`, fields);
+}
+for (let i = 1; i <= 8; i += 1) devicePort('FW-01', `port${i}`, i === 8 ? { note: 'WAN – Internetanschluss des Providers' } : {});
+for (const dev of ['SRV-01', 'SRV-02', 'NAS-01']) for (const n of ['eth0', 'eth1']) devicePort(dev, n, { type: 'sfpPlus', speed: '10 GbE' });
+devicePort('USV-01', 'mgmt');
+for (const dev of ['PC-101', 'PC-102', 'PC-103', 'DR-102', 'PC-201', 'AP-201']) devicePort(dev, 'eth0');
+devicePort('TEL-101', 'LAN');
+
+// ---------- Cables ----------
+function cable(a, b, kind, fields = {}) {
+  return add('cable', `${a.id}|${b.id}`, { portAId: a.id, portBId: b.id, kind, category: 'cat6a', color: 'grey', lengthM: null, label: '', ...fields });
+}
+// Installation cables: outlet back side ↔ patch panel back side
+const install = [
+  ['D-101', 'A', 'PF-01', 1], ['D-101', 'B', 'PF-01', 2], ['D-102', 'A', 'PF-01', 3], ['D-102', 'B', 'PF-01', 4],
+  ['D-103', 'A', 'PF-01', 5], ['D-103', 'B', 'PF-01', 6], ['D-104', 'A', 'PF-01', 7], ['D-104', 'B', 'PF-01', 8],
+  ['D-201', 'A', 'PF-02', 1], ['D-201', 'B', 'PF-02', 2], ['D-202', 'A', 'PF-02', 3], ['D-202', 'B', 'PF-02', 4],
+];
+for (const [outlet, conn, pf, n] of install) {
+  cable(ports[outlet][`${conn}:back`], ports[pf][`${n}:back`], 'installation', { color: 'white', category: 'cat7', lengthM: pf === 'PF-01' ? 28 : 41, label: `${outlet}${conn}` });
+}
+// Patch cables: patch panel front ↔ access switch. PF-01 port 7 (D-104 A, printer) is deliberately NOT patched.
+for (const [pf, n, sw, color] of [
+  ['PF-01', 1, 1, 'blue'], ['PF-01', 2, 2, 'green'], ['PF-01', 3, 3, 'blue'], ['PF-01', 5, 5, 'blue'],
+  ['PF-02', 1, 9, 'yellow'], ['PF-02', 3, 11, 'blue'],
+]) cable(ports[pf][`${n}:front`], ports['SW-ACC-01'][`Gi1/0/${sw}`], 'patch', { color, lengthM: 1 });
+// Connection cables: end device ↔ outlet front side
+for (const [dev, port, outlet, conn] of [
+  ['PC-101', 'eth0', 'D-101', 'A'], ['TEL-101', 'LAN', 'D-101', 'B'], ['PC-102', 'eth0', 'D-102', 'A'],
+  ['PC-103', 'eth0', 'D-103', 'A'], ['DR-102', 'eth0', 'D-104', 'A'], ['AP-201', 'eth0', 'D-201', 'A'], ['PC-201', 'eth0', 'D-202', 'A'],
+]) cable(ports[dev][port], ports[outlet][`${conn}:front`], 'connection', { category: 'cat6', lengthM: 3 });
+// Server room: direct patch cables to the core switch, uplinks
+const core = (n) => ports['SW-CORE-01'][`Te1/0/${n}`];
+for (const [dev, port, n] of [['SRV-01', 'eth0', 1], ['SRV-01', 'eth1', 2], ['SRV-02', 'eth0', 3], ['SRV-02', 'eth1', 4], ['NAS-01', 'eth0', 5], ['NAS-01', 'eth1', 6]]) {
+  cable(ports[dev][port], core(n), 'patch', { category: 'os2', color: 'grey', lengthM: 2, label: `${dev} ${port}` });
+}
+cable(ports['USV-01'].mgmt, core(8), 'patch', { color: 'grey', lengthM: 3 });
+cable(ports['FW-01'].port1, core(23), 'patch', { color: 'red', lengthM: 1, label: 'FW-Trunk' });
+cable(ports['SW-ACC-01']['Gi1/0/48'], core(24), 'patch', { category: 'os2', color: 'yellow', lengthM: 1, label: 'Uplink ACC-01' });
+
 // ---------- Write file ----------
 const file = {
   format: 'itplan', schemaVersion: 1, exportedAt: TIMESTAMP, scope: 'project', choiceLists: [],

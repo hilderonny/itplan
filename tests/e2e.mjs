@@ -249,6 +249,90 @@ try {
   await page.waitForSelector('[data-test=form-device] >> text=anlegen');
   check(await page.locator('select[name=type] option', { hasText: 'Videokonferenzsystem' }).count() === 1, 'new choice entry offered in form');
 
+  // 9d. Cabling (stage 2b): device ports, patch panel, outlet range, cables, path
+  await page.goto(overviewUrl);
+  await page.click('[data-test=nav-device]');
+  await page.click('[data-test=list-device] >> text=SW-T1');
+  await page.waitForSelector('[data-test=bulk-ports]');
+  await page.fill('[data-test=bulk-ports] input[name=prefix]', 'p');
+  await page.fill('[data-test=bulk-ports] input[name=count]', '4');
+  await page.selectOption('[data-test=bulk-ports] select[name=networkId]', { label: 'Clients' });
+  await page.click('[data-test=bulk-ports] button[type=submit]');
+  await page.waitForSelector('[data-test=port-p4]');
+  check(await page.locator('[data-test=port-table] tbody tr').count() === 4, 'bulk created 4 device ports');
+
+  await page.click('[data-test=nav-patchPanel]');
+  await page.click('[data-test=new-patchPanel]');
+  await page.waitForSelector('[data-test=form-patchPanel] >> text=anlegen');
+  await page.fill('input[name=name]', 'PF-T1');
+  await page.selectOption('select[name=rackId]', { label: 'RK-T1 (Serverraum)' });
+  await page.fill('input[name=rackPosition]', '30');
+  await page.fill('input[name=portCount]', '4');
+  await page.click('[data-test=save]');
+  await page.waitForSelector('[data-test=connector-4]');
+  check(await page.locator('[data-test=port-table] tbody tr').count() === 4, 'patch panel created with 4 connectors');
+
+  await page.click('[data-test=nav-outlet]');
+  await page.click('[data-test=new-outlet]');
+  await page.waitForSelector('[data-test=form-outlet] >> text=anlegen');
+  await page.fill('input[name=name]', 'D-1 bis D-3');
+  await page.selectOption('select[name=roomId]', { label: 'Serverraum (Zentrale)' });
+  await page.click('[data-test=save]');
+  check(await visible(page, 'text=3 Dosen angelegt.'), 'outlet range creates 3 outlets');
+  await page.click('[data-test=list-outlet] >> text=D-1');
+  await page.waitForSelector('[data-test=connector-A]');
+
+  // installation cable: outlet back ↔ patch panel back
+  await page.click('[data-test=cable-back-A]');
+  await page.waitForSelector('[data-test=form-cable] >> text=anlegen');
+  await page.fill('[data-test=filter-portBId]', 'PF-T1');
+  await page.selectOption('select[name=portBId]', { label: 'Patchfeld PF-T1 · 1 (Rückseite)' });
+  await page.selectOption('select[name=kind]', 'installation');
+  await page.click('[data-test=save]');
+  await page.waitForSelector('[data-test=saved]');
+  // patch cable: patch panel front ↔ switch port p1
+  await page.click('[data-test=nav-cable]');
+  await page.click('[data-test=new-cable]');
+  await page.waitForSelector('[data-test=form-cable] >> text=anlegen');
+  await page.selectOption('select[name=portAId]', { label: 'Patchfeld PF-T1 · 1 (Vorderseite)' });
+  await page.selectOption('select[name=portBId]', { label: 'SW-T1 · p1' });
+  await page.selectOption('select[name=kind]', 'patch');
+  await page.selectOption('select[name=color]', 'blue');
+  await page.fill('input[name=lengthM]', '1');
+  await page.click('[data-test=save]');
+  await page.waitForSelector('[data-test=saved]');
+  // same port on both ends is rejected by the data layer
+  await page.click('[data-test=nav-cable]');
+  await page.click('[data-test=new-cable]');
+  await page.waitForSelector('[data-test=form-cable] >> text=anlegen');
+  await page.selectOption('select[name=portAId]', { label: 'SW-T1 · p2' });
+  await page.selectOption('select[name=portBId]', { label: 'SW-T1 · p2' });
+  await page.selectOption('select[name=kind]', 'patch');
+  await page.click('[data-test=save]');
+  check(await visible(page, 'text=nicht zweimal am selben Port'), 'cable with identical ports rejected');
+
+  // outlet shows derived network, path view shows the chain and the open end
+  await page.click('[data-test=nav-outlet]');
+  await page.click('[data-test=list-outlet] >> text=D-1');
+  check(await visible(page, '[data-test=connector-A] .badge >> text=Clients (VLAN 20)'), 'outlet shows network derived from switch port');
+  await page.click('[data-test=path-A]');
+  await page.waitForSelector('[data-test=path-view]');
+  check(await page.locator('[data-test=path-view] .path-port').count() === 5, 'path shows 5 ports (D-1 front/back, PF front/back, switch)');
+  check(await visible(page, '[data-test=path-view] >> text=kein Kabel'), 'open end of the path is marked');
+  // quick search
+  await page.click('[data-test=nav-paths]');
+  await page.fill('[data-test=path-search]', 'D-2');
+  check(await visible(page, '[data-test=path-results] >> text=Dose D-2'), 'quick search finds an outlet');
+  // deleting the patch panel removes its ports and cables (cascade)
+  await page.click('[data-test=nav-patchPanel]');
+  await page.click('[data-test=list-patchPanel] >> text=PF-T1');
+  await page.click('[data-test=delete]');
+  check((await page.locator('[data-test=delete-info]').innerText()).includes('2 Verbindungen'), 'delete preview lists cascaded cables');
+  await page.click('[data-test=delete-confirm]');
+  await page.waitForSelector('[data-test=rack-units]'); // back on the rack page
+  await page.click('[data-test=nav-cable]');
+  check(await visible(page, '[data-test=list-cable] >> text=Noch keine Einträge'), 'cables removed with patch panel');
+
   // 9. Example project imports
   await importFile(page, EXAMPLE);
   await page.click('[data-test=import-confirm]');
@@ -264,8 +348,22 @@ try {
   await page.waitForSelector('[data-test=rack-units]');
   await page.screenshot({ path: join(OUTPUT, 'rack.png'), fullPage: true });
   await page.click('[data-test=list-device] >> text=SW-CORE-01');
-  await page.waitForSelector('[data-test=form-device]');
+  await page.waitForSelector('[data-test=port-table]');
   await page.screenshot({ path: join(OUTPUT, 'device.png'), fullPage: true });
+  // example: printer path is deliberately broken at PF-01 port 7, PC-101 reaches the switch
+  await page.click('[data-test=nav-paths]');
+  await page.fill('[data-test=path-search]', 'D-104');
+  await page.click('[data-test=path-results] >> text=Dose D-104');
+  check(await visible(page, 'text=Patchfeld PF-01, Port 7 (Vorderseite): kein Kabel'), 'example: broken printer path reported');
+  await page.fill('[data-test=path-search]', 'D-101');
+  await page.click('[data-test=path-results] >> text=Dose D-101');
+  await page.waitForSelector('[data-test=path-view]');
+  check(await visible(page, '[data-test=path-view] >> text=Clients (VLAN 20)'), 'example: D-101 A is in network Clients');
+  await page.screenshot({ path: join(OUTPUT, 'paths.png'), fullPage: true });
+  await page.click('[data-test=nav-outlet]');
+  await page.click('[data-test=list-outlet] >> text=D-101');
+  await page.waitForSelector('[data-test=port-table]');
+  await page.screenshot({ path: join(OUTPUT, 'outlet.png'), fullPage: true });
 
   // 10. Offline: service worker serves the app
   await page.goto(`${baseUrl}#/projects`);

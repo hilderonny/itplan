@@ -6,7 +6,7 @@ _Update at the end of every session. Newest information first._
 | # | Stage | State |
 |---|---|---|
 | 1 | Skeleton: PWA, service worker, IndexedDB layer, project management, JSON export/import | **done** |
-| 2 | Inventory and network: sites, rooms, racks, devices, ports, patch panels, outlets, cables, networks, IPs; wizard; help pages | **in progress** – 2a done, 2b next |
+| 2 | Inventory and network: sites, rooms, racks, devices, ports, patch panels, outlets, cables, networks, IPs; wizard; help pages | **in progress** – 2a, 2b done, 2c next |
 | 3 | First document: technical documentation incl. rack view and patch list | open |
 | 4 | Progress: rule catalogue, manual tasks, traffic-light overview | open |
 | 5 | Operations, security, organisation: remaining entities, wizard steps, documents | open |
@@ -14,8 +14,9 @@ _Update at the end of every session. Newest information first._
 
 ## Stage 2 plan (sub-steps, each tested and pushed to main)
 - **2a – done:** generic entity model (`js/model/entities.js`) + `EntityList`/`EntityForm`; project frame with area navigation and overview; sites, rooms, racks (height-unit table), devices (copy as template), networks, IP addresses with warnings (CIDR, duplicate IP/VLAN, rack overlap/out of range); deletion rules (`REFERENCES` in schema.js, `js/data/integrity.js`); choice list editor `#/lists`; example project builder; `tests/unit.mjs`.
-- **2b – next:** ports in device form + bulk creation (e.g. 48 ports, prefix), switch port `networkId`/`taggedNetworkIds`, `markedFree`; patch panels (auto front/back port pairs, `portCount`); outlets (single or range „D-101 bis D-124“, connectors „A,B“ → port pairs); cables with port picker (free ports only, one cable per port enforced in repository); `js/logic/pathTrace.js` + `PathView` SVG + „Pfade“ page with quick search; derived network on outlet detail; extend example builder with full cabling incl. one deliberately broken path; unit tests for pathTrace/bulk.
-- **2c:** wizard steps 1–5 (`#/project/:id/wizard/:step`, missing-info list, follow-up suggestions, last step per project in localStorage); help system `js/help/` (6-part pages, HelpPanel via `helpId`, field `hint`s exist already), reference `#/help` with TOC, glossary, full-text search, hide-help setting; help pages for all stage-2 areas; final example → send `examples/beispielprojekt.json` to the user.
+- **2b – done:** ports in device form + bulk creation (e.g. 48 ports, prefix), switch port `networkId`/`taggedNetworkIds`, `markedFree`; patch panels (auto front/back port pairs, `portCount`); outlets (single or range „D-101 bis D-124“, connectors „A,B“ → port pairs); cables with port picker (free ports only, one cable per port enforced in repository); `js/logic/pathTrace.js` + `PathView` SVG + „Pfade“ page with quick search; derived network on outlet detail; extend example builder with full cabling incl. one deliberately broken path; unit tests for pathTrace/bulk.
+  Delivered as planned; extras: port table on device/patch panel/outlet detail pages (`PortTable`), path orientation end device → switch, delete preview counts cascaded cables. Example now has 214 ports, 34 cables; printer DR-102 at D-104 A is the deliberately broken path (PF-01 port 7 not patched).
+- **2c – next:** wizard steps 1–5 (`#/project/:id/wizard/:step`, missing-info list, follow-up suggestions, last step per project in localStorage); help system `js/help/` (6-part pages, HelpPanel via `helpId`, field `hint`s exist already), reference `#/help` with TOC, glossary, full-text search, hide-help setting; help pages for all stage-2 areas; final example → send `examples/beispielprojekt.json` to the user.
 - Note: help pages for 2a/2b areas are deferred to 2c (rule 5 in CLAUDE.md is satisfied at the end of stage 2).
 
 ## Stage 1 – delivered

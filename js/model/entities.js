@@ -7,18 +7,24 @@
  *   text, textarea, number, date, checkbox
  *   choice – value from a choice list (`list` = choice list id)
  *   ref    – id of a record in `store` (same project)
+ *   port   – id of a port; rendered as searchable port picker (cables)
  * Optional field properties: required, default, hint (German help text
  * shown below the field), placeholder, min, max, listLabel (short column
- * header in lists).
+ * header in lists), createOnly (only asked when creating; not stored on the
+ * record, passed to afterCreate instead).
  *
  * Entity properties:
  *   label / labelPlural  German names
- *   title(record)        display name of a record
+ *   title(record, byId)  display name of a record (byId: all project records)
  *   parents              [{ field, store }] — first filled one is the parent
  *                        (breadcrumb, list filter, preset for "new")
  *   children             [{ store, field }] — lists shown on the detail page
  *   columns              field keys shown in lists
  *   beforeSave(record)   normalises a record before saving (optional)
+ *   expand(record)       new records only: one input → several records
+ *                        (e.g. outlet range „D-101 bis D-124“) (optional)
+ *   afterCreate(saved, createValues)  runs once per created record, e.g. to
+ *                        create ports (optional)
  *   warnings(record, ctx) German warnings, never blocking (optional);
  *                        ctx = { data, byId } of the current project
  *
@@ -27,6 +33,16 @@
  */
 import { addressWarnings, cidrWarnings, parseIPv4 } from '../logic/ip.js';
 import { placementWarnings } from '../logic/rack.js';
+import { expandRange, parseConnectors } from '../logic/bulk.js';
+import { portLabel } from '../logic/pathTrace.js';
+import { createPassivePorts } from '../data/repository.js';
+
+/** Warnings for anything placed in a rack (devices and patch panels). */
+function rackWarnings(record, ctx) {
+  const rack = ctx.byId.get(record.rackId);
+  const others = [...(ctx.data.device ?? []), ...(ctx.data.patchPanel ?? [])].filter((d) => d.rackId === record.rackId);
+  return placementWarnings(record, rack, others, (o) => o.name);
+}
 
 export const ENTITIES = {
   site: {
@@ -56,6 +72,7 @@ export const ENTITIES = {
     columns: ['name', 'type', 'siteId'],
     children: [
       { store: 'rack', field: 'roomId' },
+      { store: 'outlet', field: 'roomId' },
       { store: 'device', field: 'roomId' },
     ],
   },
@@ -71,7 +88,7 @@ export const ENTITIES = {
       { key: 'heightUnits', label: 'Höheneinheiten (HE)', type: 'number', default: 42, min: 1, max: 60 },
     ],
     columns: ['name', 'roomId', 'heightUnits'],
-    children: [{ store: 'device', field: 'rackId' }],
+    children: [{ store: 'device', field: 'rackId' }, { store: 'patchPanel', field: 'rackId' }],
   },
 
   device: {
@@ -103,10 +120,73 @@ export const ENTITIES = {
       const warnings = [];
       if (!record.rackId && !record.roomId) warnings.push('Ohne Rack oder Raum ist nicht erkennbar, wo das Gerät steht.');
       if (record.rackId && record.roomId) warnings.push('Bei Geräten im Rack wird der Raum nicht gespeichert, er ergibt sich aus dem Rack.');
-      const rack = ctx.byId.get(record.rackId);
-      const others = [...(ctx.data.device ?? []), ...(ctx.data.patchPanel ?? [])].filter((d) => d.rackId === record.rackId);
-      warnings.push(...placementWarnings(record, rack, others, (o) => o.name));
+      warnings.push(...rackWarnings(record, ctx));
       return warnings;
+    },
+  },
+
+  patchPanel: {
+    label: 'Patchfeld',
+    labelPlural: 'Patchfelder',
+    title: (r) => r.name,
+    parents: [{ field: 'rackId', store: 'rack' }],
+    fields: [
+      { key: 'name', label: 'Bezeichnung', type: 'text', required: true, placeholder: 'z. B. PF-01' },
+      { key: 'rackId', label: 'Rack', type: 'ref', store: 'rack', required: true },
+      { key: 'rackPosition', label: 'HE-Position', listLabel: 'HE', type: 'number', min: 1, max: 60 },
+      { key: 'heightUnits', label: 'Bauhöhe (HE)', type: 'number', default: 1, min: 1, max: 60 },
+      { key: 'portCount', label: 'Anzahl Ports', type: 'number', default: 24, min: 1, max: 96, createOnly: true,
+        hint: 'Für jeden Port werden Vorder- und Rückseite angelegt. Später können Anschlüsse ergänzt oder gelöscht werden.' },
+      { key: 'portType', label: 'Porttyp', type: 'choice', list: 'portType', default: 'rj45', createOnly: true },
+    ],
+    columns: ['name', 'rackId', 'rackPosition'],
+    warnings: rackWarnings,
+    async afterCreate(saved, values) {
+      const count = Math.max(1, Math.min(96, Number(values.portCount) || 24));
+      const connectors = Array.from({ length: count }, (_, i) => String(i + 1));
+      await createPassivePorts('patchPanel', saved, connectors, values.portType || 'rj45');
+    },
+  },
+
+  outlet: {
+    label: 'Dose',
+    labelPlural: 'Dosen',
+    title: (r) => r.name,
+    parents: [{ field: 'roomId', store: 'room' }],
+    fields: [
+      { key: 'name', label: 'Bezeichnung', type: 'text', required: true, placeholder: 'z. B. D-101',
+        hint: 'Mehrere Dosen auf einmal: Bereich angeben, z. B. „D-101 bis D-124“.' },
+      { key: 'roomId', label: 'Raum', type: 'ref', store: 'room', required: true },
+      { key: 'connectors', label: 'Anschlüsse', type: 'text', default: 'A', createOnly: true,
+        hint: 'Bezeichnungen der Anschlüsse je Dose, durch Komma getrennt, z. B. „A, B“.' },
+    ],
+    columns: ['name', 'roomId'],
+    expand: (record) => expandRange(record.name).map((name) => ({ ...record, name })),
+    async afterCreate(saved, values) {
+      await createPassivePorts('outlet', saved, parseConnectors(values.connectors));
+    },
+  },
+
+  cable: {
+    label: 'Verbindung',
+    labelPlural: 'Verbindungen',
+    title: (r, byId) => r.label || `${titleOf('port', byId?.get(r.portAId), byId)} ↔ ${titleOf('port', byId?.get(r.portBId), byId)}`,
+    fields: [
+      { key: 'portAId', label: 'Port A', listLabel: 'Von', type: 'port', required: true },
+      { key: 'portBId', label: 'Port B', listLabel: 'Nach', type: 'port', required: true },
+      { key: 'kind', label: 'Art', type: 'choice', list: 'cableKind', required: true,
+        hint: 'Anschlusskabel: Endgerät ↔ Dose. Verlegekabel: Dose ↔ Patchfeld (fest verlegt). Patchkabel: Patchfeld ↔ Switch.' },
+      { key: 'category', label: 'Kategorie', type: 'choice', list: 'cableCategory' },
+      { key: 'color', label: 'Farbe', type: 'choice', list: 'cableColor' },
+      { key: 'lengthM', label: 'Länge (m)', type: 'number', min: 0 },
+      { key: 'label', label: 'Beschriftung', type: 'text', placeholder: 'Aufschrift am Kabel' },
+    ],
+    columns: ['portAId', 'portBId', 'kind', 'category', 'color', 'lengthM', 'label'],
+    warnings(record, ctx) {
+      const a = ctx.byId.get(record.portAId);
+      const b = ctx.byId.get(record.portBId);
+      if (a && b && a.ownerId === b.ownerId) return ['Beide Ports gehören zum selben Objekt.'];
+      return [];
     },
   },
 
@@ -157,7 +237,17 @@ export const ENTITIES = {
 };
 
 /** Areas in the project navigation, in this order. */
-export const AREAS = ['site', 'room', 'rack', 'device', 'network', 'ipAddress'];
+export const AREAS = ['site', 'room', 'rack', 'device', 'patchPanel', 'outlet', 'cable', 'network', 'ipAddress'];
+
+/**
+ * Ports are not an area of their own (they are edited on their device,
+ * patch panel or outlet), but need a title for pickers and lists.
+ */
+const PORT_OWNER_LABEL = { device: '', patchPanel: 'Patchfeld ', outlet: 'Dose ' };
+export const PORT_TITLE = (port, byId) => {
+  const owner = byId?.get(port.ownerId);
+  return `${PORT_OWNER_LABEL[port.ownerType] ?? ''}${owner?.name ?? '?'} · ${portLabel(port)}`;
+};
 
 /** German names of choice lists (fallback if a stored list has no label). */
 export const CHOICE_LIST_LABELS = {
@@ -175,10 +265,15 @@ export function field(store, key) {
   return ENTITIES[store].fields.find((f) => f.key === key);
 }
 
-/** Display name of a record of any store (falls back to the id). */
-export function titleOf(store, record) {
+/**
+ * Display name of a record of any store (falls back to the id).
+ * @param {Map<string, object>} [byId] all project records, needed for
+ *   titles built from other records (ports, cables)
+ */
+export function titleOf(store, record, byId) {
   if (!record) return '';
-  return ENTITIES[store]?.title(record) || record.name || record.id;
+  if (store === 'port') return PORT_TITLE(record, byId);
+  return ENTITIES[store]?.title(record, byId) || record.name || record.id;
 }
 
 /** The parent link {field, store, id} of a record, or null. */
@@ -193,7 +288,7 @@ export function parentOf(store, record) {
 export function emptyRecord(store, projectId, presets = {}) {
   const record = { projectId, note: '' };
   for (const f of ENTITIES[store].fields) {
-    record[f.key] = f.default ?? (f.type === 'checkbox' ? false : f.type === 'ref' || f.type === 'number' ? null : '');
+    record[f.key] = f.default ?? (f.type === 'checkbox' ? false : ['ref', 'port', 'number'].includes(f.type) ? null : '');
   }
   for (const [key, value] of Object.entries(presets)) {
     if (field(store, key)) record[key] = value;

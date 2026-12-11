@@ -10,6 +10,8 @@ import assert from 'node:assert/strict';
 import { parseIPv4, formatIPv4, parseCidr, isInCidr, cidrWarnings, addressWarnings } from '../js/logic/ip.js';
 import { occupiedUnits, rackOccupancy, placementWarnings } from '../js/logic/rack.js';
 import { planDeletion, clearedRecords } from '../js/data/integrity.js';
+import { expandRange, portNumbers, parseConnectors } from '../js/logic/bulk.js';
+import { buildCablingIndex, tracePath, reversePath, portLabel, endsAtPassive } from '../js/logic/pathTrace.js';
 
 let failures = 0;
 function test(name, fn) {
@@ -112,6 +114,94 @@ test('deleting a network is blocked by IP addresses, clears port references', ()
   assert.equal(p1.networkId, null);
   assert.deepEqual(p2.taggedNetworkIds, ['n2']);
   assert.deepEqual(data.port[1].taggedNetworkIds, ['n1', 'n2'], 'original record unchanged');
+});
+
+// ---------- bulk.js ----------
+test('expandRange', () => {
+  assert.deepEqual(expandRange('D-101 bis D-103'), ['D-101', 'D-102', 'D-103']);
+  assert.deepEqual(expandRange('PC-08 - PC-10'), ['PC-08', 'PC-09', 'PC-10']);
+  assert.deepEqual(expandRange('D-1..D-2'), ['D-1', 'D-2']);
+  assert.deepEqual(expandRange('Büro 1-2'), ['Büro 1-2']);
+  assert.throws(() => expandRange('D-5 bis E-7'));
+  assert.throws(() => expandRange('D-9 bis D-1'));
+  assert.throws(() => expandRange('D-1 bis D-9999'));
+});
+test('portNumbers / parseConnectors', () => {
+  assert.deepEqual(portNumbers('Gi1/0/', 1, 3), ['Gi1/0/1', 'Gi1/0/2', 'Gi1/0/3']);
+  assert.throws(() => portNumbers('', 1, 0));
+  assert.deepEqual(parseConnectors('A, B'), ['A', 'B']);
+  assert.deepEqual(parseConnectors(''), ['A']);
+});
+
+// ---------- pathTrace.js ----------
+// PC eth0 → outlet D1 A (front/back) → patch panel PF 1 (back/front) → switch port 1 (network n1)
+const cabling = {
+  device: [{ id: 'pc', name: 'PC-1' }, { id: 'sw', name: 'SW-1' }],
+  outlet: [{ id: 'd1', name: 'D-1' }],
+  patchPanel: [{ id: 'pf', name: 'PF-1' }],
+  port: [
+    { id: 'pc0', ownerType: 'device', ownerId: 'pc', number: 'eth0' },
+    { id: 'dF', ownerType: 'outlet', ownerId: 'd1', connector: 'A', side: 'front', coupledPortId: 'dB' },
+    { id: 'dB', ownerType: 'outlet', ownerId: 'd1', connector: 'A', side: 'back', coupledPortId: 'dF' },
+    { id: 'pB', ownerType: 'patchPanel', ownerId: 'pf', connector: '1', side: 'back', coupledPortId: 'pF' },
+    { id: 'pF', ownerType: 'patchPanel', ownerId: 'pf', connector: '1', side: 'front', coupledPortId: 'pB' },
+    { id: 'sw1', ownerType: 'device', ownerId: 'sw', number: '1', networkId: 'n1', taggedNetworkIds: ['n2'] },
+    { id: 'sw2', ownerType: 'device', ownerId: 'sw', number: '2' },
+  ],
+  cable: [
+    { id: 'c1', portAId: 'pc0', portBId: 'dF', kind: 'connection' },
+    { id: 'c2', portAId: 'dB', portBId: 'pB', kind: 'installation' },
+    { id: 'c3', portAId: 'pF', portBId: 'sw1', kind: 'patch' },
+  ],
+};
+const ids = (path) => path.items.filter((i) => i.kind === 'port').map((i) => i.port.id);
+test('tracePath from end device to switch', () => {
+  const path = tracePath(buildCablingIndex(cabling), 'pc0');
+  assert.deepEqual(ids(path), ['pc0', 'dF', 'dB', 'pB', 'pF', 'sw1']);
+  assert.equal(path.start.status, 'device');
+  assert.equal(path.end.status, 'device');
+  assert.deepEqual(path.networkIds, ['n1', 'n2']);
+  assert.equal(path.items.filter((i) => i.kind === 'cable').length, 3);
+});
+test('tracePath from a passive port shows the whole path', () => {
+  const path = tracePath(buildCablingIndex(cabling), 'pB');
+  // oriented from the end device to the switch, whatever port we start at
+  assert.deepEqual(ids(path), ['pc0', 'dF', 'dB', 'pB', 'pF', 'sw1']);
+  assert.equal(path.start.status, 'device');
+  assert.equal(path.end.status, 'device');
+});
+test('reversePath', () => {
+  const path = reversePath(tracePath(buildCablingIndex(cabling), 'pc0'));
+  assert.deepEqual(ids(path), ['sw1', 'pF', 'pB', 'dB', 'dF', 'pc0']);
+});
+test('broken path ends at patch panel with message', () => {
+  const data = { ...cabling, cable: cabling.cable.filter((c) => c.id !== 'c3') };
+  const index = buildCablingIndex(data);
+  const path = tracePath(index, 'pc0');
+  assert.equal(path.end.status, 'open');
+  assert.equal(path.end.message, 'Patchfeld PF-1, Port 1 (Vorderseite): kein Kabel');
+  assert.ok(endsAtPassive(index, path));
+  assert.deepEqual(path.networkIds, []);
+});
+test('unconnected device port', () => {
+  const index = buildCablingIndex(cabling);
+  const path = tracePath(index, 'sw2');
+  assert.equal(path.items.length, 1);
+  assert.equal(path.end.status, 'open');
+  assert.ok(!endsAtPassive(index, path));
+});
+test('loop is detected', () => {
+  // outlet front patched back to its own back side via a patch panel round trip
+  const data = {
+    ...cabling,
+    cable: [{ id: 'x1', portAId: 'dF', portBId: 'pB' }, { id: 'x2', portAId: 'pF', portBId: 'dB' }],
+  };
+  const path = tracePath(buildCablingIndex(data), 'dF');
+  assert.ok([path.start.status, path.end.status].includes('loop'));
+});
+test('portLabel', () => {
+  assert.equal(portLabel({ number: 'Gi1/0/1' }), 'Gi1/0/1');
+  assert.equal(portLabel({ connector: '12', side: 'back' }), '12 (Rückseite)');
 });
 
 console.log(failures ? `\n${failures} test(s) failed.` : '\nAll unit tests passed.');

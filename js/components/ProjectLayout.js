@@ -12,6 +12,7 @@ import ProjectOverview from './ProjectOverview.js';
 import ProjectForm from './ProjectForm.js';
 import EntityList from './EntityList.js';
 import EntityForm from './EntityForm.js';
+import PathsPage from './PathsPage.js';
 
 /** Route name → page component inside the frame. */
 const PAGES = {
@@ -19,6 +20,7 @@ const PAGES = {
   projectEdit: ProjectForm,
   entityList: EntityList,
   entityItem: EntityForm,
+  paths: PathsPage,
 };
 
 export default {
@@ -55,6 +57,8 @@ export default {
         <a v-for="a in areas" :key="a.store" :href="a.href" :class="{ active: a.active }" :data-test="'nav-' + a.store">
           {{ a.label }} <span class="count">{{ a.count }}</span>
         </a>
+        <h3>Auswertung</h3>
+        <a :href="link.paths(ctx.projectId)" :class="{ active: route.name === 'paths' }" data-test="nav-paths">Pfade</a>
       </aside>
       <div class="project-page">
         <component :is="page" :key="route.name" />

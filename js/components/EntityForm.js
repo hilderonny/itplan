@@ -15,6 +15,7 @@ import { route, navigate, link } from '../router.js';
 import FieldInput from './FieldInput.js';
 import EntityList from './EntityList.js';
 import RackUnits from './RackUnits.js';
+import PortTable from './PortTable.js';
 
 /** Message to show after navigating to a just-created record. */
 let pendingMessage = '';
@@ -23,7 +24,7 @@ const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' })
 
 export default {
   name: 'EntityForm',
-  components: { FieldInput, EntityList, RackUnits },
+  components: { FieldInput, EntityList, RackUnits, PortTable },
   setup() {
     const ctx = useProject();
     const record = ref(null);
@@ -34,6 +35,8 @@ export default {
     const store = computed(() => route.params.store);
     const def = computed(() => ENTITIES[store.value]);
     const isNew = computed(() => route.params.itemId === 'new');
+    /** Stores whose records own ports (port table on the detail page). */
+    const portOwner = computed(() => ['device', 'patchPanel', 'outlet'].includes(store.value));
 
     function load() {
       message.value = pendingMessage;
@@ -62,38 +65,85 @@ export default {
         current = { store: parent.store, record: parentRecord };
       }
       return chain.map((c) => ({
-        label: `${ENTITIES[c.store].label} ${titleOf(c.store, c.record)}`,
+        label: `${ENTITIES[c.store].label} ${titleOf(c.store, c.record, ctx.byId)}`,
         href: link.item(ctx.projectId, c.store, c.record.id),
       }));
     });
 
-    /** Options for ref fields: records of the target store, labelled with their parent. */
+    /**
+     * Options for ref fields (records of the target store, labelled with
+     * their parent) and port fields (free ports plus the current value).
+     */
     function optionsFor(field) {
+      if (field.type === 'port') return portOptions(field);
       if (field.type !== 'ref') return [];
       return (ctx.data[field.store] ?? [])
         .map((r) => {
           const parent = parentOf(field.store, r);
-          const parentTitle = parent ? titleOf(parent.store, ctx.byId.get(parent.id)) : '';
-          return { value: r.id, label: titleOf(field.store, r) + (parentTitle ? ` (${parentTitle})` : '') };
+          const parentTitle = parent ? titleOf(parent.store, ctx.byId.get(parent.id), ctx.byId) : '';
+          return { value: r.id, label: titleOf(field.store, r, ctx.byId) + (parentTitle ? ` (${parentTitle})` : '') };
         })
         .sort((a, b) => collator.compare(a.label, b.label));
     }
 
+    /** Ports without cable (a port takes only one cable) plus the port currently chosen. */
+    function portOptions(field) {
+      const cabled = new Set();
+      for (const c of ctx.data.cable ?? []) {
+        if (c.id === record.value?.id) continue;
+        cabled.add(c.portAId);
+        cabled.add(c.portBId);
+      }
+      const current = record.value?.[field.key];
+      return (ctx.data.port ?? [])
+        .filter((p) => !cabled.has(p.id) || p.id === current)
+        .map((p) => ({ value: p.id, label: titleOf('port', p, ctx.byId) }))
+        .sort((a, b) => collator.compare(a.label, b.label));
+    }
+
+    /** Fields shown in the form (createOnly fields only when creating). */
+    const visibleFields = computed(() => def.value.fields.filter((f) => !f.createOnly || isNew.value));
+
     const warnings = computed(() => (record.value && def.value.warnings ? def.value.warnings(record.value, ctx) : []));
 
     async function save(another = false) {
-      errors.value = def.value.fields
+      errors.value = visibleFields.value
         .filter((f) => f.required && (record.value[f.key] === null || record.value[f.key] === '' || record.value[f.key] === undefined))
         .map((f) => `Bitte „${f.label}“ angeben.`);
       if (errors.value.length) return;
       const data = { ...record.value };
       for (const f of def.value.fields) if (typeof data[f.key] === 'string') data[f.key] = data[f.key].trim();
+      // createOnly values are not stored on the record, they go to afterCreate
+      const createValues = {};
+      for (const f of def.value.fields.filter((x) => x.createOnly)) {
+        createValues[f.key] = data[f.key];
+        delete data[f.key];
+      }
       def.value.beforeSave?.(data);
-      const saved = await repo.save(store.value, data);
+
+      let savedRecords;
+      try {
+        const records = isNew.value && def.value.expand ? def.value.expand(data) : [data];
+        savedRecords = records.length > 1 ? await repo.saveMany(store.value, records) : [await repo.save(store.value, data)];
+        if (isNew.value && def.value.afterCreate) {
+          for (const r of savedRecords) await def.value.afterCreate(r, createValues);
+        }
+      } catch (e) {
+        errors.value = [e.message];
+        return;
+      }
       await ctx.reload();
+      const saved = savedRecords[0];
+      if (savedRecords.length > 1) {
+        // bulk creation: go to the common parent (or the list)
+        const parent = parentOf(store.value, saved);
+        pendingMessage = `${savedRecords.length} ${def.value.labelPlural} angelegt.`;
+        navigate(parent ? link.item(ctx.projectId, parent.store, parent.id) : link.list(ctx.projectId, store.value));
+        return;
+      }
       if (another) {
         const parent = parentOf(store.value, saved);
-        pendingMessage = `${def.value.label} „${titleOf(store.value, saved)}“ gespeichert. Nächsten anlegen:`;
+        pendingMessage = `${def.value.label} „${titleOf(store.value, saved, ctx.byId)}“ gespeichert. Nächsten anlegen:`;
         navigate(link.newItem(ctx.projectId, store.value, parent ? { [parent.field]: parent.id } : {}));
       } else if (isNew.value) {
         pendingMessage = 'Gespeichert.';
@@ -137,7 +187,7 @@ export default {
     }
 
     return {
-      ctx, record, message, errors, warnings, deleteInfo, store, def, isNew, breadcrumb,
+      ctx, record, message, errors, warnings, deleteInfo, store, def, isNew, breadcrumb, visibleFields, portOwner,
       optionsFor, save, prepareDelete, confirmDelete, copyDevice, titleOf, link,
     };
   },
@@ -150,9 +200,9 @@ export default {
         <template v-for="b in breadcrumb" :key="b.href"> › <a :href="b.href">{{ b.label }}</a></template>
       </nav>
       <form class="form" @submit.prevent="save(false)" @input="message = ''" :data-test="'form-' + store">
-        <h1>{{ isNew ? def.label + ' anlegen' : def.label + ' ' + titleOf(store, record) }}</h1>
+        <h1>{{ isNew ? def.label + ' anlegen' : def.label + ' ' + titleOf(store, record, ctx.byId) }}</h1>
         <p v-if="message" class="message ok" data-test="saved">{{ message }}</p>
-        <label v-for="f in def.fields" :key="f.key" :class="{ checkbox: f.type === 'checkbox' }">
+        <label v-for="f in visibleFields" :key="f.key" :class="{ checkbox: f.type === 'checkbox' }">
           {{ f.label }}<span v-if="f.required"> *</span>
           <FieldInput :field="f" v-model="record[f.key]" :options="optionsFor(f)" />
           <small v-if="f.hint" class="hint">{{ f.hint }}</small>
@@ -177,7 +227,7 @@ export default {
             <button type="button" @click="deleteInfo = null">OK</button>
           </template>
           <template v-else>
-            <p class="message warn">„{{ titleOf(store, record) }}“ wirklich löschen?
+            <p class="message warn">„{{ titleOf(store, record, ctx.byId) }}“ wirklich löschen?
               <span v-if="deleteInfo.cascade.length">Dabei werden mitgelöscht: {{ deleteInfo.cascade.join(', ') }}.</span></p>
             <div class="buttons">
               <button type="button" class="danger" @click="confirmDelete" data-test="delete-confirm">Endgültig löschen</button>
@@ -192,6 +242,7 @@ export default {
       </form>
       <template v-if="!isNew">
         <RackUnits v-if="store === 'rack'" :rack="record" />
+        <PortTable v-if="portOwner" :owner-store="store" :owner="record" />
         <EntityList v-for="c in def.children ?? []" :key="c.store + c.field" embedded
           :store="c.store" :filter-field="c.field" :filter-value="record.id" />
       </template>

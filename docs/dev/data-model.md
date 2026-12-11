@@ -56,7 +56,9 @@ Add every new relation there (stage 5 entities too).
 ## Modelling rules
 - Outlets and patch panels get one **front/back port pair per connector**; both ports reference each other via `coupledPortId`. Path tracing jumps over this coupling.
 - A racked device stores `rackId` + `rackPosition`, never `roomId` (derived from the rack); an end device stores `roomId`.
-- Each cable connects exactly two ports (`portAId`, `portBId`); a port has at most one cable.
+- Each cable connects exactly two ports (`portAId`, `portBId`); a port has at most one cable (enforced in `repository.save`).
+- Patch panel `portCount` is only a creation input (createOnly), not stored: the number of connectors is derived from its ports.
+- Device ports: `number` = port name (e.g. `Gi1/0/1`), `connector`/`side` empty. Passive ports: `connector` = connector label, `side` = front/back, `number` empty.
 - **Derived, never stored:** network of an outlet (path outlet → patch panel → switch port → network), progress/findings, documents.
 - Values of choice lists are stored (`value`), labels resolved at display time.
 

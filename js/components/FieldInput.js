@@ -2,10 +2,11 @@
  * One form field, rendered according to its definition from
  * js/model/entities.js. Used with v-model.
  *
- * Props: field (definition), modelValue, options (for ref fields:
- * [{value, label}]), inputId.
+ * Props: field (definition), modelValue, options (for ref and port
+ * fields: [{value, label}]), inputId.
+ * Port fields get a search box that filters the (often long) option list.
  */
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { choices } from '../model/choices.js';
 
 export default {
@@ -23,7 +24,13 @@ export default {
       const text = event.target.value;
       emit('update:modelValue', text === '' ? null : Number(text));
     }
-    return { value, choiceEntries, onNumber };
+    const portFilter = ref('');
+    const filteredOptions = computed(() => {
+      const term = portFilter.value.trim().toLowerCase();
+      if (!term) return props.options ?? [];
+      return (props.options ?? []).filter((o) => o.value === props.modelValue || o.label.toLowerCase().includes(term));
+    });
+    return { value, choiceEntries, onNumber, portFilter, filteredOptions };
   },
   template: `
     <textarea v-if="field.type === 'textarea'" :id="inputId" :name="field.key" v-model="value" rows="3"></textarea>
@@ -40,6 +47,13 @@ export default {
       <option :value="null">– keine Angabe –</option>
       <option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option>
     </select>
+    <span v-else-if="field.type === 'port'" class="port-picker">
+      <input type="search" v-model="portFilter" placeholder="Port suchen, z. B. PF-01 oder D-101" :data-test="'filter-' + field.key">
+      <select :id="inputId" :name="field.key" v-model="value">
+        <option :value="null">– bitte wählen –</option>
+        <option v-for="o in filteredOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+      </select>
+    </span>
     <input v-else :id="inputId" :name="field.key" type="text" v-model="value" :placeholder="field.placeholder">
   `,
 };

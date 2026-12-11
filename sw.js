@@ -9,7 +9,7 @@
  *   - add new files to FILES (otherwise they are missing offline)
  * tests/e2e.mjs checks that every app file is listed here.
  */
-const CACHE_VERSION = 3;
+const CACHE_VERSION = 4;
 const CACHE_NAME = `itplan-v${CACHE_VERSION}`;
 
 // Paths relative to this file (works under any sub-path, e.g. /itplan/).
@@ -34,6 +34,8 @@ const FILES = [
   'js/data/integrity.js',
   'js/logic/ip.js',
   'js/logic/rack.js',
+  'js/logic/bulk.js',
+  'js/logic/pathTrace.js',
   'js/model/entities.js',
   'js/model/choices.js',
   'js/model/format.js',
@@ -48,6 +50,9 @@ const FILES = [
   'js/components/FieldInput.js',
   'js/components/RackUnits.js',
   'js/components/ChoiceListEditor.js',
+  'js/components/PortTable.js',
+  'js/components/PathView.js',
+  'js/components/PathsPage.js',
 ];
 
 self.addEventListener('install', (event) => {

@@ -36,7 +36,7 @@ export default {
     });
     const filterTitle = computed(() => {
       if (!filter.value?.store) return '';
-      return titleOf(filter.value.store, ctx.byId.get(filter.value.value));
+      return titleOf(filter.value.store, ctx.byId.get(filter.value.value), ctx.byId);
     });
 
     const columns = computed(() => (def.value?.columns ?? []).filter((c) => c !== filter.value?.field));
@@ -53,7 +53,7 @@ export default {
       const sortKey = def.value.sortKey;
       return [...records].sort((a, b) => (sortKey
         ? sortKey(a) - sortKey(b)
-        : collator.compare(titleOf(storeName.value, a), titleOf(storeName.value, b))));
+        : collator.compare(titleOf(storeName.value, a, ctx.byId), titleOf(storeName.value, b, ctx.byId))));
     });
 
     const newLink = computed(() => {

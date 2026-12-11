@@ -24,7 +24,8 @@ export function displayValue(store, key, record, byId) {
   if (!f || value === null || value === undefined || value === '') return '';
   switch (f.type) {
     case 'choice': return choiceLabel(f.list, value);
-    case 'ref': return titleOf(f.store, byId.get(value)) || '(gelöscht)';
+    case 'ref': return titleOf(f.store, byId.get(value), byId) || '(gelöscht)';
+    case 'port': return titleOf('port', byId.get(value), byId) || '(gelöscht)';
     case 'checkbox': return value ? 'Ja' : 'Nein';
     case 'date': return formatDate(value);
     default: return String(value);

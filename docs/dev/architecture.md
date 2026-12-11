@@ -19,6 +19,10 @@ components (UI, German texts) ──► js/model/* (entity definitions, project 
 - `EntityList` (page `#/project/:id/list/:store` or embedded with filterField/filterValue) and `EntityForm` (`#/project/:id/item/:store/:itemId|new?field=preset`) render any entity from that description. Entity-specific extras are added in `EntityForm`'s template with `v-if="store === '…'"` (e.g. `RackUnits`, device copy).
 - `ProjectLayout` loads all data of the open project into the project context (`js/model/projectContext.js`, provide/inject). Pages read `ctx.data` / `ctx.byId`, write via repository, then `await ctx.reload()`.
 - Deleting: `repo.deletionPlan` (preview) and `repo.removeWithDependents`, rules in `REFERENCES` (schema.js) — never `repo.remove` from UI.
+- Ports: no area of their own; `PortTable` on device / patch panel / outlet pages (inline edit, bulk create, connector pairs). Passive ports are created as front/back pairs by `repo.createPassivePorts`, device ports by `repo.createDevicePorts`. Port titles: `titleOf('port', port, byId)`.
+- Field type `port` (cables) renders a searchable picker offering only uncabled ports; the data layer enforces one cable per port (`assertCablePortsFree` in repository.save).
+- Entity hooks used in 2b: `createOnly` fields (e.g. patch panel `portCount`), `expand` (outlet ranges), `afterCreate` (create ports).
+- Paths: `js/logic/pathTrace.js` (`buildCablingIndex`, `tracePath`, `reversePath`), drawn by `PathView` (SVG), searched on `PathsPage` (`#/project/:id/paths?port=|object=|q=`).
 - Choice lists: reactive cache `js/model/choices.js` (`choiceLabel(list, value)`), editor `ChoiceListEditor`.
 
 ## Folder layout
@@ -38,7 +42,7 @@ components (UI, German texts) ──► js/model/* (entity definitions, project 
 | `js/data/migration.js` | JSON schema migrations |
 | `js/data/integrity.js` | deletion planning from `REFERENCES` (pure) |
 | `js/model/` | entity definitions, project context, choice list cache, formatting |
-| `js/logic/` | pure domain logic (ip, rack; later pathTrace, rules) |
+| `js/logic/` | pure domain logic: `ip`, `rack`, `bulk` (ranges, port numbers), `pathTrace` (cable path tracing); later rules |
 | `js/components/` | page and widget components |
 | `js/util/` | small helpers (download) |
 | `js/help/` | help pages (from stage 2) |

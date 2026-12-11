@@ -6,6 +6,7 @@
  *   - every record gets a UUID `id` and `createdAt`/`updatedAt` timestamps
  *   - project-bound records must carry a `projectId`
  *   - deleting a project deletes all records of that project in all stores
+ *   - a cable connects two different ports; a port has at most one cable
  *   - deleting a record follows the rules in schema.js REFERENCES
  *     (see deletionPlan / removeWithDependents)
  */
@@ -63,7 +64,7 @@ export function get(storeName, id) {
  * @param {object} record
  * @returns {Promise<object>}
  */
-export function save(storeName, record) {
+export async function save(storeName, record) {
   assertStore(storeName);
   const data = toPlain(record);
   if (storeName !== 'project' && !data.projectId) {
@@ -77,10 +78,29 @@ export function save(storeName, record) {
   data.createdAt ??= timestamp;
   data.updatedAt = timestamp;
   data.note ??= '';
+  if (storeName === 'cable') await assertCablePortsFree(data);
   return transaction([storeName], 'readwrite', async (s) => {
     await promisify(s[storeName].put(data));
     return data;
   });
+}
+
+/**
+ * Checks the cable rules before saving.
+ * @throws Error (German message) if a port is missing, used twice or already cabled
+ */
+async function assertCablePortsFree(cable) {
+  if (!cable.portAId || !cable.portBId) throw new Error('Ein Kabel braucht zwei Ports.');
+  if (cable.portAId === cable.portBId) throw new Error('Ein Kabel kann nicht zweimal am selben Port enden.');
+  const others = await transaction(['cable'], 'readonly', async (s) => [
+    ...(await promisify(s.cable.index('portAId').getAll(cable.portAId))),
+    ...(await promisify(s.cable.index('portBId').getAll(cable.portAId))),
+    ...(await promisify(s.cable.index('portAId').getAll(cable.portBId))),
+    ...(await promisify(s.cable.index('portBId').getAll(cable.portBId))),
+  ]);
+  if (others.some((c) => c.id !== cable.id)) {
+    throw new Error('Mindestens einer der Ports ist bereits mit einem anderen Kabel verbunden.');
+  }
 }
 
 /**
@@ -219,6 +239,43 @@ export function saveMany(storeName, records) {
     for (const data of prepared) s[storeName].put(data);
     return prepared;
   });
+}
+
+/**
+ * Creates front/back port pairs for a passive component (outlet or patch
+ * panel), one pair per connector, coupled via `coupledPortId`.
+ * @param {'outlet'|'patchPanel'} ownerType
+ * @param {object} owner the outlet / patch panel record
+ * @param {string[]} connectors e.g. ['A', 'B'] or ['1', …, '24']
+ * @param {string} [type] port type value (choice list portType)
+ */
+export function createPassivePorts(ownerType, owner, connectors, type = 'rj45') {
+  const ports = [];
+  for (const connector of connectors) {
+    const front = { id: crypto.randomUUID(), side: 'front' };
+    const back = { id: crypto.randomUUID(), side: 'back' };
+    for (const [port, other] of [[front, back], [back, front]]) {
+      ports.push({
+        ...port, projectId: owner.projectId, ownerType, ownerId: owner.id, connector, number: '',
+        type, speed: '', coupledPortId: other.id, networkId: null, taggedNetworkIds: [], markedFree: false,
+      });
+    }
+  }
+  return saveMany('port', ports);
+}
+
+/**
+ * Creates ports on a device (bulk entry).
+ * @param {object} device
+ * @param {string[]} numbers port names, e.g. from portNumbers()
+ * @param {{type?: string, speed?: string, networkId?: string|null}} [props]
+ */
+export function createDevicePorts(device, numbers, props = {}) {
+  return saveMany('port', numbers.map((number) => ({
+    projectId: device.projectId, ownerType: 'device', ownerId: device.id, number, connector: '', side: null,
+    type: props.type ?? 'rj45', speed: props.speed ?? '', coupledPortId: null,
+    networkId: props.networkId ?? null, taggedNetworkIds: [], markedFree: false,
+  })));
 }
 
 /**
