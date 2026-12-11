@@ -33,5 +33,6 @@ plus: no console errors, no requests to external hosts.
 - `confirm()` dialogs are auto-accepted.
 - Help panels contain example texts: scope text selectors to the area (`[data-test=list-x] table >> text=…`, `[data-test=path-view] >> text=…`), otherwise a hidden help text may match first.
 - Hash navigation is asynchronous: after clicking a link wait for the target (e.g. `[data-test=form-room] >> text=anlegen`) before filling fields, otherwise the old page's inputs get filled.
+- ComboBox fields: use the `choose(page, name, typed, label)` helper. Don't take a screenshot between typing and pressing Enter in a ComboBox — the screenshot can move focus and close the list.
 - `<option>` elements are never "visible"; check them with `count()` after waiting for the form.
 - Each test run uses a fresh browser context (empty IndexedDB).

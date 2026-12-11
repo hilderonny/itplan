@@ -9,7 +9,7 @@
  *   - add new files to FILES (otherwise they are missing offline)
  * tests/e2e.mjs checks that every app file is listed here.
  */
-const CACHE_VERSION = 6;
+const CACHE_VERSION = 7;
 const CACHE_NAME = `itplan-v${CACHE_VERSION}`;
 
 // Paths relative to this file (works under any sub-path, e.g. /itplan/).
@@ -63,6 +63,7 @@ const FILES = [
   'js/components/EntityList.js',
   'js/components/EntityForm.js',
   'js/components/FieldInput.js',
+  'js/components/ComboBox.js',
   'js/components/RackUnits.js',
   'js/components/ChoiceListEditor.js',
   'js/components/PortTable.js',

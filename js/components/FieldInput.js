@@ -4,13 +4,15 @@
  *
  * Props: field (definition), modelValue, options (for ref and port
  * fields: [{value, label}]), inputId.
- * Port fields get a search box that filters the (often long) option list.
+ * Port fields use ComboBox (type to search and choose in one field).
  */
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { choices } from '../model/choices.js';
+import ComboBox from './ComboBox.js';
 
 export default {
   name: 'FieldInput',
+  components: { ComboBox },
   props: { field: Object, modelValue: null, options: Array, inputId: String },
   emits: ['update:modelValue'],
   setup(props, { emit }) {
@@ -24,13 +26,7 @@ export default {
       const text = event.target.value;
       emit('update:modelValue', text === '' ? null : Number(text));
     }
-    const portFilter = ref('');
-    const filteredOptions = computed(() => {
-      const term = portFilter.value.trim().toLowerCase();
-      if (!term) return props.options ?? [];
-      return (props.options ?? []).filter((o) => o.value === props.modelValue || o.label.toLowerCase().includes(term));
-    });
-    return { value, choiceEntries, onNumber, portFilter, filteredOptions };
+    return { value, choiceEntries, onNumber };
   },
   template: `
     <textarea v-if="field.type === 'textarea'" :id="inputId" :name="field.key" v-model="value" rows="3"></textarea>
@@ -47,13 +43,8 @@ export default {
       <option :value="null">– keine Angabe –</option>
       <option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option>
     </select>
-    <span v-else-if="field.type === 'port'" class="port-picker">
-      <input type="search" v-model="portFilter" placeholder="Port suchen, z. B. PF-01 oder D-101" :data-test="'filter-' + field.key">
-      <select :id="inputId" :name="field.key" v-model="value">
-        <option :value="null">– bitte wählen –</option>
-        <option v-for="o in filteredOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
-      </select>
-    </span>
+    <ComboBox v-else-if="field.type === 'port'" :input-id="inputId" :name="field.key" v-model="value" :options="options"
+      placeholder="Tippen zum Suchen, z. B. PF-01 7 oder D-101" />
     <input v-else :id="inputId" :name="field.key" type="text" v-model="value" :placeholder="field.placeholder">
   `,
 };

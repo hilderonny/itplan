@@ -74,6 +74,13 @@ async function visible(page, selector) {
   return page.waitForSelector(selector, { timeout: 5000 }).then(() => true, () => false);
 }
 
+/** Types into a ComboBox field and clicks the suggestion with the exact label. */
+async function choose(page, name, typed, label) {
+  await page.fill(`[data-test=combo-${name}]`, typed);
+  await page.locator(`[data-test=combo-${name}-options] li`, { hasText: label }).first().click();
+  await page.waitForFunction(([n, l]) => document.querySelector(`[data-test=combo-${n}]`).value === l, [name, label]);
+}
+
 /** Imports a JSON file via the import page; returns the summary text. */
 async function importFile(page, filePath) {
   await page.goto(`${baseUrl}#/data`);
@@ -286,8 +293,7 @@ try {
   // installation cable: outlet back ↔ patch panel back
   await page.click('[data-test=cable-back-A]');
   await page.waitForSelector('[data-test=form-cable] >> text=anlegen');
-  await page.fill('[data-test=filter-portBId]', 'PF-T1');
-  await page.selectOption('select[name=portBId]', { label: 'Patchfeld PF-T1 · 1 (Rückseite)' });
+  await choose(page, 'portBId', 'PF-T1 1 rück', 'Patchfeld PF-T1 · 1 (Rückseite)');
   await page.selectOption('select[name=kind]', 'installation');
   await page.click('[data-test=save]');
   await page.waitForSelector('[data-test=saved]');
@@ -295,8 +301,8 @@ try {
   await page.click('[data-test=nav-cable]');
   await page.click('[data-test=new-cable]');
   await page.waitForSelector('[data-test=form-cable] >> text=anlegen');
-  await page.selectOption('select[name=portAId]', { label: 'Patchfeld PF-T1 · 1 (Vorderseite)' });
-  await page.selectOption('select[name=portBId]', { label: 'SW-T1 · p1' });
+  await choose(page, 'portAId', 'PF-T1 1 vorder', 'Patchfeld PF-T1 · 1 (Vorderseite)');
+  await choose(page, 'portBId', 'SW-T1 p1', 'SW-T1 · p1');
   await page.selectOption('select[name=kind]', 'patch');
   await page.selectOption('select[name=color]', 'blue');
   await page.fill('input[name=lengthM]', '1');
@@ -306,11 +312,24 @@ try {
   await page.click('[data-test=nav-cable]');
   await page.click('[data-test=new-cable]');
   await page.waitForSelector('[data-test=form-cable] >> text=anlegen');
-  await page.selectOption('select[name=portAId]', { label: 'SW-T1 · p2' });
-  await page.selectOption('select[name=portBId]', { label: 'SW-T1 · p2' });
+  await choose(page, 'portAId', 'SW-T1 p2', 'SW-T1 · p2');
+  await choose(page, 'portBId', 'SW-T1 p2', 'SW-T1 · p2');
   await page.selectOption('select[name=kind]', 'patch');
   await page.click('[data-test=save]');
   check(await visible(page, 'text=nicht zweimal am selben Port'), 'cable with identical ports rejected');
+  // keyboard: type, Enter takes the first suggestion
+  await page.fill('[data-test=combo-portAId]', 'SW-T1 p3');
+  await page.waitForSelector('[data-test=combo-portAId-options] li.active');
+  await page.press('[data-test=combo-portAId]', 'Enter');
+  check(await page.inputValue('[data-test=combo-portAId]') === 'SW-T1 · p3', 'combobox: Enter chooses the suggestion');
+  // leaving the field with an unfinished text restores the chosen value
+  await page.fill('[data-test=combo-portAId]', 'xyz');
+  check(await visible(page, '[data-test=combo-portAId-options] >> text=Kein passender Eintrag'), 'combobox: no match message');
+  await page.fill('[data-test=combo-portAId]', 'SW-T1');
+  await page.screenshot({ path: join(OUTPUT, 'combobox.png') });
+  await page.click('h1');
+  await page.waitForFunction(() => document.querySelector('[data-test=combo-portAId]').value === 'SW-T1 · p3');
+  check(true, 'combobox: leaving the field restores the chosen value');
 
   // outlet shows derived network, path view shows the chain and the open end
   await page.click('[data-test=nav-outlet]');

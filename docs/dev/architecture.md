@@ -20,7 +20,7 @@ components (UI, German texts) ──► js/model/* (entity definitions, project 
 - `ProjectLayout` loads all data of the open project into the project context (`js/model/projectContext.js`, provide/inject). Pages read `ctx.data` / `ctx.byId`, write via repository, then `await ctx.reload()`.
 - Deleting: `repo.deletionPlan` (preview) and `repo.removeWithDependents`, rules in `REFERENCES` (schema.js) — never `repo.remove` from UI.
 - Ports: no area of their own; `PortTable` on device / patch panel / outlet pages (inline edit, bulk create, connector pairs). Passive ports are created as front/back pairs by `repo.createPassivePorts`, device ports by `repo.createDevicePorts`. Port titles: `titleOf('port', port, byId)`.
-- Field type `port` (cables) renders a searchable picker offering only uncabled ports; the data layer enforces one cable per port (`assertCablePortsFree` in repository.save).
+- Field type `port` (cables) renders `ComboBox` (one field to type and choose; all typed words must occur in the label; ↑ ↓ Enter Esc) offering only uncabled ports; the data layer enforces one cable per port (`assertCablePortsFree` in repository.save).
 - Entity hooks used in 2b: `createOnly` fields (e.g. patch panel `portCount`), `expand` (outlet ranges), `afterCreate` (create ports).
 - Paths: `js/logic/pathTrace.js` (`buildCablingIndex`, `tracePath`, `reversePath`), drawn by `PathView` (SVG), searched on `PathsPage` (`#/project/:id/paths?port=|object=|q=`).
 - Help: `HelpPanel` (collapsible, hidden via `settings.helpHidden`) in forms and lists, reference `HelpPage`. Entities may define `suggestions(saved)` shown after creation.
