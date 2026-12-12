@@ -7,7 +7,7 @@
  * save / save and create another / delete, child lists, and
  * entity-specific extras (rack occupancy, device copy).
  */
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, nextTick } from 'vue';
 import * as repo from '../data/repository.js';
 import { ENTITIES, titleOf, parentOf, emptyRecord } from '../model/entities.js';
 import { useProject } from '../model/projectContext.js';
@@ -184,7 +184,11 @@ export default {
       if (another) {
         const parent = parentOf(store.value, saved);
         pendingMessage = `${def.value.label} „${titleOf(store.value, saved, ctx.byId)}“ gespeichert. Nächsten anlegen:`;
-        navigate(link.newItem(ctx.projectId, store.value, parent ? { [parent.field]: parent.id, ...(parent.typeField ? { [parent.typeField]: parent.store } : {}) } : {}));
+        const target = link.newItem(ctx.projectId, store.value, parent ? { [parent.field]: parent.id, ...(parent.typeField ? { [parent.typeField]: parent.store } : {}) } : {});
+        // Already on this "new" page: the URL does not change, so reset the form here.
+        if (location.hash === target) load(); else navigate(target);
+        await nextTick();
+        document.querySelector('[data-test^=form-] input:not([type=hidden]), [data-test^=form-] select')?.focus();
       } else if (isNew.value) {
         pendingMessage = 'Gespeichert.';
         pendingSuggestions = (def.value.suggestions?.(saved) ?? []).map((sug) => ({

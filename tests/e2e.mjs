@@ -192,6 +192,30 @@ try {
   await page.click('[data-test=save]');
   await page.waitForSelector('[data-test=saved]');
   check(await visible(page, '[data-test=suggestions] >> text=Räume anlegen?'), 'follow-up suggestion after creating a site');
+  // „Speichern und weitere anlegen“ on a new record empties the form
+  await page.click('[data-test=nav-site]');
+  await page.click('[data-test=new-site]');
+  await page.waitForSelector('[data-test=form-site] >> text=anlegen');
+  for (const name of ['Außenstelle 1', 'Außenstelle 2']) {
+    await page.fill('input[name=name]', name);
+    await page.fill('input[name=city]', 'Teststadt');
+    await page.click('[data-test=save-another]');
+    await page.waitForSelector(`[data-test=saved] >> text=Standort „${name}“ gespeichert`);
+    check(await page.inputValue('input[name=name]') === '' && await page.inputValue('input[name=city]') === '', `form emptied after saving ${name}`);
+  }
+  check(await page.evaluate(() => document.activeElement?.name) === 'name', 'cursor in first field after save and new');
+  await page.click('[data-test=nav-site]');
+  await page.waitForSelector('[data-test=list-site] table.list >> text=Außenstelle 2');
+  const siteRows = await page.locator('[data-test=list-site] table.list tbody tr').allInnerTexts();
+  check(siteRows.length === 3, `both sites stored once (${siteRows.map((r) => r.split('\t')[0]).join(', ')})`);
+  for (const name of ['Außenstelle 1', 'Außenstelle 2']) {
+    await page.click(`[data-test=list-site] table.list >> text=${name}`);
+    await page.click('[data-test=delete]');
+    await page.click('[data-test=delete-confirm]');
+    await page.waitForSelector('[data-test=list-site]');
+  }
+  await page.click('[data-test=list-site] table.list >> text=Zentrale');
+  await page.waitForSelector('[data-test=form-site]');
   // create a room from the site's detail page (preset siteId)
   await page.click('[data-test=new-room]');
   await page.waitForSelector('[data-test=form-room] >> text=anlegen');
