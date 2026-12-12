@@ -7,7 +7,7 @@ import { computed, watch } from 'vue';
 import { ENTITIES, NAV_GROUPS } from '../model/entities.js';
 import { createProjectContext, provideProject } from '../model/projectContext.js';
 import { route, link } from '../router.js';
-import { setLastProjectId } from '../settings.js';
+import { setLastProjectId, settings, toggleNavSection } from '../settings.js';
 import ProjectOverview from './ProjectOverview.js';
 import ProjectForm from './ProjectForm.js';
 import EntityList from './EntityList.js';
@@ -52,7 +52,16 @@ export default {
     const totalLight = computed(() => (ctx.loaded && ctx.project
       ? computeProgress(evaluateRules(ctx.data), ctx.data.findingAcceptance ?? [], ctx.data.task ?? []).total
       : null));
-    return { ctx, page, groups, route, link, totalLight };
+    /**
+     * A section is open unless the user collapsed it; the section of the
+     * current page is always shown open so the active entry stays visible.
+     */
+    function isOpen(title, active) {
+      return active || !settings.navCollapsed.includes(title);
+    }
+    const evaluationActive = computed(() => ['progress', 'paths'].includes(route.name));
+
+    return { ctx, page, groups, route, link, totalLight, isOpen, toggleNavSection, evaluationActive };
   },
   template: `
     <div v-if="!ctx.loaded" class="loading">Lade …</div>
@@ -62,21 +71,30 @@ export default {
         <a :href="link.project(ctx.projectId)" class="project-name" :class="{ active: route.name === 'project' }">{{ ctx.project.name }}</a>
         <a :href="link.projectEdit(ctx.projectId)" :class="{ active: route.name === 'projectEdit' }">Stammdaten</a>
         <template v-for="g in groups" :key="g.title">
-          <h3>{{ g.title }}</h3>
-          <a v-for="a in g.areas" :key="a.store" :href="a.href" :class="{ active: a.active }" :data-test="'nav-' + a.store">
-            {{ a.label }} <span class="count">{{ a.count }}</span>
-          </a>
+          <button type="button" class="nav-section" :class="{ open: isOpen(g.title, g.areas.some(a => a.active)) }"
+            :aria-expanded="isOpen(g.title, g.areas.some(a => a.active))" @click="toggleNavSection(g.title)" :data-test="'nav-section-' + g.title">{{ g.title }}</button>
+          <div v-show="isOpen(g.title, g.areas.some(a => a.active))" class="nav-items">
+            <a v-for="a in g.areas" :key="a.store" :href="a.href" :class="{ active: a.active }" :data-test="'nav-' + a.store">
+              {{ a.label }} <span class="count">{{ a.count }}</span>
+            </a>
+          </div>
         </template>
-        <h3>Auswertung</h3>
-        <a :href="link.progress(ctx.projectId)" :class="{ active: route.name === 'progress' }" data-test="nav-progress">
-          Fortschritt <span v-if="totalLight" class="count"><span :class="'light light-' + totalLight.light"></span> {{ totalLight.percent ?? '–' }} %</span>
-        </a>
-        <a :href="link.paths(ctx.projectId)" :class="{ active: route.name === 'paths' }" data-test="nav-paths">Pfade</a>
-        <h3>Dokumente</h3>
-        <a :href="link.print(ctx.projectId, 'technical')" data-test="nav-doc-technical">Technische Dokumentation</a>
-        <a :href="link.print(ctx.projectId, 'operations')" data-test="nav-doc-operations">Betriebshandbuch</a>
-        <a :href="link.print(ctx.projectId, 'security')" data-test="nav-doc-security">Sicherheit und Notfall</a>
-        <a :href="link.print(ctx.projectId, 'organisation')" data-test="nav-doc-organisation">Organisatorisches</a>
+        <button type="button" class="nav-section" :class="{ open: isOpen('Auswertung', evaluationActive) }"
+          :aria-expanded="isOpen('Auswertung', evaluationActive)" @click="toggleNavSection('Auswertung')" data-test="nav-section-Auswertung">Auswertung</button>
+        <div v-show="isOpen('Auswertung', evaluationActive)" class="nav-items">
+          <a :href="link.progress(ctx.projectId)" :class="{ active: route.name === 'progress' }" data-test="nav-progress">
+            Fortschritt <span v-if="totalLight" class="count"><span :class="'light light-' + totalLight.light"></span> {{ totalLight.percent ?? '–' }} %</span>
+          </a>
+          <a :href="link.paths(ctx.projectId)" :class="{ active: route.name === 'paths' }" data-test="nav-paths">Pfade</a>
+        </div>
+        <button type="button" class="nav-section" :class="{ open: isOpen('Dokumente', false) }"
+          :aria-expanded="isOpen('Dokumente', false)" @click="toggleNavSection('Dokumente')" data-test="nav-section-Dokumente">Dokumente</button>
+        <div v-show="isOpen('Dokumente', false)" class="nav-items">
+          <a :href="link.print(ctx.projectId, 'technical')" data-test="nav-doc-technical">Technische Dokumentation</a>
+          <a :href="link.print(ctx.projectId, 'operations')" data-test="nav-doc-operations">Betriebshandbuch</a>
+          <a :href="link.print(ctx.projectId, 'security')" data-test="nav-doc-security">Sicherheit und Notfall</a>
+          <a :href="link.print(ctx.projectId, 'organisation')" data-test="nav-doc-organisation">Organisatorisches</a>
+        </div>
       </aside>
       <div class="project-page">
         <component :is="page" :key="route.name" />

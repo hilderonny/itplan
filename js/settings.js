@@ -30,7 +30,17 @@ export const settings = reactive({
   lastExportAt: read('lastExportAt', null),
   /** true: help panels in forms and lists are hidden (reference stays available). */
   helpHidden: read('helpHidden', false),
+  /** Titles of the collapsed sections of the project navigation. */
+  navCollapsed: read('navCollapsed', []),
 });
+
+/** Opens or closes a section of the project navigation (kept for all projects). */
+export function toggleNavSection(title) {
+  const collapsed = new Set(settings.navCollapsed);
+  if (collapsed.has(title)) collapsed.delete(title); else collapsed.add(title);
+  settings.navCollapsed = [...collapsed];
+  write('navCollapsed', settings.navCollapsed);
+}
 
 export function setHelpHidden(hidden) {
   settings.helpHidden = hidden;

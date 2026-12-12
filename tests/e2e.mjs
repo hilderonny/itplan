@@ -526,6 +526,24 @@ try {
   await page.click('text=← Zurück zum Projekt');
   await page.waitForSelector('[data-test=project-overview]');
 
+  // collapsible navigation sections, state kept in localStorage
+  await page.click('[data-test="nav-section-Betrieb"]');
+  check(!(await page.locator('[data-test=nav-service]').isVisible()), 'navigation section collapses');
+  await page.reload();
+  await page.waitForSelector('[data-test=project-nav]');
+  check(!(await page.locator('[data-test=nav-service]').isVisible()), 'collapsed state survives reload');
+  await page.click('[data-test="nav-section-Betrieb"]');
+  check(await page.locator('[data-test=nav-service]').isVisible(), 'navigation section expands again');
+  await page.click('[data-test=nav-contact]');
+  await page.waitForSelector('[data-test=list-contact]');
+  await page.click('[data-test=nav-section-Organisation]');
+  check(await page.locator('[data-test=nav-contact]').isVisible(), 'section of the current page stays visible');
+  await page.click('[data-test=nav-device]');
+  await page.waitForSelector('[data-test=list-device]');
+  check(!(await page.locator('[data-test=nav-contact]').isVisible()), 'collapsed section hides after leaving it');
+  await page.click('[data-test=nav-section-Organisation]');
+  check(await page.locator('[data-test=nav-contact]').isVisible(), 'all sections open again');
+
   // 9h. Progress (stage 4): traffic lights, accept a finding, tasks
   await page.click('[data-test=nav-progress]');
   await page.waitForSelector('[data-test=progress-page]');
