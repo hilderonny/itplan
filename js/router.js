@@ -19,6 +19,7 @@ const ROUTES = [
   { name: 'entityItem', pattern: '/project/:id/item/:store/:itemId' },
   { name: 'paths', pattern: '/project/:id/paths' },
   { name: 'progress', pattern: '/project/:id/progress' },
+  { name: 'search', pattern: '/project/:id/search' },
   { name: 'project', pattern: '/project/:id' },
   { name: 'print', pattern: '/print/:id/:doc' },
   { name: 'choiceLists', pattern: '/lists' },
@@ -28,7 +29,7 @@ const ROUTES = [
 ];
 
 /** Route names that are shown inside the project frame (ProjectLayout). */
-export const PROJECT_ROUTES = ['project', 'projectEdit', 'entityList', 'entityItem', 'paths', 'progress'];
+export const PROJECT_ROUTES = ['project', 'projectEdit', 'entityList', 'entityItem', 'paths', 'progress', 'search'];
 
 /** The current route (reactive). */
 export const route = reactive({ name: 'projects', params: {}, query: {} });
@@ -65,6 +66,7 @@ export const link = {
   projectEdit: (projectId) => `#/project/${projectId}/edit`,
   list: (projectId, store, query) => `#/project/${projectId}/list/${store}${toQuery(query)}`,
   item: (projectId, store, itemId) => `#/project/${projectId}/item/${store}/${itemId}`,
+  search: (projectId, q) => `#/project/${projectId}/search${toQuery({ q })}`,
   progress: (projectId) => `#/project/${projectId}/progress`,
   print: (projectId, doc) => `#/print/${projectId}/${doc}`,
   paths: (projectId, query) => `#/project/${projectId}/paths${toQuery(query)}`,

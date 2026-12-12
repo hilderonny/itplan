@@ -2,7 +2,7 @@
 export default {
   id: 'technical-documentation',
   title: 'Technische Dokumentation',
-  what: 'Die Technische Dokumentation beschreibt den Ist-Zustand der Infrastruktur: Standorte und Räume, Rackansichten, Geräteinventar, Netze, IP-Plan und Patchliste. Sie wird bei jedem Öffnen frisch aus den erfassten Daten erzeugt – es gibt nichts separat zu pflegen. Über den Browser wird sie gedruckt oder als PDF gespeichert.',
+  what: 'Die Technische Dokumentation beschreibt den Ist-Zustand der Infrastruktur: Standorte und Räume, Rackansichten, Geräteinventar, Netzplan (Grafik mit Firewalls, Switches, Patchfeldern und VLANs) und Netzübersicht, IP-Plan und Patchliste. Sie wird bei jedem Öffnen frisch aus den erfassten Daten erzeugt – es gibt nichts separat zu pflegen. Über den Browser wird sie gedruckt oder als PDF gespeichert.',
   when: [
     'Zur Übergabe an den Betrieb und als Anlage zum Übergabeprotokoll.',
     'Nach Änderungen an der Infrastruktur: neue Version drucken, damit Papier- und PDF-Stände aktuell bleiben.',

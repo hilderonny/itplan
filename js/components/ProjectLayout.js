@@ -3,10 +3,10 @@
  * project context (js/model/projectContext.js), shows the area
  * navigation on the left and the current page on the right.
  */
-import { computed, watch } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { ENTITIES, NAV_GROUPS } from '../model/entities.js';
 import { createProjectContext, provideProject } from '../model/projectContext.js';
-import { route, link } from '../router.js';
+import { route, link, navigate } from '../router.js';
 import { setLastProjectId, settings, toggleNavSection } from '../settings.js';
 import ProjectOverview from './ProjectOverview.js';
 import ProjectForm from './ProjectForm.js';
@@ -14,6 +14,7 @@ import EntityList from './EntityList.js';
 import EntityForm from './EntityForm.js';
 import PathsPage from './PathsPage.js';
 import ProgressPage from './ProgressPage.js';
+import SearchPage from './SearchPage.js';
 import { evaluateRules } from '../logic/rules.js';
 import { computeProgress } from '../logic/progress.js';
 
@@ -25,6 +26,7 @@ const PAGES = {
   entityItem: EntityForm,
   paths: PathsPage,
   progress: ProgressPage,
+  search: SearchPage,
 };
 
 export default {
@@ -61,7 +63,14 @@ export default {
     }
     const evaluationActive = computed(() => ['progress', 'paths'].includes(route.name));
 
-    return { ctx, page, groups, route, link, totalLight, isOpen, toggleNavSection, evaluationActive };
+    /** Search box in the navigation: opens the search page with the term. */
+    const searchTerm = ref('');
+    function search() {
+      navigate(link.search(ctx.projectId, searchTerm.value.trim()));
+      searchTerm.value = '';
+    }
+
+    return { ctx, page, groups, route, link, totalLight, isOpen, toggleNavSection, evaluationActive, searchTerm, search };
   },
   template: `
     <div v-if="!ctx.loaded" class="loading">Lade …</div>
@@ -69,6 +78,9 @@ export default {
     <div v-else class="project-layout">
       <aside class="project-nav" data-test="project-nav">
         <a :href="link.project(ctx.projectId)" class="project-name" :class="{ active: route.name === 'project' }">{{ ctx.project.name }}</a>
+        <form class="nav-search" @submit.prevent="search">
+          <input v-model="searchTerm" type="search" placeholder="Im Projekt suchen …" data-test="nav-search">
+        </form>
         <a :href="link.projectEdit(ctx.projectId)" :class="{ active: route.name === 'projectEdit' }">Stammdaten</a>
         <template v-for="g in groups" :key="g.title">
           <button type="button" class="nav-section" :class="{ open: isOpen(g.title, g.areas.some(a => a.active)) }"

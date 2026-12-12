@@ -36,8 +36,8 @@ Dates without time (`startDate`, `dueDate` …) are `YYYY-MM-DD` strings. ⟨nam
 | emergencyScenario | name, trigger, rtoMinutes, rpoMinutes, recoverySteps[] | serviceIds[] |
 | contract | name (title / contract number), kind ⟨contractKind⟩, startDate, endDate, term | contactId, deviceIds[] |
 | sla | availabilityPercent, responseTime, serviceTime | serviceId |
-| acceptanceTest | kind, date, result (`passed`/`limited`/`failed`), evidence | refType/refId |
-| openItem | description, dueDate, status (`open`/`inProgress`/`done`) | responsibleContactId, refType/refId (any store) |
+| acceptanceTest | name, kind ⟨testKind⟩, date, result (`passed`/`limited`/`failed`, `TEST_RESULTS`), evidence | refType/refId (`device` or `service`) |
+| openItem | description, dueDate, status (`open`/`inProgress`/`done`, `OPEN_ITEM_STATUS`) | responsibleContactId, refType/refId (many stores) |
 | task | area (`technical`/`operations`/`security`/`organisation`/`acceptance`), description, status (`open`/`inProgress`/`done`), doneAt, predefined (bool) | – |
 | findingAcceptance | ruleId (stable id from `js/logic/rules.js`), reason | refType/refId (record the finding is about; `port` possible) |
 | choiceList (global) | `id` = list name, entries[{value, label, passive?}] | no projectId |
@@ -48,7 +48,8 @@ Indexes: `projectId` on all project-bound stores, plus FK indexes listed in `STO
 | Reference | On delete of target |
 |---|---|
 | room.siteId, rack.roomId, device.rackId/roomId, patchPanel.rackId, outlet.roomId, ipAddress.networkId, service.deviceId, contract.contactId | block |
-| sla.serviceId; backupJob/monitoringCheck/runbook/permission.refId (device or service) | cascade |
+| sla.serviceId; backupJob/monitoringCheck/runbook/permission/acceptanceTest.refId (device or service) | cascade |
+| openItem.refId (any store), openItem.responsibleContactId | clear |
 | service.dependsOnIds, emergencyScenario.serviceIds, contract.deviceIds | clear |
 | port.ownerId (device/patchPanel/outlet), cable.portAId/portBId, ipAddress.deviceId | cascade |
 | port.coupledPortId, port.networkId, port.taggedNetworkIds | clear |

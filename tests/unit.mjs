@@ -13,6 +13,7 @@ import { planDeletion, clearedRecords } from '../js/data/integrity.js';
 import { expandRange, portNumbers, parseConnectors } from '../js/logic/bulk.js';
 import { readFileSync } from 'node:fs';
 import { ENTITIES, AREAS as ENTITY_AREAS } from '../js/model/entities.js';
+import { searchProject } from '../js/model/search.js';
 import { RULES, evaluateRules } from '../js/logic/rules.js';
 import { computeProgress, AREAS, DEFAULT_TASKS } from '../js/logic/progress.js';
 import { PAGES, getHelp, searchHelp } from '../js/help/index.js';
@@ -25,6 +26,7 @@ import { buildOrganisationDocument } from '../js/documents/organisation.js';
 import { dependencyLevels, dependencyGraphSvg } from '../js/documents/dependencyGraph.js';
 import { formatMinutes } from '../js/documents/common.js';
 import { buildAcceptanceDocument } from '../js/documents/acceptance.js';
+import { networkTopology, networkDiagramSvg } from '../js/documents/networkDiagram.js';
 import { buildCablingIndex, tracePath, reversePath, portLabel, endsAtPassive } from '../js/logic/pathTrace.js';
 
 let failures = 0;
@@ -328,7 +330,7 @@ test('every editable entity has a help page and valid parents', () => {
   }
 });
 test('every entity help id exists', () => {
-  const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists', 'technical-documentation', 'progress', 'services', 'backups', 'monitoring', 'runbooks', 'permissions', 'emergency', 'contacts', 'contracts', 'documents', 'acceptance-tests', 'open-items'];
+  const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists', 'technical-documentation', 'progress', 'services', 'backups', 'monitoring', 'runbooks', 'permissions', 'emergency', 'contacts', 'contracts', 'documents', 'acceptance-tests', 'open-items', 'search'];
   for (const id of ids) assert.ok(getHelp(id), id);
 });
 
@@ -390,6 +392,26 @@ test('acceptance document from the example project', () => {
   assert.ok(doc.html.includes('Test Restore Dateiserver'));
   assert.ok(doc.html.includes('Offene Punkte bei Übergabe: 3'));
   assert.equal((doc.html.match(/class="doc-sign"/g) ?? []).length, 2);
+});
+test('network topology of the example project', () => {
+  const t = networkTopology(example);
+  const nameOf = (id) => [...example.device, ...example.patchPanel].find((x) => x.id === id).name;
+  assert.deepEqual(t.nodes.map((n) => `${n.name}:${n.row}`), ['FW-01:0', 'SW-CORE-01:1', 'SW-ACC-01:2', 'PF-01:3', 'PF-02:3']);
+  assert.deepEqual(t.links.map((l) => `${nameOf(l.a)}-${nameOf(l.b)} ${l.label}`).sort(), [
+    'FW-01-SW-CORE-01 port1 ↔ Te1/0/23', 'SW-ACC-01-PF-01 4 Ports', 'SW-ACC-01-PF-02 2 Ports', 'SW-CORE-01-SW-ACC-01 Te1/0/24 ↔ Gi1/0/48']
+    .sort());
+  assert.deepEqual(t.nodes.find((n) => n.name === 'SW-CORE-01').networks, ['10', '20', '30', '99']);
+  assert.ok(networkDiagramSvg(example).startsWith('<svg class="net-svg"'));
+  assert.equal(networkDiagramSvg({ device: [] }), '');
+});
+test('project search', () => {
+  const titles = (q) => searchProject(example, q).map((r) => `${r.store}:${r.title}`);
+  assert.deepEqual(titles('SB-R250-11'), ['device:SRV-01']);
+  assert.ok(titles('srv-01').includes('device:SRV-01') && titles('srv-01').includes('ipAddress:10.10.10.11'));
+  assert.deepEqual(titles('dateiserver restore'), ['backupJob:Backup Dateiserver', 'acceptanceTest:Restore Dateiserver', 'openItem:Restore-Zeit Dateiserver auf unter 2 Stunden bringen (zweite NAS-Freigabe nutzen).']);
+  assert.deepEqual(titles(''), []);
+  const hit = searchProject(example, 'SB-R250-11')[0];
+  assert.equal(hit.match, 'Seriennummer: SB-R250-11');
 });
 test('dependency graph levels and cycles', () => {
   const services = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B', dependsOnIds: ['a'] }, { id: 'c', name: 'C', dependsOnIds: ['b', 'a'] }];

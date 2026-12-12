@@ -96,6 +96,16 @@ main:has(.project-layout) { max-width: 1300px; }
 .loading { color: var(--color-muted); }
 .breadcrumb { font-size: .9rem; margin-bottom: .75rem; color: var(--color-muted); }
 
+.nav-search { padding: .3rem .25rem .5rem; }
+.nav-search input { width: 100%; font: inherit; font-size: .9rem; padding: .3rem .5rem; border: 1px solid var(--color-border); border-radius: var(--radius); }
+.search.wide { max-width: 640px; }
+.search-group h2 { font-size: 1rem; margin: 1.2rem 0 .3rem; color: var(--color-muted); }
+.search-results { list-style: none; padding: 0; margin: 0; background: #fff; border: 1px solid var(--color-border); border-radius: var(--radius); }
+.search-results li { padding: .35rem .6rem; border-bottom: 1px solid #eef0f2; display: flex; flex-wrap: wrap; gap: .25rem .6rem; align-items: baseline; }
+.search-results li:last-child { border-bottom: none; }
+.search-kind { font-size: .75rem; color: var(--color-muted); min-width: 7rem; }
+.search-results small { color: var(--color-muted); flex-basis: 100%; padding-left: 7.6rem; }
+
 /* Overview tiles */
 .tiles-title { font-size: 1rem; margin: 1.25rem 0 0; color: var(--color-muted); }
 .ref-list { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-top: .25rem; }
@@ -306,6 +316,17 @@ main:has(.print-view) { max-width: none; }
 .doc-sign-role { font-weight: 600; margin-bottom: 8mm; }
 .doc-sign p { margin: 1mm 0 6mm; font-size: 8.5pt; color: #555; }
 .doc-sign-line { border-bottom: .75pt solid #000; height: 9mm; }
+
+.net-svg { max-width: 100%; height: auto; }
+.net-svg .net-box { fill: #dce8f5; stroke: #1f4e79; }
+.net-svg .net-firewall, .net-svg .net-router { fill: #fde8e7; stroke: #b3261e; }
+.net-svg .net-patchPanel { fill: #eee; stroke: #666; }
+.net-svg .net-name { font: 600 11px system-ui, sans-serif; }
+.net-svg .net-kind { font: 9px system-ui, sans-serif; fill: #555; }
+.net-svg .net-vlans { font: 9px system-ui, sans-serif; fill: #1f4e79; }
+.net-svg .net-line { stroke: #333; stroke-width: 2; }
+.net-svg .net-line-panel { stroke: #888; stroke-width: 1.2; stroke-dasharray: 4 3; }
+.net-svg .net-link-label { font: 9px system-ui, sans-serif; fill: #333; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
 
 @page { size: A4; margin: 18mm 15mm 16mm; @bottom-right { content: "Seite " counter(page) " von " counter(pages); font-size: 8pt; color: #555; } @top-left { font-size: 8pt; color: #555; } }
 @page :first { @top-left { content: none; } @bottom-right { content: none; } }

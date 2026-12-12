@@ -11,6 +11,7 @@
 import { esc, raw, table, facts, section, chapter, formatDate } from './blocks.js';
 import { findingsChapter, assemble } from './common.js';
 import { rackSvg } from './rackSvg.js';
+import { networkDiagramSvg } from './networkDiagram.js';
 import { occupiedUnits } from '../logic/rack.js';
 import { parseIPv4 } from '../logic/ip.js';
 import { buildCablingIndex, tracePath, portLabel } from '../logic/pathTrace.js';
@@ -171,8 +172,10 @@ export function buildTechnicalDocument(data, options = {}) {
       (scoped.port ?? []).filter((p) => p.networkId === n.id).length,
       (scoped.port ?? []).filter((p) => (p.taggedNetworkIds ?? []).includes(n.id)).length,
     ]);
+    const diagram = networkDiagramSvg(scoped);
     chapters.push(chapter('networks', '4', 'Netze',
-      table(['Netz', 'VLAN', 'Adressbereich', 'Zweck', 'Feste IPs', 'Ports ungetaggt', 'Ports getaggt'], rows, { empty: 'Keine Netze erfasst.' })));
+      (diagram ? section('Netzplan', `<p class="doc-muted">Firewalls und Router oben, darunter Core- und Access-Switches, unten die Patchfelder. In jedem Gerät die VLANs seiner Ports.</p><div class="doc-graph">${diagram}</div>`) : '')
+      + section('Netzübersicht', table(['Netz', 'VLAN', 'Adressbereich', 'Zweck', 'Feste IPs', 'Ports ungetaggt', 'Ports getaggt'], rows, { empty: 'Keine Netze erfasst.' }))));
   }
 
   // ---------- 5 IP-Plan ----------

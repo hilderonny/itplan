@@ -40,11 +40,12 @@ import contracts from './pages/contracts.js';
 import documents from './pages/documents.js';
 import acceptanceTests from './pages/acceptance-tests.js';
 import openItems from './pages/open-items.js';
+import search from './pages/search.js';
 import glossary from './glossary.js';
 
 /** Table of contents: chapters with their pages, in reading order. */
 export const CHAPTERS = [
-  { title: 'Grundlagen', pages: [project, progress, choiceLists] },
+  { title: 'Grundlagen', pages: [project, progress, search, choiceLists] },
   { title: 'Räumlichkeiten und Hardware', pages: [sitesRooms, racks, devices, ports] },
   { title: 'Verkabelung', pages: [patchPanels, outlets, cabling, pathTracing] },
   { title: 'Netze', pages: [networks, ipAddresses] },

@@ -523,6 +523,7 @@ try {
     check(await page.locator('[data-test=document] h2', { hasText: title }).count() === 1, `document chapter „${title}“`);
   }
   check(await page.locator('[data-test=document] svg.rack-svg').count() === 1, 'document contains rack view');
+  check(await page.locator('[data-test=document] svg.net-svg').count() === 1, 'document contains network diagram');
   check(await visible(page, '[data-test=document] >> text=Patchfeld PF-01, Port 7 (Vorderseite): kein Kabel'), 'patch list marks broken path');
   await page.screenshot({ path: join(OUTPUT, 'document.png') });
   await page.emulateMedia({ media: 'print' });
@@ -566,6 +567,16 @@ try {
   check(!(await page.locator('[data-test=nav-contact]').isVisible()), 'collapsed section hides after leaving it');
   await page.click('[data-test=nav-section-Organisation]');
   check(await page.locator('[data-test=nav-contact]').isVisible(), 'all sections open again');
+
+  // project search (stage 6)
+  await page.fill('[data-test=nav-search]', 'SB-R250-11');
+  await page.press('[data-test=nav-search]', 'Enter');
+  await page.waitForSelector('[data-test=search-page]');
+  check(await visible(page, '[data-test=search-results] >> text=SRV-01'), 'search finds device by serial number');
+  check(await visible(page, '[data-test=search-results] >> text=Seriennummer: SB-R250-11'), 'search shows the matching field');
+  await page.fill('[data-test=search-input]', 'dateiserver restore');
+  check(await visible(page, '[data-test=search-results] >> text=Restore Dateiserver'), 'search with several words');
+  await page.screenshot({ path: join(OUTPUT, 'search.png'), fullPage: true });
 
   // 9h. Progress (stage 4): traffic lights, accept a finding, tasks
   await page.click('[data-test=nav-progress]');

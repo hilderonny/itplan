@@ -46,11 +46,11 @@ components (UI, German texts) ──► js/model/* (entity definitions, project 
 | `js/data/transfer.js` | export / import analysis / import |
 | `js/data/migration.js` | JSON schema migrations |
 | `js/data/integrity.js` | deletion planning from `REFERENCES` (pure) |
-| `js/model/` | entity definitions, project context, choice list cache, formatting |
+| `js/model/` | entity definitions, project context, choice list cache, formatting, `search.js` (project search, pure) |
 | `js/logic/` | pure domain logic: `ip`, `rack`, `bulk` (ranges, port numbers), `pathTrace` (cable path tracing), `rules` (rule catalogue), `progress` (percentages, traffic lights, default tasks) |
 | `js/components/` | page and widget components |
 | `js/util/` | small helpers (download) |
-| `js/documents/` | print documents: `blocks.js` (escaped HTML building blocks), `common.js` (findings chapter, assemble, lookups, formatMinutes, start order), `rackSvg.js`, `dependencyGraph.js`, one module per document (`technical.js`, `operations.js`, `security.js`, `organisation.js`, `acceptance.js`), `titles.js` (record names) — pure functions |
+| `js/documents/` | print documents: `blocks.js` (escaped HTML building blocks), `common.js` (findings chapter, assemble, lookups, formatMinutes, start order), `rackSvg.js`, `dependencyGraph.js`, one module per document (`technical.js`, `operations.js`, `security.js`, `organisation.js`, `acceptance.js`), `titles.js` (record names), `networkDiagram.js` — pure functions |
 | `js/help/` | help system: `index.js` (registry, `getHelp`, `searchHelp`), `pages/*.js` (one page each), `glossary.js` |
 | `examples/` | `build-example.mjs` → `beispielprojekt.json` (stable ids) |
 | `tests/unit.mjs` | Node tests for pure logic |
