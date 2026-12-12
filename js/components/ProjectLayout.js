@@ -94,6 +94,7 @@ export default {
           <a :href="link.print(ctx.projectId, 'operations')" data-test="nav-doc-operations">Betriebshandbuch</a>
           <a :href="link.print(ctx.projectId, 'security')" data-test="nav-doc-security">Sicherheit und Notfall</a>
           <a :href="link.print(ctx.projectId, 'organisation')" data-test="nav-doc-organisation">Organisatorisches</a>
+          <a :href="link.print(ctx.projectId, 'acceptance')" data-test="nav-doc-acceptance">Abnahme und Abschluss</a>
         </div>
       </aside>
       <div class="project-page">

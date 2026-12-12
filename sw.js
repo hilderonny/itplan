@@ -9,7 +9,7 @@
  *   - add new files to FILES (otherwise they are missing offline)
  * tests/e2e.mjs checks that every app file is listed here.
  */
-const CACHE_VERSION = 18;
+const CACHE_VERSION = 19;
 const CACHE_NAME = `itplan-v${CACHE_VERSION}`;
 
 // Paths relative to this file (works under any sub-path, e.g. /itplan/).
@@ -46,6 +46,8 @@ const FILES = [
   'js/documents/operations.js',
   'js/documents/security.js',
   'js/documents/organisation.js',
+  'js/documents/acceptance.js',
+  'js/documents/titles.js',
   'js/help/index.js',
   'js/help/glossary.js',
   'js/help/pages/project.js',

@@ -10,7 +10,7 @@ _Update at the end of every session. Newest information first._
 | 3 | First document: technical documentation incl. rack view and patch list | **done** |
 | 4 | Progress: rule catalogue, manual tasks, traffic-light overview | **done** |
 | 5 | Operations, security, organisation: remaining entities, help pages, documents | **done** |
-| 6 | Acceptance and polish: tests, open items, handover protocol, network diagram, search | **in progress** (6a done) |
+| 6 | Acceptance and polish: tests, open items, handover protocol, network diagram, search | **in progress** (6a, 6b done) |
 
 ## Stage 2 plan (sub-steps, each tested and pushed to main)
 - **2a – done:** generic entity model (`js/model/entities.js`) + `EntityList`/`EntityForm`; project frame with area navigation and overview; sites, rooms, racks (height-unit table), devices (copy as template), networks, IP addresses with warnings (CIDR, duplicate IP/VLAN, rack overlap/out of range); deletion rules (`REFERENCES` in schema.js, `js/data/integrity.js`); choice list editor `#/lists`; example project builder; `tests/unit.mjs`.
@@ -60,7 +60,8 @@ _Update at the end of every session. Newest information first._
 
 ## Stage 6 progress
 - **6a – done:** entities acceptanceTest (name, kind ⟨testKind⟩, ref device/service, date, result `select` passed/limited/failed, evidence) and openItem (description, ref polyRef over many stores, responsibleContactId, dueDate, status `select`); new field type `select` (fixed options, `TEST_RESULTS`/`OPEN_ITEM_STATUS` in schema.js); choice list `testKind` added to existing DBs by `repo.ensureDefaultChoiceLists()` at start; rules open-item-owner (spec), tests-exist, failed-test-open-item, service-tested; nav group „Abnahme“; help pages acceptance-tests, open-items; example: 6 tests (1 limited, 1 failed), 4 open items.
-- **6b – next:** document „Abnahme und Abschluss“ with handover protocol. **6c:** network diagram, project search.
+- **6b – done:** document „Abnahme und Abschluss“ (`js/documents/acceptance.js`): test protocols, open/done items (overdue and missing owner marked), progress per area + checklist, handover protocol (handed-over documents with version, summary, two signature blocks, remarks), open findings. `js/documents/titles.js` = record names for documents (no UI dependency).
+- **6c – next:** network diagram in the technical documentation, project search.
 
 ## Next steps (stage 6: acceptance and polish)
 - Entities acceptanceTest (kind, date, result, evidence; device or service) and openItem (description, responsible contact, due date, status; reference to any record) with UI + help pages; openItem needs a polyRef over all stores.

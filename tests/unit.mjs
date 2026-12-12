@@ -24,6 +24,7 @@ import { buildSecurityDocument } from '../js/documents/security.js';
 import { buildOrganisationDocument } from '../js/documents/organisation.js';
 import { dependencyLevels, dependencyGraphSvg } from '../js/documents/dependencyGraph.js';
 import { formatMinutes } from '../js/documents/common.js';
+import { buildAcceptanceDocument } from '../js/documents/acceptance.js';
 import { buildCablingIndex, tracePath, reversePath, portLabel, endsAtPassive } from '../js/logic/pathTrace.js';
 
 let failures = 0;
@@ -380,6 +381,15 @@ test('security and organisation documents from the example project', () => {
   const org = buildOrganisationDocument(example, { date: '2026-12-11' });
   assert.ok(org.html.includes('31.01.2027 (in 51 Tagen)'));
   assert.ok(org.html.includes('Warnung: USV-01: kein Wartungs- oder Supportvertrag.'));
+});
+test('acceptance document from the example project', () => {
+  const doc = buildAcceptanceDocument(example, { date: '2026-12-12' });
+  assert.deepEqual(doc.chapters.map((c) => c.id), ['tests', 'openitems', 'status', 'protocol', 'findings']);
+  assert.ok(doc.html.includes('6 Tests: 4 bestanden, 1 mit Einschränkungen, 1 nicht bestanden.'));
+  assert.ok(doc.html.includes('01.12.2026 (überfällig)'));
+  assert.ok(doc.html.includes('Test Restore Dateiserver'));
+  assert.ok(doc.html.includes('Offene Punkte bei Übergabe: 3'));
+  assert.equal((doc.html.match(/class="doc-sign"/g) ?? []).length, 2);
 });
 test('dependency graph levels and cycles', () => {
   const services = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B', dependsOnIds: ['a'] }, { id: 'c', name: 'C', dependsOnIds: ['b', 'a'] }];

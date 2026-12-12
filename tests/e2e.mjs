@@ -535,6 +535,7 @@ try {
     ['operations', 'Betriebshandbuch', 'Startreihenfolge und Wiederanlauf'],
     ['security', 'Sicherheit und Notfall', 'Berechtigungskonzept'],
     ['organisation', 'Organisatorisches', 'Kontakt- und Eskalationsliste'],
+    ['acceptance', 'Abnahme und Abschluss', 'Übergabeprotokoll'],
   ]) {
     await page.click('text=← Zurück zum Projekt');
     await page.click(`[data-test=nav-doc-${doc}]`);

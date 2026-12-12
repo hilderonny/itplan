@@ -1,8 +1,8 @@
 /** Help page: Betriebshandbuch, Sicherheit und Notfall, Organisatorisches. */
 export default {
   id: 'documents',
-  title: 'Betriebshandbuch, Sicherheit und Organisatorisches',
-  what: 'Neben der Technischen Dokumentation erzeugt die Anwendung drei weitere Dokumente für die Übergabe: das Betriebshandbuch (Dienste, Abhängigkeiten, Startreihenfolge, Backup-Konzept, Monitoring, Runbooks), „Sicherheit und Notfall“ (Berechtigungskonzept, Notfallszenarien mit RTO/RPO, Notfallkontakte, Wiederanlauf) und „Organisatorisches“ (Kontakt- und Eskalationsliste, Verträge und Laufzeiten, SLAs). Alle werden bei jedem Öffnen frisch aus den Daten erzeugt.',
+  title: 'Betriebshandbuch, Sicherheit, Organisatorisches, Abnahme',
+  what: 'Neben der Technischen Dokumentation erzeugt die Anwendung drei weitere Dokumente für die Übergabe: das Betriebshandbuch (Dienste, Abhängigkeiten, Startreihenfolge, Backup-Konzept, Monitoring, Runbooks), „Sicherheit und Notfall“ (Berechtigungskonzept, Notfallszenarien mit RTO/RPO, Notfallkontakte, Wiederanlauf) „Organisatorisches“ (Kontakt- und Eskalationsliste, Verträge und Laufzeiten, SLAs) und „Abnahme und Abschluss“ (Testprotokolle, offene Punkte, Abschlussaufgaben und Übergabeprotokoll mit Unterschriftsfeldern). Alle werden bei jedem Öffnen frisch aus den Daten erzeugt.',
   when: [
     'Zur Übergabe an den Betrieb, zusammen mit der Technischen Dokumentation.',
     '„Sicherheit und Notfall“ zusätzlich ausgedruckt an einem Ort aufbewahren, der auch bei einem Ausfall der IT erreichbar ist.',

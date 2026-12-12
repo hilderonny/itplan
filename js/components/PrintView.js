@@ -20,6 +20,7 @@ import { buildTechnicalDocument } from '../documents/technical.js';
 import { buildOperationsManual } from '../documents/operations.js';
 import { buildSecurityDocument } from '../documents/security.js';
 import { buildOrganisationDocument } from '../documents/organisation.js';
+import { buildAcceptanceDocument } from '../documents/acceptance.js';
 
 /** Quotes a text for use as CSS string (content: "…"). */
 function cssString(text) {
@@ -32,6 +33,7 @@ export const DOCUMENTS = {
   operations: { title: 'Betriebshandbuch', helpId: 'documents', build: buildOperationsManual },
   security: { title: 'Sicherheit und Notfall', helpId: 'documents', build: buildSecurityDocument },
   organisation: { title: 'Organisatorisches', helpId: 'documents', build: buildOrganisationDocument },
+  acceptance: { title: 'Abnahme und Abschluss', helpId: 'documents', build: buildAcceptanceDocument },
 };
 
 export default {

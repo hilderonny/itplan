@@ -30,6 +30,7 @@ export const SEVERITIES = {
   hint: { label: 'Hinweis', rank: 1 },
 };
 
+/** Status of a manual task (same values as open items). */
 export const TASK_STATUS = [
   { value: 'open', label: 'offen' },
   { value: 'inProgress', label: 'in Arbeit' },
