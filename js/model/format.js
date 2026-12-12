@@ -25,6 +25,7 @@ export function displayValue(store, key, record, byId) {
   if (!f || value === null || value === undefined || value === '' || (Array.isArray(value) && !value.length)) return '';
   switch (f.type) {
     case 'choice': return choiceLabel(f.list, value);
+    case 'select': return f.options.find((o) => o.value === value)?.label ?? value;
     case 'ref': return titleOf(f.store, byId.get(value), byId) || '(gelöscht)';
     case 'port': return titleOf('port', byId.get(value), byId) || '(gelöscht)';
     case 'refList': return value.map((id) => titleOf(f.store, byId.get(id), byId) || '(gelöscht)').join(', ');

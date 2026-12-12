@@ -16,7 +16,6 @@
  *       byId, today ('YYYY-MM-DD', injectable for tests).
  *
  * To add a rule: append it to RULES (keep ids stable), add a unit test.
- * Rules for the acceptance area (tests, open items) come in stage 6.
  *
  * Device type groups refer to the default values of the choice list
  * `deviceType`; entries added by users are not classified.
@@ -390,6 +389,49 @@ export const RULES = [
         if (!c.endDate) findings.push(finding('contract', c.id, `Vertrag ${c.name}: kein Enddatum.`));
       }
       return { checked: contracts.length, findings };
+    },
+  },
+
+  // ---------- Abnahme und Abschluss ----------
+  {
+    id: 'open-item-owner', area: 'acceptance', severity: 'warning', helpId: 'open-items',
+    title: 'Offener Punkt ohne Verantwortlichen oder überfällig',
+    check(data, ctx) {
+      const items = (data.openItem ?? []).filter((i) => i.status !== 'done');
+      const findings = [];
+      for (const i of items) {
+        const text = String(i.description ?? '').split('\n')[0].slice(0, 60);
+        if (!i.responsibleContactId) findings.push(finding('openItem', i.id, `Offener Punkt „${text}“: kein Verantwortlicher.`));
+        if (i.dueDate && i.dueDate < ctx.today) findings.push(finding('openItem', i.id, `Offener Punkt „${text}“: seit ${i.dueDate.split('-').reverse().join('.')} überfällig.`));
+      }
+      return { checked: items.length, findings };
+    },
+  },
+  {
+    id: 'tests-exist', area: 'acceptance', severity: 'warning', helpId: 'acceptance-tests',
+    title: 'Keine Abnahmetests dokumentiert',
+    check(data) {
+      if (!(data.service ?? []).length && !(data.device ?? []).length) return { checked: 0, findings: [] };
+      const p = data.project?.[0];
+      return { checked: 1, findings: (data.acceptanceTest ?? []).length ? [] : [finding('project', p?.id, 'Es sind noch keine Abnahmetests dokumentiert.')] };
+    },
+  },
+  {
+    id: 'failed-test-open-item', area: 'acceptance', severity: 'warning', helpId: 'acceptance-tests',
+    title: 'Nicht bestandener Test ohne offenen Punkt',
+    check(data) {
+      const failed = sorted(data.acceptanceTest).filter((t) => t.result && t.result !== 'passed');
+      const covered = new Set((data.openItem ?? []).filter((i) => i.refType === 'acceptanceTest').map((i) => i.refId));
+      return { checked: failed.length, findings: failed.filter((t) => !covered.has(t.id)).map((t) => finding('acceptanceTest', t.id, `Test „${t.name}“ ${t.result === 'failed' ? 'nicht bestanden' : 'mit Einschränkungen'}, aber kein offener Punkt dazu.`)) };
+    },
+  },
+  {
+    id: 'service-tested', area: 'acceptance', severity: 'hint', helpId: 'acceptance-tests',
+    title: 'Dienst ohne bestandenen Test',
+    check(data) {
+      const services = sorted(data.service);
+      const passed = new Set((data.acceptanceTest ?? []).filter((t) => t.refType === 'service' && t.result === 'passed').map((t) => t.refId));
+      return { checked: services.length, findings: services.filter((x) => !passed.has(x.id)).map((x) => finding('service', x.id, `Dienst ${x.name}: kein bestandener Test.`)) };
     },
   },
 ];

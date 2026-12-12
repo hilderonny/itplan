@@ -12,6 +12,7 @@
  *            service); stored in the record fields refType + refId
  *   refList – array of ids of records in `store` (e.g. covered devices)
  *   lines  – array of texts, edited as one line per entry (e.g. steps)
+ *   select – fixed `options: [{value, label}]` (status values the program relies on)
  * Optional field properties: required, default, hint (German help text
  * shown below the field), placeholder, min, max, listLabel (short column
  * header in lists), createOnly (only asked when creating; not stored on the
@@ -44,6 +45,7 @@ import { placementWarnings } from '../logic/rack.js';
 import { expandRange, parseConnectors } from '../logic/bulk.js';
 import { portLabel } from '../logic/pathTrace.js';
 import { createPassivePorts } from '../data/repository.js';
+import { TEST_RESULTS, OPEN_ITEM_STATUS } from '../data/schema.js';
 
 /** Warnings for anything placed in a rack (devices and patch panels). */
 function rackWarnings(record, ctx) {
@@ -146,6 +148,8 @@ export const ENTITIES = {
       { store: 'backupJob', field: 'refId', polymorphic: true },
       { store: 'monitoringCheck', field: 'refId', polymorphic: true },
       { store: 'permission', field: 'refId', polymorphic: true },
+      { store: 'acceptanceTest', field: 'refId', polymorphic: true },
+      { store: 'openItem', field: 'refId', polymorphic: true },
     ],
     beforeSave(record) {
       // The room of a racked device follows from the rack (store each fact once).
@@ -255,6 +259,8 @@ export const ENTITIES = {
       { store: 'runbook', field: 'refId', polymorphic: true },
       { store: 'sla', field: 'serviceId' },
       { store: 'permission', field: 'refId', polymorphic: true },
+      { store: 'acceptanceTest', field: 'refId', polymorphic: true },
+      { store: 'openItem', field: 'refId', polymorphic: true },
     ],
     suggestions: (r) => [
       { text: 'Dienst angelegt: Monitoring-Check anlegen?', store: 'monitoringCheck', preset: { refType: 'service', refId: r.id } },
@@ -383,7 +389,7 @@ export const ENTITIES = {
         hint: '1 = erster Ansprechpartner bei Störungen, 2 = nächste Stufe usw. Leer = keine Eskalation.' },
     ],
     columns: ['name', 'company', 'role', 'phone', 'escalationLevel'],
-    children: [{ store: 'contract', field: 'contactId' }],
+    children: [{ store: 'contract', field: 'contactId' }, { store: 'openItem', field: 'responsibleContactId' }],
     warnings(record) {
       return record.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(record.email) ? ['Die E-Mail-Adresse sieht nicht gültig aus.'] : [];
     },
@@ -430,6 +436,62 @@ export const ENTITIES = {
       { key: 'serviceTime', label: 'Servicezeit', type: 'text', placeholder: 'z. B. Mo–Fr 8–18 Uhr' },
     ],
     columns: ['serviceId', 'availabilityPercent', 'responseTime', 'serviceTime'],
+  },
+
+  // ---------- Acceptance (Abnahme) ----------
+  acceptanceTest: {
+    helpId: 'acceptance-tests',
+    label: 'Test',
+    labelPlural: 'Tests',
+    title: (r) => r.name,
+    parents: [{ field: 'refId', typeField: 'refType' }],
+    fields: [
+      { key: 'name', label: 'Bezeichnung', type: 'text', required: true, placeholder: 'z. B. Failover Core-Switch, Restore Dateiserver' },
+      { key: 'kind', label: 'Art', type: 'choice', list: 'testKind' },
+      { key: 'ref', label: 'Getestet', listLabel: 'Bezug', type: 'polyRef', stores: ['device', 'service'] },
+      { key: 'date', label: 'Datum', type: 'date' },
+      { key: 'result', label: 'Ergebnis', type: 'select', options: TEST_RESULTS, default: 'passed' },
+      { key: 'evidence', label: 'Nachweis', type: 'text', placeholder: 'z. B. Protokoll „Test-07.pdf“, Screenshot im Projektordner' },
+    ],
+    columns: ['name', 'kind', 'ref', 'date', 'result'],
+    children: [{ store: 'openItem', field: 'refId', polymorphic: true }],
+    sortKey: (r) => -Date.parse(r.date || '1970-01-01'),
+    warnings(record) {
+      const warnings = [];
+      if (record.result !== 'passed' && !record.note) warnings.push('Bitte in der Notiz beschreiben, was nicht funktioniert hat, und einen offenen Punkt anlegen.');
+      if (!record.date) warnings.push('Ohne Datum ist der Test nicht nachvollziehbar.');
+      return warnings;
+    },
+    suggestions: (r) => (r.result !== 'passed'
+      ? [{ text: 'Test nicht bestanden: offenen Punkt anlegen?', store: 'openItem', preset: { refType: 'acceptanceTest', refId: r.id } }]
+      : []),
+  },
+
+  openItem: {
+    helpId: 'open-items',
+    label: 'Offener Punkt',
+    labelPlural: 'Offene Punkte',
+    title: (r) => r.description,
+    parents: [{ field: 'refId', typeField: 'refType' }],
+    fields: [
+      { key: 'description', label: 'Beschreibung', type: 'textarea', required: true, placeholder: 'Was ist noch zu tun?' },
+      { key: 'ref', label: 'Betrifft', listLabel: 'Betrifft', type: 'polyRef',
+        stores: ['device', 'service', 'site', 'room', 'rack', 'patchPanel', 'outlet', 'network', 'backupJob', 'monitoringCheck',
+          'runbook', 'permission', 'emergencyScenario', 'contract', 'acceptanceTest'] },
+      { key: 'responsibleContactId', label: 'Verantwortlich', type: 'ref', store: 'contact' },
+      { key: 'dueDate', label: 'Fällig am', listLabel: 'Fällig', type: 'date' },
+      { key: 'status', label: 'Status', type: 'select', options: OPEN_ITEM_STATUS, default: 'open' },
+    ],
+    columns: ['description', 'ref', 'responsibleContactId', 'dueDate', 'status'],
+    sortKey: (r) => (r.status === 'done' ? 1e15 : 0) + Date.parse(r.dueDate || '2999-12-31'),
+    warnings(record) {
+      const warnings = [];
+      if (record.status !== 'done') {
+        if (!record.responsibleContactId) warnings.push('Ohne Verantwortlichen wird der Punkt leicht vergessen.');
+        if (record.dueDate && record.dueDate < new Date().toISOString().slice(0, 10)) warnings.push('Der Punkt ist überfällig.');
+      }
+      return warnings;
+    },
   },
 
   network: {
@@ -487,6 +549,7 @@ export const NAV_GROUPS = [
   { title: 'Betrieb', stores: ['service', 'backupJob', 'monitoringCheck', 'runbook'] },
   { title: 'Sicherheit und Notfall', stores: ['permission', 'emergencyScenario'] },
   { title: 'Organisation', stores: ['contact', 'contract', 'sla'] },
+  { title: 'Abnahme', stores: ['acceptanceTest', 'openItem'] },
 ];
 
 /** All editable areas, in navigation order. */
@@ -511,6 +574,7 @@ export const CHOICE_LIST_LABELS = {
   cableCategory: 'Kabelkategorien',
   cableColor: 'Kabelfarben',
   contractKind: 'Vertragsarten',
+  testKind: 'Testarten',
 };
 
 /** Returns the field definition `key` of entity `store`. */

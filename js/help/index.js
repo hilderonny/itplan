@@ -38,6 +38,8 @@ import emergency from './pages/emergency.js';
 import contacts from './pages/contacts.js';
 import contracts from './pages/contracts.js';
 import documents from './pages/documents.js';
+import acceptanceTests from './pages/acceptance-tests.js';
+import openItems from './pages/open-items.js';
 import glossary from './glossary.js';
 
 /** Table of contents: chapters with their pages, in reading order. */
@@ -49,6 +51,7 @@ export const CHAPTERS = [
   { title: 'Betrieb', pages: [services, backups, monitoring, runbooks] },
   { title: 'Sicherheit und Notfall', pages: [permissions, emergency] },
   { title: 'Organisation', pages: [contacts, contracts] },
+  { title: 'Abnahme', pages: [acceptanceTests, openItems] },
   { title: 'Dokumente', pages: [technicalDocumentation, documents] },
 ];
 

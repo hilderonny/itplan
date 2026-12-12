@@ -460,6 +460,28 @@ try {
   await page.waitForSelector('[data-test=form-service]');
   check(await page.locator('[data-test=reflist-dependsOnIds] .chip').count() === 0, 'dependency to deleted service cleared');
 
+  // 9j. Acceptance (stage 6): failed test → suggestion → open item with preset reference
+  await page.click('[data-test=nav-acceptanceTest]');
+  await page.click('[data-test=new-acceptanceTest]');
+  await page.waitForSelector('[data-test=form-acceptanceTest] >> text=anlegen');
+  await page.fill('input[name=name]', 'Failover Test');
+  await choose(page, 'ref', 'SW-T1', 'Gerät SW-T1 (RK-T1)');
+  await page.fill('input[name=date]', '2026-12-10');
+  await page.selectOption('select[name=result]', 'failed');
+  check(await visible(page, '[data-test=warnings] >> text=offenen Punkt anlegen'), 'failed test asks for a note');
+  await page.click('[data-test=save]');
+  await page.click('[data-test=suggestions] >> text=offenen Punkt anlegen?');
+  await page.waitForSelector('[data-test=form-openItem] >> text=anlegen');
+  const presetRef = await page.inputValue('[data-test=combo-ref]');
+  check(presetRef.startsWith('Test Failover Test'), `open item preset with the test (${presetRef})`);
+  await page.fill('textarea[name=description]', 'Failover nachbessern');
+  check(await visible(page, '[data-test=warnings] >> text=Ohne Verantwortlichen'), 'open item without responsible warns');
+  await page.selectOption('select[name=responsibleContactId]', { label: 'Systemhaus' });
+  await page.click('[data-test=save]');
+  await page.waitForSelector('[data-test=saved]');
+  await page.click('.breadcrumb >> text=Test Failover Test');
+  check(await visible(page, '[data-test=list-openItem] table.list >> text=Failover nachbessern'), 'test page lists its open item');
+
   // 9. Example project imports
   await importFile(page, EXAMPLE);
   await page.click('[data-test=import-confirm]');

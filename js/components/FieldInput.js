@@ -7,6 +7,9 @@
  * Port and polyRef fields use ComboBox (type to search and choose).
  * refList: list of chosen records as chips plus a ComboBox to add more.
  * lines: textarea, one entry per line, value is an array of strings.
+ * select: fixed options from the definition (`options: [{value, label}]`),
+ *   for values the program relies on (e.g. status); configurable values
+ *   use `choice` lists instead.
  */
 import { computed } from 'vue';
 import { choices } from '../model/choices.js';
@@ -50,6 +53,9 @@ export default {
       :value="modelValue ?? ''" @input="onNumber" :min="field.min" :max="field.max">
     <input v-else-if="field.type === 'date'" :id="inputId" :name="field.key" type="date" v-model="value">
     <input v-else-if="field.type === 'checkbox'" :id="inputId" :name="field.key" type="checkbox" v-model="value">
+    <select v-else-if="field.type === 'select'" :id="inputId" :name="field.key" v-model="value">
+      <option v-for="o in field.options" :key="o.value" :value="o.value">{{ o.label }}</option>
+    </select>
     <select v-else-if="field.type === 'choice'" :id="inputId" :name="field.key" v-model="value">
       <option :value="''">– bitte wählen –</option>
       <option v-for="e in choiceEntries" :key="e.value" :value="e.value">{{ e.label }}</option>

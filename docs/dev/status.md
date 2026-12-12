@@ -10,7 +10,7 @@ _Update at the end of every session. Newest information first._
 | 3 | First document: technical documentation incl. rack view and patch list | **done** |
 | 4 | Progress: rule catalogue, manual tasks, traffic-light overview | **done** |
 | 5 | Operations, security, organisation: remaining entities, help pages, documents | **done** |
-| 6 | Acceptance and polish: tests, open items, handover protocol, network diagram, search | next |
+| 6 | Acceptance and polish: tests, open items, handover protocol, network diagram, search | **in progress** (6a done) |
 
 ## Stage 2 plan (sub-steps, each tested and pushed to main)
 - **2a – done:** generic entity model (`js/model/entities.js`) + `EntityList`/`EntityForm`; project frame with area navigation and overview; sites, rooms, racks (height-unit table), devices (copy as template), networks, IP addresses with warnings (CIDR, duplicate IP/VLAN, rack overlap/out of range); deletion rules (`REFERENCES` in schema.js, `js/data/integrity.js`); choice list editor `#/lists`; example project builder; `tests/unit.mjs`.
@@ -57,6 +57,10 @@ _Update at the end of every session. Newest information first._
 - **5a – done:** entities service, backupJob, monitoringCheck, runbook, permission, emergencyScenario, contact, contract, sla with UI (entities.js, grouped `NAV_GROUPS`), new field types `polyRef` (refType/refId, ComboBox over devices + services), `refList` (chips + ComboBox), `lines` (one entry per line → array); polymorphic child lists (`children[].polymorphic`); delete rules in REFERENCES; 8 help pages; follow-up suggestions (device → service/backup, service → monitoring/backup). New fields: contact.escalationLevel, contract.name, sla.serviceTime, emergencyScenario.name.
 - **5b – done:** 13 new rules (operations: server-backup, backup-restore-test, service-monitoring, service-start-order, runbook-steps; security: emergency-exists, emergency-rto-rpo, emergency-steps, admin-permission; organisation: device-contract, escalation-contact, contact-reachable, contract-partner). `evaluateRules(data, { today })` — pass a fixed date in tests. Example: 4 services, 4 backup jobs (Dateiserver restore test too old → red), 5 monitoring checks (DHCP missing), 2 runbooks, 6 permissions, 2 emergency scenarios, 4 contacts, 3 contracts (server contract ends 2027-01-31 → warnings near that date; USV without contract), 2 SLAs.
 - **5c – done:** documents Betriebshandbuch (services, SVG dependency graph, start order, backup concept with old restore tests marked, monitoring, runbooks), Sicherheit und Notfall (permission concept, emergency scenarios with RTO/RPO as hours/days, emergency contacts, restart order), Organisatorisches (escalation list, all contacts, contracts with ending-soon marks, SLAs); each ends with open findings of its area. Shared code in `js/documents/common.js`. Help page `documents`.
+
+## Stage 6 progress
+- **6a – done:** entities acceptanceTest (name, kind ⟨testKind⟩, ref device/service, date, result `select` passed/limited/failed, evidence) and openItem (description, ref polyRef over many stores, responsibleContactId, dueDate, status `select`); new field type `select` (fixed options, `TEST_RESULTS`/`OPEN_ITEM_STATUS` in schema.js); choice list `testKind` added to existing DBs by `repo.ensureDefaultChoiceLists()` at start; rules open-item-owner (spec), tests-exist, failed-test-open-item, service-tested; nav group „Abnahme“; help pages acceptance-tests, open-items; example: 6 tests (1 limited, 1 failed), 4 open items.
+- **6b – next:** document „Abnahme und Abschluss“ with handover protocol. **6c:** network diagram, project search.
 
 ## Next steps (stage 6: acceptance and polish)
 - Entities acceptanceTest (kind, date, result, evidence; device or service) and openItem (description, responsible contact, due date, status; reference to any record) with UI + help pages; openItem needs a polyRef over all stores.

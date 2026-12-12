@@ -251,6 +251,21 @@ add('contract', 'firmware', { name: 'Herstellersupport Switches', kind: 'support
 add('sla', 'FILE', { serviceId: services.FILE.id, availabilityPercent: 99.5, responseTime: '4 Stunden', serviceTime: 'Mo–Fr 8–18 Uhr' });
 add('sla', 'ERP', { serviceId: services.ERP.id, availabilityPercent: 99, responseTime: '8 Stunden', serviceTime: 'Mo–Fr 8–18 Uhr' });
 
+// ---------- Acceptance: tests and open items ----------
+const tests = {};
+for (const [key, name, kind, type, target, date, result, evidence, note] of [
+  ['fw-failover', 'Failover Internetanschluss', 'failover', 'device', 'FW-01', '2026-12-05', 'passed', 'Protokoll Test-01.pdf', ''],
+  ['core-uplink', 'Ausfall Uplink Access-Switch', 'failover', 'device', 'SW-ACC-01', '2026-12-05', 'passed', 'Protokoll Test-02.pdf', ''],
+  ['ad-login', 'Anmeldung an allen Arbeitsplätzen', 'function', 'service', 'AD', '2026-12-07', 'passed', 'Checkliste Arbeitsplätze', ''],
+  ['file-restore', 'Restore Dateiserver', 'restore', 'service', 'FILE', '2026-12-08', 'limited', 'Protokoll Test-04.pdf', 'Wiederherstellung dauerte 5 Stunden statt der geplanten 2 Stunden.'],
+  ['erp-load', 'Lasttest Warenwirtschaft', 'load', 'service', 'ERP', '2026-12-09', 'passed', 'Messprotokoll 50 parallele Nutzer', ''],
+  ['usv-test', 'USV-Abschalttest', 'failover', 'device', 'USV-01', '2026-12-10', 'failed', 'Protokoll Test-06.pdf', 'Server fahren nicht automatisch herunter, Abschaltsignal kommt nicht an.'],
+]) tests[key] = add('acceptanceTest', key, { name, kind, ...ref(type, target), date, result, evidence, note });
+add('openItem', 'restore-time', { description: 'Restore-Zeit Dateiserver auf unter 2 Stunden bringen (zweite NAS-Freigabe nutzen).', refType: 'acceptanceTest', refId: tests['file-restore'].id, responsibleContactId: contacts.hotline.id, dueDate: '2027-01-15', status: 'inProgress' });
+add('openItem', 'labels', { description: 'Beschriftung der Patchkabel im Rack RK-01 nachholen.', refType: 'rack', refId: rack.id, responsibleContactId: contacts.hotline.id, dueDate: '2026-12-01', status: 'open' });
+add('openItem', 'usv', { description: 'USV-Abschaltung der Server einrichten und erneut testen.', refType: 'acceptanceTest', refId: tests['usv-test'].id, responsibleContactId: null, dueDate: '2027-01-10', status: 'open' });
+add('openItem', 'ip-plan', { description: 'IP-Plan mit dem Betrieb abgestimmt und Reservierungen ergänzt.', refType: 'network', refId: networks.MGMT.id, responsibleContactId: contacts.lead.id, dueDate: '2026-11-30', status: 'done' });
+
 // ---------- Progress: checklist and an accepted finding ----------
 const doneTasks = {
   'Beschriftung vor Ort mit der Dokumentation abgeglichen': '2026-12-02',

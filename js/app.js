@@ -16,6 +16,7 @@ import ChoiceListEditor from './components/ChoiceListEditor.js';
 import HelpPage from './components/HelpPage.js';
 import PrintView from './components/PrintView.js';
 import { loadChoices } from './model/choices.js';
+import { ensureDefaultChoiceLists } from './data/repository.js';
 
 /** Route name → page component. */
 const PAGES = {
@@ -66,6 +67,7 @@ const App = {
 
 // Open (and if needed create/upgrade) the database before rendering.
 await openDb();
+await ensureDefaultChoiceLists();
 await loadChoices();
 createApp(App).mount('#app');
 

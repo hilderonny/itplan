@@ -11,7 +11,7 @@
  *     (see deletionPlan / removeWithDependents)
  */
 import { transaction, promisify } from './db.js';
-import { STORE_NAMES, CHOICE_LIST_STORE } from './schema.js';
+import { STORE_NAMES, CHOICE_LIST_STORE, DEFAULT_CHOICE_LISTS } from './schema.js';
 import { planDeletion, clearedRecords } from './integrity.js';
 import { DEFAULT_TASKS } from '../logic/progress.js';
 
@@ -317,6 +317,16 @@ export async function hasData() {
 /** Returns all choice lists (global, not project-bound). */
 export function listChoiceLists() {
   return transaction([CHOICE_LIST_STORE], 'readonly', (s) => promisify(s[CHOICE_LIST_STORE].getAll()));
+}
+
+/**
+ * Adds default choice lists that are missing in the database (e.g. lists
+ * introduced by a newer app version). Existing lists are never changed.
+ */
+export async function ensureDefaultChoiceLists() {
+  const existing = new Set((await listChoiceLists()).map((l) => l.id));
+  const missing = DEFAULT_CHOICE_LISTS.filter((l) => !existing.has(l.id));
+  if (missing.length) await putChoiceLists(missing);
 }
 
 /** Stores one choice list (insert or replace). */

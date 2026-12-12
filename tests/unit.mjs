@@ -246,6 +246,18 @@ test('example project: operations, security, organisation findings', () => {
     'SRV-02: Wartungsvertrag endet in 51 Tagen.', 'USV-01: kein Wartungs- oder Supportvertrag.']);
   assert.deepEqual(findingsOf(example, 'escalation-contact'), []);
 });
+test('example project: acceptance findings', () => {
+  assert.deepEqual(findingsOf(example, 'open-item-owner'), [
+    'Offener Punkt „Beschriftung der Patchkabel im Rack RK-01 nachholen.“: seit 01.12.2026 überfällig.',
+    'Offener Punkt „USV-Abschaltung der Server einrichten und erneut testen.“: kein Verantwortlicher.']);
+  assert.deepEqual(findingsOf(example, 'failed-test-open-item'), []);
+  assert.deepEqual(findingsOf(example, 'service-tested'), ['Dienst Dateiserver: kein bestandener Test.', 'Dienst DHCP: kein bestandener Test.']);
+  const data = structuredClone(example);
+  data.openItem = [];
+  assert.equal(findingsOf(data, 'failed-test-open-item').length, 2);
+  data.acceptanceTest = [];
+  assert.deepEqual(findingsOf(data, 'tests-exist'), ['Es sind noch keine Abnahmetests dokumentiert.']);
+});
 test('rules for stage 5 detect problems', () => {
   const data = structuredClone(example);
   data.backupJob = data.backupJob.filter((b) => b.refId !== data.device.find((d) => d.name === 'SRV-01').id);
@@ -315,7 +327,7 @@ test('every editable entity has a help page and valid parents', () => {
   }
 });
 test('every entity help id exists', () => {
-  const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists', 'technical-documentation', 'progress', 'services', 'backups', 'monitoring', 'runbooks', 'permissions', 'emergency', 'contacts', 'contracts', 'documents'];
+  const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists', 'technical-documentation', 'progress', 'services', 'backups', 'monitoring', 'runbooks', 'permissions', 'emergency', 'contacts', 'contracts', 'documents', 'acceptance-tests', 'open-items'];
   for (const id of ids) assert.ok(getHelp(id), id);
 });
 

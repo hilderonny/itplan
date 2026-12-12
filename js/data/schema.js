@@ -92,9 +92,16 @@ export const REFERENCES = [
   { store: 'emergencyScenario', field: 'serviceIds', target: 'service', many: true, onDelete: 'clear' },
   { store: 'contract', field: 'contactId', target: 'contact', onDelete: 'block' },
   { store: 'contract', field: 'deviceIds', target: 'device', many: true, onDelete: 'clear' },
+  { store: 'acceptanceTest', field: 'refId', target: 'device', when: { refType: 'device' }, onDelete: 'cascade' },
+  { store: 'acceptanceTest', field: 'refId', target: 'service', when: { refType: 'service' }, onDelete: 'cascade' },
+  { store: 'openItem', field: 'responsibleContactId', target: 'contact', onDelete: 'clear' },
+  // an open item survives the deletion of the record it refers to (the reference is emptied)
+  ...['site', 'room', 'rack', 'device', 'patchPanel', 'outlet', 'cable', 'network', 'ipAddress', 'service', 'backupJob',
+    'monitoringCheck', 'runbook', 'permission', 'emergencyScenario', 'contact', 'contract', 'sla', 'acceptanceTest'].map((target) => (
+    { store: 'openItem', field: 'refId', target, when: { refType: target }, onDelete: 'clear' })),
   // An accepted finding belongs to the record it is about.
   ...['site', 'room', 'rack', 'device', 'patchPanel', 'outlet', 'port', 'network', 'ipAddress', 'service', 'backupJob',
-    'monitoringCheck', 'runbook', 'permission', 'emergencyScenario', 'contact', 'contract', 'sla'].map((target) => (
+    'monitoringCheck', 'runbook', 'permission', 'emergencyScenario', 'contact', 'contract', 'sla', 'acceptanceTest', 'openItem'].map((target) => (
     { store: 'findingAcceptance', field: 'refId', target, when: { refType: target }, onDelete: 'cascade' })),
 ];
 
@@ -110,6 +117,20 @@ export const PROJECT_STATUS = [
   { value: 'implementation', label: 'Umsetzung' },
   { value: 'handedOver', label: 'Übergeben' },
   { value: 'operation', label: 'Im Betrieb' },
+];
+
+/** Results of an acceptance test (fixed: rules and documents rely on them). */
+export const TEST_RESULTS = [
+  { value: 'passed', label: 'bestanden' },
+  { value: 'limited', label: 'mit Einschränkungen' },
+  { value: 'failed', label: 'nicht bestanden' },
+];
+
+/** Status of an open item (fixed). */
+export const OPEN_ITEM_STATUS = [
+  { value: 'open', label: 'offen' },
+  { value: 'inProgress', label: 'in Arbeit' },
+  { value: 'done', label: 'erledigt' },
 ];
 
 /**
@@ -191,6 +212,18 @@ export const DEFAULT_CHOICE_LISTS = [
       { value: 'black', label: 'Schwarz' },
       { value: 'white', label: 'Weiß' },
       { value: 'orange', label: 'Orange' },
+    ],
+  },
+  {
+    id: 'testKind',
+    label: 'Testarten',
+    entries: [
+      { value: 'function', label: 'Funktionstest' },
+      { value: 'failover', label: 'Ausfall- / Redundanztest' },
+      { value: 'restore', label: 'Wiederherstellungstest' },
+      { value: 'load', label: 'Lasttest' },
+      { value: 'security', label: 'Sicherheitstest' },
+      { value: 'acceptance', label: 'Abnahmetest mit Betrieb' },
     ],
   },
   {

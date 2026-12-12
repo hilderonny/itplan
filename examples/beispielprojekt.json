@@ -5417,6 +5417,146 @@
         "serviceTime": "Mo–Fr 8–18 Uhr"
       }
     ],
+    "acceptanceTest": [
+      {
+        "id": "ae16a235-d63b-52bd-8cbe-22f3f8469d8c",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "Failover Internetanschluss",
+        "kind": "failover",
+        "refType": "device",
+        "refId": "7401e95a-bb40-5cdc-90ad-2b4befd80c76",
+        "date": "2026-12-05",
+        "result": "passed",
+        "evidence": "Protokoll Test-01.pdf"
+      },
+      {
+        "id": "e0b3d862-a6d3-598d-b92b-73be75cb7217",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "Ausfall Uplink Access-Switch",
+        "kind": "failover",
+        "refType": "device",
+        "refId": "beda5aa6-1978-5bc6-9a7e-291b42b106c9",
+        "date": "2026-12-05",
+        "result": "passed",
+        "evidence": "Protokoll Test-02.pdf"
+      },
+      {
+        "id": "006b9493-4e19-5385-983f-4823dd52bc3b",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "Anmeldung an allen Arbeitsplätzen",
+        "kind": "function",
+        "refType": "service",
+        "refId": "db280915-0a56-5f83-bb3f-32c51d470f4e",
+        "date": "2026-12-07",
+        "result": "passed",
+        "evidence": "Checkliste Arbeitsplätze"
+      },
+      {
+        "id": "eb232f79-b26b-50ba-aa0a-2e24ad3c0059",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "Wiederherstellung dauerte 5 Stunden statt der geplanten 2 Stunden.",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "Restore Dateiserver",
+        "kind": "restore",
+        "refType": "service",
+        "refId": "00b1654b-3706-5974-8574-38e5643a76db",
+        "date": "2026-12-08",
+        "result": "limited",
+        "evidence": "Protokoll Test-04.pdf"
+      },
+      {
+        "id": "da5d7945-82da-5a55-87b2-7d85013f213e",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "Lasttest Warenwirtschaft",
+        "kind": "load",
+        "refType": "service",
+        "refId": "b7ff56ba-1bdd-56b1-bcd5-8d6d78c21ed9",
+        "date": "2026-12-09",
+        "result": "passed",
+        "evidence": "Messprotokoll 50 parallele Nutzer"
+      },
+      {
+        "id": "b9b98d99-264a-582e-adb4-679eb3a94447",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "Server fahren nicht automatisch herunter, Abschaltsignal kommt nicht an.",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "USV-Abschalttest",
+        "kind": "failover",
+        "refType": "device",
+        "refId": "caa1d56d-a87a-536f-b269-2e5eed01d801",
+        "date": "2026-12-10",
+        "result": "failed",
+        "evidence": "Protokoll Test-06.pdf"
+      }
+    ],
+    "openItem": [
+      {
+        "id": "3d5fc3fc-63c5-56c2-a726-1bce9b8f1510",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "description": "Restore-Zeit Dateiserver auf unter 2 Stunden bringen (zweite NAS-Freigabe nutzen).",
+        "refType": "acceptanceTest",
+        "refId": "eb232f79-b26b-50ba-aa0a-2e24ad3c0059",
+        "responsibleContactId": "84bb58e9-4c6f-575c-8ec0-3fabd9480c3e",
+        "dueDate": "2027-01-15",
+        "status": "inProgress"
+      },
+      {
+        "id": "f721ad89-6e1b-55c5-b890-c5f135bf678a",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "description": "Beschriftung der Patchkabel im Rack RK-01 nachholen.",
+        "refType": "rack",
+        "refId": "71949265-e2ae-5035-a530-0102ead603b7",
+        "responsibleContactId": "84bb58e9-4c6f-575c-8ec0-3fabd9480c3e",
+        "dueDate": "2026-12-01",
+        "status": "open"
+      },
+      {
+        "id": "dd725ba3-ee3f-5f91-80de-c58cc7b29f55",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "description": "USV-Abschaltung der Server einrichten und erneut testen.",
+        "refType": "acceptanceTest",
+        "refId": "b9b98d99-264a-582e-adb4-679eb3a94447",
+        "responsibleContactId": null,
+        "dueDate": "2027-01-10",
+        "status": "open"
+      },
+      {
+        "id": "8503863f-7ae2-5847-952c-009a38d669f3",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "description": "IP-Plan mit dem Betrieb abgestimmt und Reservierungen ergänzt.",
+        "refType": "network",
+        "refId": "b58a0a0e-722c-5c0a-9727-36c7219fcfb1",
+        "responsibleContactId": "9d253555-39df-5740-b628-6aad3bf472ab",
+        "dueDate": "2026-11-30",
+        "status": "done"
+      }
+    ],
     "task": [
       {
         "id": "7fa77f8e-494c-5797-8cb5-b90c006f4cd7",
