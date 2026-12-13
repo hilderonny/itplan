@@ -11,8 +11,8 @@ _Update at the end of every session. Newest information first._
 | 4 | Progress: rule catalogue, manual tasks, traffic-light overview | **done** |
 | 5 | Operations, security, organisation: remaining entities, help pages, documents | **done** |
 | 6 | Acceptance and polish: tests, open items, handover protocol, network diagram, search | **done** |
-| 7 | Version number per document (instead of project-wide `documentVersion`) | open |
-| 8 | Power: UPS and power strips (PDU) in racks, feed source of each PDU | open |
+| 7 | Version number per document (instead of project-wide `documentVersion`) | **done** |
+| 8 | Power: UPS and power strips (PDU) in racks, feed source of each PDU | next |
 | 9 | Power: power supplies of rack devices and their PDU socket, rules, documents, NetBox export | open |
 
 ## Stage 2 plan (sub-steps, each tested and pushed to main)
@@ -77,8 +77,8 @@ _Update at the end of every session. Newest information first._
 - **CSV import (2026-12-13) built and removed again** at the user's request (they need export, not import). Do not reintroduce without asking.
 - **Data export (2026-12-13):** NetBox CSV (17 files in import order, ZIP) and German spreadsheet lists (devices, IPs, networks, ports, patch list, cables); help page `data-export`. Assumes NetBox 3.6/4.x column names (`role` not `device_role`; `mac_address` on interfaces may need adjusting for NetBox ≥ 4.2).
 
-## Stages 7–9 (requested 2026-12-13, not started) – design notes
-- **7 Version per document:** replace `project.documentVersion` by `project.documentVersions: { technical, operations, security, organisation, acceptance }` (keep `documentVersion` as fallback when reading → migration not required, but add a SCHEMA_VERSION migration if the old field is removed). Edit in Stammdaten (one field per document) or in the print toolbar? → prefer Stammdaten (stored data, documents only read). Handover protocol lists each document with its own version.
+## Stages 7–9 (requested 2026-12-13) – design notes
+- **7 Version per document – done:** `project.documentVersions` (five keys, ids = `DOCUMENT_LIST` in js/documents/common.js), edited in Stammdaten; `assemble({ docId })` prints the document's own version; handover protocol lists all versions in a table. No SCHEMA_VERSION change: older projects/exports with `documentVersion` are read via fallback and converted when the master data are saved. Example: versions 1.2 / 1.0 / 1.0 / 1.1 / 0.9.
 - **8 UPS and power strips:** UPS already exists as device type `ups`. New device type `pdu` („Steckdosenleiste“, via choice-list defaults version 3) or a separate entity `powerStrip`? → prefer device type + extra fields, so rack placement (rackPosition/heightUnits, 0 HE for vertical strips) and rack view work unchanged. New device fields (only shown for type pdu/ups via a field `showFor`/`visibleWhen` in entities.js): `socketCount`, `feedType` (`select`: `ups` / `mains` „normales Netz“ / `safeMains` „ausfallsicheres Hausnetz“), `feedUpsId` (ref device of type ups, when feedType = ups), `circuit` (Stromkreis/Sicherung, text). UPS fields: `capacityVA` / `capacityW`, `runtimeMinutes`. Help page „Stromversorgung“.
 - **9 Power supplies:** new store `powerSupply` (device's PSU): `deviceId`, `name` (PSU 1), `wattage`, `pduId` (ref device of type pdu), `socket` (number/label). Edited in a table on the device page (like PortTable). Delete rules: device → cascade; pdu → clear `pduId`. Rules: device in rack without PSU assignment (warning); two PSUs of one device on the same PDU or on PDUs with the same feed (warning — no redundancy); PDU socket used twice (error); sum of PSU wattage behind a UPS vs. UPS capacity (warning above 80 %). Documents: technical doc chapter „Stromversorgung“ (PDUs with feed, PSU table), rack view marks PDUs; operations/security docs: which services survive a mains outage (device behind UPS / safe mains). NetBox export: power panels/feeds (`dcim.powerpanel`, `dcim.powerfeed`), power ports (PSUs), power outlets (PDU sockets), power cables. Example project: 2 PDUs (A from USV-01, B from safe mains), servers with 2 PSUs on A and B.
 

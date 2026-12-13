@@ -3,7 +3,7 @@
  * Übergabeprotokoll mit Unterschriftsfeldern). Pure function.
  */
 import { esc, raw, table, facts, section, chapter, formatDate } from './blocks.js';
-import { findingsChapter, assemble, lookups } from './common.js';
+import { findingsChapter, assemble, lookups, DOCUMENT_LIST, documentVersion } from './common.js';
 import { evaluateRules } from '../logic/rules.js';
 import { computeProgress, AREAS, TASK_STATUS } from '../logic/progress.js';
 import { TEST_RESULTS, OPEN_ITEM_STATUS } from '../data/schema.js';
@@ -11,8 +11,6 @@ import { titleOfRecord } from './titles.js';
 
 const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
 const LIGHT = { red: 'rot', yellow: 'gelb', green: 'grün', none: '–' };
-/** Documents handed over together with this protocol. */
-const DOCUMENT_TITLES = ['Technische Dokumentation', 'Betriebshandbuch', 'Sicherheit und Notfall', 'Organisatorisches', 'Abnahme und Abschluss'];
 
 export function buildAcceptanceDocument(data, options = {}) {
   const label = options.label ?? ((list, value) => value ?? '');
@@ -56,18 +54,17 @@ export function buildAcceptanceDocument(data, options = {}) {
     + section('Checkliste', table(['Bereich', 'Aufgabe', 'Status', 'Erledigt am'], taskRows, { className: 'small', empty: 'Keine Aufgaben.' }))));
 
   // 4 Übergabeprotokoll
-  const version = options.version || project.documentVersion || '1.0';
   const signature = (role) => `<div class="doc-sign"><p class="doc-sign-role">${esc(role)}</p>
 <div class="doc-sign-line"></div><p>Name</p><div class="doc-sign-line"></div><p>Ort, Datum</p><div class="doc-sign-line"></div><p>Unterschrift</p></div>`;
   chapters.push(chapter('protocol', '4', 'Übergabeprotokoll',
     facts([['Projekt', project.name], ['Auftraggeber', project.headerText], ['Projektzeitraum', `${formatDate(project.startDate) || '…'} – ${formatDate(project.endDate) || '…'}`]])
-    + `<p>Die IT-Infrastruktur des oben genannten Projekts wird mit diesem Protokoll an den Betrieb übergeben. Übergeben werden die folgenden Dokumente in der Version ${esc(version)} (Stand ${esc(formatDate(options.date))}):</p>`
-    + `<ul>${DOCUMENT_TITLES.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`
+    + `<p>Die IT-Infrastruktur des oben genannten Projekts wird mit diesem Protokoll an den Betrieb übergeben. Übergeben werden die folgenden Dokumente (Stand ${esc(formatDate(options.date))}):</p>`
+    + table(['Dokument', 'Version'], DOCUMENT_LIST.map((d) => [d.title, documentVersion(project, d.id)]), { className: 'narrow' })
     + `<p>Abnahmetests: ${esc(tests.length ? counts : 'keine dokumentiert')}. Offene Punkte bei Übergabe: ${openItems.length}${openItems.length ? ' (siehe Kapitel 2); sie werden von den genannten Verantwortlichen bis zum jeweiligen Fälligkeitsdatum erledigt' : ''}. Gesamtfortschritt: ${progress.total.percent ?? '–'} %.</p>`
     + '<p>Mit der Unterschrift bestätigen beide Seiten die Übergabe im beschriebenen Zustand.</p>'
     + `<div class="doc-signatures">${signature('Übergebend (Projekt)')}${signature('Übernehmend (Betrieb)')}</div>`
     + '<p class="doc-muted">Bemerkungen:</p><div class="doc-sign-line"></div><div class="doc-sign-line"></div>'));
 
   chapters.push(findingsChapter(data, data.findingAcceptance, 'acceptance', '5', options.date));
-  return assemble({ title: 'Abnahme und Abschluss', project, scope: 'Alle Standorte', options, chapters });
+  return assemble({ docId: 'acceptance', title: 'Abnahme und Abschluss', project, scope: 'Alle Standorte', options, chapters });
 }

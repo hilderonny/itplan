@@ -46,5 +46,5 @@ export function buildSecurityDocument(data, options = {}) {
     { empty: 'Keine Dienste erfasst.' })));
 
   chapters.push(findingsChapter(data, data.findingAcceptance, 'security', '5', options.date));
-  return assemble({ title: 'Sicherheit und Notfall', project, scope: 'Alle Standorte', options, chapters });
+  return assemble({ docId: 'security', title: 'Sicherheit und Notfall', project, scope: 'Alle Standorte', options, chapters });
 }

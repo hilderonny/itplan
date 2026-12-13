@@ -4,6 +4,7 @@
  *   assemble         – cover + contents + chapters → { title, chapters, html }
  *   lookups          – byId map and name helper
  *   formatMinutes    – 2880 → "48 h (2 Tage)"
+ *   DOCUMENT_LIST / documentVersion – the five documents and their versions
  */
 import { esc, chapter, toc, cover, note, formatDate } from './blocks.js';
 import { evaluateRules } from '../logic/rules.js';
@@ -35,9 +36,27 @@ export function findingsChapter(data, acceptances, area, number, date) {
     + note('Offene Befunde', open.map((f) => `${SEVERITIES[f.severity].label}: ${f.text}`)));
 }
 
+/** The five documents (id = URL part of the print view, key in project.documentVersions). */
+export const DOCUMENT_LIST = [
+  { id: 'technical', title: 'Technische Dokumentation' },
+  { id: 'operations', title: 'Betriebshandbuch' },
+  { id: 'security', title: 'Sicherheit und Notfall' },
+  { id: 'organisation', title: 'Organisatorisches' },
+  { id: 'acceptance', title: 'Abnahme und Abschluss' },
+];
+
+/**
+ * Version of one document from the project master data
+ * (`project.documentVersions[docId]`). Projects from before stage 7 only
+ * have one `documentVersion` for all documents – it is used as fallback.
+ */
+export function documentVersion(project, docId) {
+  return project?.documentVersions?.[docId] || project?.documentVersion || '1.0';
+}
+
 /** Builds the complete document: cover, contents and chapters. */
-export function assemble({ title, project, scope, options, chapters }) {
-  const html = cover({ title, project, scope, version: options.version || project.documentVersion || '1.0', date: options.date })
+export function assemble({ docId, title, project, scope, options, chapters }) {
+  const html = cover({ title, project, scope, version: options.version || documentVersion(project, docId), date: options.date })
     + toc(chapters) + chapters.map((c) => c.html).join('\n');
   return { title, chapters, html };
 }

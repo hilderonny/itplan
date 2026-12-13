@@ -36,6 +36,7 @@ data.project = [{
   id: PROJECT, name: 'Beispielprojekt Musterfirma', status: 'implementation',
   description: 'Fiktiver Testfall: Neuaufbau der IT am Hauptsitz der Musterfirma GmbH mit Serverraum und drei Büros.',
   startDate: '2026-10-01', endDate: '2027-01-31', logo: '', headerText: 'Musterfirma GmbH',
+  documentVersions: { technical: '1.2', operations: '1.0', security: '1.0', organisation: '1.1', acceptance: '0.9' },
   note: '', createdAt: TIMESTAMP, updatedAt: TIMESTAMP,
 }];
 

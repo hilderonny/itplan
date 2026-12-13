@@ -52,7 +52,7 @@ components (UI, German texts) ──► js/model/* (entity definitions, project 
 | `js/components/` | page and widget components |
 | `js/util/` | small helpers (download) |
 | `js/export/` | data export builders: `netbox.js`, `tables.js` (pure) |
-| `js/documents/` | print documents: `blocks.js` (escaped HTML building blocks), `common.js` (findings chapter, assemble, lookups, formatMinutes, start order), `rackSvg.js`, `dependencyGraph.js`, one module per document (`technical.js`, `operations.js`, `security.js`, `organisation.js`, `acceptance.js`), `titles.js` (record names), `networkDiagram.js` — pure functions |
+| `js/documents/` | print documents: `blocks.js` (escaped HTML building blocks), `common.js` (findings chapter, assemble with per-document version, DOCUMENT_LIST, lookups, formatMinutes, start order), `rackSvg.js`, `dependencyGraph.js`, one module per document (`technical.js`, `operations.js`, `security.js`, `organisation.js`, `acceptance.js`), `titles.js` (record names), `networkDiagram.js` — pure functions |
 | `js/help/` | help system: `index.js` (registry, `getHelp`, `searchHelp`), `pages/*.js` (one page each), `glossary.js` |
 | `examples/` | `build-example.mjs` → `beispielprojekt.json` (stable ids) |
 | `tests/unit.mjs` | Node tests for pure logic |

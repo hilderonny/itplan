@@ -9,7 +9,7 @@ export default {
     'Für Dienstleister vor Ort (z. B. nur ein Standort über den Standortfilter).',
   ],
   content: [
-    'Kopfzeile, Logo und Dokumentversion in den Projekt-Stammdaten pflegen',
+    'Kopfzeile, Logo und die Versionsnummer dieses Dokuments in den Projekt-Stammdaten pflegen (jedes Dokument hat eine eigene Version)',
     'Vor dem Druck die „Offenen Befunde“ am Ende des Dokuments prüfen',
     'Im Druckdialog „Als PDF speichern“ wählen, die Kopf- und Fußzeilen des Browsers ausschalten',
   ],

@@ -10,10 +10,26 @@ import { route, navigate, link } from '../router.js';
 import { useProject } from '../model/projectContext.js';
 import HelpPanel from './HelpPanel.js';
 import { setLastProjectId } from '../settings.js';
+import { DOCUMENT_LIST } from '../documents/common.js';
+
+/** Version 1.0 for every document (or the given version, e.g. from an older project). */
+function defaultVersions(version = '1.0') {
+  return Object.fromEntries(DOCUMENT_LIST.map((d) => [d.id, version]));
+}
+
+/**
+ * Project record → form data. Projects from before stage 7 have one
+ * `documentVersion` for all documents; it becomes the start value of
+ * every document version (the old field is dropped when saving).
+ */
+function toForm(record) {
+  const versions = { ...defaultVersions(record.documentVersion || '1.0'), ...(record.documentVersions ?? {}) };
+  return { ...emptyProject(), ...record, documentVersions: versions };
+}
 
 /** Empty project with all fields, so the form is fully reactive. */
 function emptyProject() {
-  return { name: '', description: '', status: 'planning', startDate: '', endDate: '', logo: '', headerText: '', documentVersion: '1.0', note: '' };
+  return { name: '', description: '', status: 'planning', startDate: '', endDate: '', logo: '', headerText: '', documentVersions: defaultVersions(), note: '' };
 }
 
 export default {
@@ -36,7 +52,7 @@ export default {
       }
       const record = await repo.get('project', route.params.id);
       if (!record) { notFound.value = true; return; }
-      project.value = { ...emptyProject(), ...record };
+      project.value = toForm(record);
       setLastProjectId(record.id);
     }
 
@@ -48,8 +64,10 @@ export default {
         return;
       }
       const isNew = !project.value.id;
-      const record = await repo.save('project', { ...project.value, name: project.value.name.trim() });
-      project.value = { ...emptyProject(), ...record };
+      const data = { ...project.value, name: project.value.name.trim() };
+      delete data.documentVersion; // replaced by documentVersions (stage 7)
+      const record = await repo.save('project', data);
+      project.value = toForm(record);
       setLastProjectId(record.id);
       saved.value = true;
       if (isNew) {
@@ -82,7 +100,7 @@ export default {
     }
 
     watch(() => [route.name, route.params.id], load, { immediate: true });
-    return { link, applyTemplate, templateMessage, project, notFound, saved, error, statuses: PROJECT_STATUS, submit, onLogo };
+    return { link, documents: DOCUMENT_LIST, applyTemplate, templateMessage, project, notFound, saved, error, statuses: PROJECT_STATUS, submit, onLogo };
   },
   template: `
     <section>
@@ -108,7 +126,12 @@ export default {
         <fieldset>
           <legend>Dokumente</legend>
           <label>Kopfzeile <input v-model="project.headerText" name="headerText" placeholder="z. B. Firmenname"></label>
-          <label>Dokumentversion <input v-model="project.documentVersion" name="documentVersion" placeholder="z. B. 1.0"></label>
+          <div class="version-grid">
+            <span class="version-title">Versionen der Dokumente</span>
+            <label v-for="d in documents" :key="d.id">{{ d.title }}
+              <input v-model="project.documentVersions[d.id]" :name="'version-' + d.id" placeholder="z. B. 1.0">
+            </label>
+          </div>
           <label>Logo <input type="file" accept="image/*" @change="onLogo"></label>
           <div v-if="project.logo" class="logo-preview">
             <img :src="project.logo" alt="Logo">

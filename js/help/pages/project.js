@@ -12,7 +12,7 @@ export default {
     'Aussagekräftiger Name (Kunde, Standort, Vorhaben)',
     'Kurze Beschreibung: Was wird aufgebaut, was ist das Ziel?',
     'Status und Zeitraum (Beginn, geplantes Ende)',
-    'Kopfzeile und Logo für die Dokumente',
+    'Kopfzeile und Logo für die Dokumente, Versionsnummer je Dokument (bei jeder inhaltlichen Änderung erhöhen)',
   ],
   example: '<p><strong>Name:</strong> Beispielprojekt Musterfirma<br><strong>Beschreibung:</strong> Neuaufbau der IT am Hauptsitz der Musterfirma GmbH mit Serverraum und drei Büros.<br><strong>Status:</strong> Umsetzung · 01.10.2026 – 31.01.2027<br><strong>Kopfzeile:</strong> Musterfirma GmbH</p>',
   mistakes: [
@@ -24,8 +24,7 @@ export default {
   templates: {
     "project": {
       "description": "Neuaufbau der IT am Hauptsitz mit Serverraum und drei Büros.",
-      "headerText": "Musterfirma GmbH",
-      "documentVersion": "1.0"
+      "headerText": "Musterfirma GmbH"
     }
   },
   further: ['ITIL 4: Service Transition / Change Enablement', 'BSI IT-Grundschutz: OPS.1.1.2 Ordnungsgemäße IT-Administration'],

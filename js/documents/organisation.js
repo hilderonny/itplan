@@ -40,5 +40,5 @@ export function buildOrganisationDocument(data, options = {}) {
     { empty: 'Keine SLAs erfasst.' })));
 
   chapters.push(findingsChapter(data, data.findingAcceptance, 'organisation', '4', options.date));
-  return assemble({ title: 'Organisatorisches', project, scope: 'Alle Standorte', options, chapters });
+  return assemble({ docId: 'organisation', title: 'Organisatorisches', project, scope: 'Alle Standorte', options, chapters });
 }

@@ -61,5 +61,5 @@ export function buildOperationsManual(data, options = {}) {
     .join('') || '<p class="doc-empty">Keine Runbooks erfasst.</p>'));
 
   chapters.push(findingsChapter(data, data.findingAcceptance, 'operations', '6', options.date));
-  return assemble({ title: 'Betriebshandbuch', project, scope: 'Alle Standorte', options, chapters });
+  return assemble({ docId: 'operations', title: 'Betriebshandbuch', project, scope: 'Alle Standorte', options, chapters });
 }

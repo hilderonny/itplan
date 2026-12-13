@@ -29,7 +29,7 @@ import { buildOperationsManual } from '../js/documents/operations.js';
 import { buildSecurityDocument } from '../js/documents/security.js';
 import { buildOrganisationDocument } from '../js/documents/organisation.js';
 import { dependencyLevels, dependencyGraphSvg } from '../js/documents/dependencyGraph.js';
-import { formatMinutes } from '../js/documents/common.js';
+import { formatMinutes, documentVersion, DOCUMENT_LIST } from '../js/documents/common.js';
 import { buildAcceptanceDocument } from '../js/documents/acceptance.js';
 import { networkTopology, networkDiagramSvg } from '../js/documents/networkDiagram.js';
 import { buildCablingIndex, tracePath, reversePath, portLabel, endsAtPassive } from '../js/logic/pathTrace.js';
@@ -524,6 +524,21 @@ test('project search', () => {
   assert.ok(searchProject(example, '001a2b200205').some((r) => r.title === 'DR-205 · eth0' && r.match === 'MAC-Adresse: 00:1A:2B:20:02:05'));
   const hit = searchProject(example, 'SB-R250-11')[0];
   assert.equal(hit.match, 'Seriennummer: SB-R250-11');
+});
+test('version per document (stage 7)', () => {
+  assert.ok(buildTechnicalDocument(example, { date: '2026-12-13' }).html.includes('Version</dt><dd>1.2'));
+  assert.ok(buildOperationsManual(example, { date: '2026-12-13' }).html.includes('Version</dt><dd>1.0'));
+  const protocol = buildAcceptanceDocument(example, { date: '2026-12-13' }).html;
+  assert.ok(protocol.includes('Version</dt><dd>0.9'));
+  assert.ok(protocol.includes('<td>Technische Dokumentation</td><td>1.2</td>'));
+  assert.ok(protocol.includes('<td>Organisatorisches</td><td>1.1</td>'));
+  // projects from before stage 7: one documentVersion for all documents
+  const old = structuredClone(example);
+  delete old.project[0].documentVersions;
+  old.project[0].documentVersion = '3.0';
+  assert.equal(documentVersion(old.project[0], 'security'), '3.0');
+  assert.equal(documentVersion({}, 'security'), '1.0');
+  assert.deepEqual(DOCUMENT_LIST.map((d) => d.id), ['technical', 'operations', 'security', 'organisation', 'acceptance']);
 });
 test('dependency graph levels and cycles', () => {
   const services = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B', dependsOnIds: ['a'] }, { id: 'c', name: 'C', dependsOnIds: ['b', 'a'] }];

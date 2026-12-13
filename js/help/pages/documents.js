@@ -9,7 +9,7 @@ export default {
   ],
   content: [
     'Vor dem Druck die offenen Befunde am Ende jedes Dokuments prüfen',
-    'Dokumentversion in den Projekt-Stammdaten erhöhen, wenn sich etwas geändert hat',
+    'Die Version des jeweiligen Dokuments in den Projekt-Stammdaten erhöhen, wenn sich sein Inhalt geändert hat – jedes Dokument hat eine eigene Versionsnummer; das Übergabeprotokoll listet alle Versionen auf',
     'Das Sicherheitsdokument enthält Kontonamen, aber nie Passwörter – trotzdem vertraulich behandeln',
   ],
   example: '<p>Betriebshandbuch Kapitel 2: „1. Active Directory / DNS (SRV-01) – 2. DHCP (SRV-01), Voraussetzung Active Directory – 3. Dateiserver (SRV-02) …“ – genau die Reihenfolge für den Wiederanlauf nach einem Stromausfall.</p>',

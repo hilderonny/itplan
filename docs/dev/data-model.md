@@ -16,7 +16,7 @@ Dates without time (`startDate`, `dueDate` …) are `YYYY-MM-DD` strings. ⟨nam
 ## Stores
 | Store | Fields | Relations |
 |---|---|---|
-| project | name, description, status (`planning`/`implementation`/`handedOver`/`operation`), startDate, endDate, logo (data URL), headerText, documentVersion (printed on document covers) | – |
+| project | name, description, status (`planning`/`implementation`/`handedOver`/`operation`), startDate, endDate, logo (data URL), headerText, documentVersions `{ technical, operations, security, organisation, acceptance }` (printed on the covers; legacy `documentVersion` of older projects is read as fallback by `documentVersion()` in js/documents/common.js and dropped when the master data are saved) | – |
 | site | name, street, zip, city | – |
 | room | name, type ⟨roomType⟩ | siteId |
 | contact | name, company, role, phone, email, escalationLevel (1 = first contact in incidents, empty = none) | – |

@@ -254,6 +254,7 @@ export function buildTechnicalDocument(data, options = {}) {
 
   chapters.push(findingsChapter(scoped, data.findingAcceptance, 'technical', '7', options.date));
   return assemble({
+    docId: 'technical',
     title: 'Technische Dokumentation', project, scope: site ? `Standort ${site.name}` : 'Alle Standorte', options, chapters,
   });
 }

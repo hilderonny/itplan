@@ -72,6 +72,9 @@ td.actions button { margin-left: .25rem; }
 .form .row { display: flex; gap: 1rem; }
 .form .row label { flex: 1; }
 .form fieldset { border: 1px solid var(--color-border); border-radius: var(--radius); margin: 0 0 .75rem; }
+.version-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0 1rem; margin-bottom: .5rem; }
+.version-grid .version-title { grid-column: 1 / -1; font-weight: 500; margin-bottom: .25rem; }
+.version-grid label { font-weight: normal; font-size: .9rem; }
 .logo-preview { display: flex; align-items: center; gap: 1rem; }
 .logo-preview img { max-height: 60px; max-width: 200px; }
 .conflicts { max-height: 12rem; overflow: auto; }
@@ -292,6 +295,7 @@ main:has(.print-view) { max-width: none; }
 .doc-table th { background: #e8eef5; text-align: left; font-weight: 600; }
 .doc-table th, .doc-table td { border: 0.5pt solid #9aa5b1; padding: 1mm 1.5mm; vertical-align: top; }
 .doc-table.small { font-size: 8.5pt; }
+.doc-table.narrow { width: auto; min-width: 50%; }
 .doc-empty, .doc-muted { color: #666; }
 .doc-warn { color: #b3261e; }
 .doc-note { border: 1pt solid #e8d18a; background: #fff8e1; padding: 3mm 4mm; }

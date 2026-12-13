@@ -181,6 +181,24 @@ try {
   await page.waitForSelector('[data-test=progress-page]');
   check(await page.locator('[data-test=task]').count() === 10, 'new project has 10 predefined tasks');
 
+  // version per document (stage 7)
+  await page.goto(projectUrl);
+  await page.waitForSelector('[data-test=project-form]');
+  check(await page.inputValue('input[name=version-security]') === '1.0', 'document versions default to 1.0');
+  await page.fill('input[name=version-technical]', '2.3');
+  await page.click('button[type=submit]');
+  await page.waitForSelector('[data-test=saved]');
+  await page.goto(projectUrl.replace(/\/edit$/, ''));
+  await page.click('[data-test=nav-doc-technical]');
+  await page.waitForSelector('[data-test=document]');
+  check(await visible(page, '[data-test=document] .doc-cover >> text=2.3'), 'technical document shows its own version');
+  await page.click('text=← Zurück zum Projekt');
+  await page.click('[data-test=nav-doc-acceptance]');
+  await page.waitForSelector('[data-test=document]');
+  const protocolText = await page.locator('[data-test=document]').innerText();
+  check(/Technische Dokumentation\s+2\.3/.test(protocolText) && /Betriebshandbuch\s+1\.0/.test(protocolText), 'handover protocol lists each document version');
+  await page.click('text=← Zurück zum Projekt');
+
   // 9a. Inventory: site → room → rack → device chain (stage 2a)
   const overviewUrl = projectUrl.replace(/\/edit$/, '');
   await page.goto(overviewUrl);
