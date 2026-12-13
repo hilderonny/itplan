@@ -79,6 +79,8 @@ Use `data-test="…"` attributes for elements the e2e test needs.
 
 **Add a field:** add to the form/defaults, document in `data-model.md`; existing records lack it, so read with a fallback (or add a migration that fills it).
 
+**Abbreviations:** every abbreviation used in help pages must be explained in `js/help/glossary.js` (unit test checks; example names are on an ignore list in the test).
+
 **Add a help page:** module in `js/help/pages/` exporting `{ id, title, what, when[], content[], example (HTML), templates: { <store>: { field: sample value } }, mistakes[], further[] }` (`templates` = sample values for „Beispiel als Vorlage übernehmen“; required for every editable area, checked by unit test; no references) (spec's 6-part structure, German) → add to a chapter in `CHAPTERS` (`js/help/index.js`) → reference via `helpId` (entity) or `<HelpPanel help-id=…>` → add to `sw.js` → `tests/unit.mjs` checks completeness.
 
 **Add a document:** pure builder in `js/documents/<name>.js` returning `assemble({…})` built only from `blocks.js` + `common.js` (end with `findingsChapter(data, data.findingAcceptance, area, n, options.date)`) (always `esc()` user data; `raw()` only for block output) → register in `DOCUMENTS` in `PrintView.js` (+ helpId, `siteFilter: true` if it supports the site filter) → nav link in `ProjectLayout` → help page → unit test on the example project + e2e/PDF check.

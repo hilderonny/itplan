@@ -435,6 +435,16 @@ test('help page templates match the entity fields', async () => {
     }
   }
 });
+test('every abbreviation in the help pages is in the glossary', async () => {
+  const { GLOSSARY } = await import('../js/help/index.js');
+  const text = JSON.stringify(PAGES.map((p) => ({ ...p, templates: undefined }))).replace(/<[^>]+>/g, ' ');
+  const glossary = GLOSSARY.terms.map((t) => t.term).join(' ');
+  // names from the example project and ordinary words written in capitals
+  const ignore = new Set(['ACC', 'CORE', 'CS24', 'EG', 'F7', 'FW', 'NR', 'O5', 'ORT', 'PF', 'R250', 'RK', 'SB', 'SRV', 'SW', 'TEL', 'TYP', 'IT', 'PC', 'PDF', 'SMS',
+    'INF', 'NET', 'OPS', 'CON', 'DER', 'ORP', 'DIN', 'EN', 'ISO', 'IEC']);
+  const missing = [...new Set(text.match(/\b[A-ZÄÖÜ][A-ZÄÖÜ0-9+]{1,5}\b/g))].filter((a) => !ignore.has(a) && !glossary.includes(a));
+  assert.deepEqual(missing, []);
+});
 test('every entity help id exists', () => {
   const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists', 'technical-documentation', 'progress', 'services', 'backups', 'monitoring', 'runbooks', 'permissions', 'emergency', 'contacts', 'contracts', 'documents', 'acceptance-tests', 'open-items', 'search', 'wlan', 'vpn', 'data-export', 'power'];
   for (const id of ids) assert.ok(getHelp(id), id);
