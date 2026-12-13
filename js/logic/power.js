@@ -50,6 +50,7 @@ export function upsLoads(data) {
 
 /**
  * How a device behaves in a mains outage, from the feeds of its power supplies:
+ *   'both'      – supplies behind a UPS and on the safe building supply
  *   'ups'       – at least one supply behind a UPS (runs for the UPS runtime)
  *   'safeMains' – at least one supply on the safe building supply
  *   'fails'     – all supplies on normal mains
@@ -60,6 +61,8 @@ export function outageStatus(device, data, byId) {
   const feeds = suppliesOf(data, device.id).filter((p) => p.pduId).map((p) => feedOfPdu(byId.get(p.pduId), byId));
   if (!feeds.length || feeds.every((f) => !f.type)) return { status: 'unknown', label: 'unbekannt (kein Stromanschluss erfasst)' };
   const ups = feeds.find((f) => f.type === 'ups');
+  const safe = feeds.some((f) => f.type === 'safeMains');
+  if (ups && safe) return { status: 'both', label: `läuft weiter (${ups.label} und ausfallsicheres Hausnetz)` };
   if (ups) {
     const runtime = byId.get(ups.upsId)?.runtimeMinutes;
     return { status: 'ups', label: `läuft weiter über ${ups.label}${runtime ? ` (ca. ${runtime} min bei Volllast)` : ''}` };

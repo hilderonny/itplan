@@ -697,7 +697,7 @@ try {
   // further documents (stage 5)
   for (const [doc, title, needle] of [
     ['operations', 'Betriebshandbuch', 'Startreihenfolge und Wiederanlauf'],
-    ['security', 'Sicherheit und Notfall', 'Berechtigungskonzept'],
+    ['security', 'Sicherheit und Notfall', 'Verhalten bei Stromausfall'],
     ['organisation', 'Organisatorisches', 'Kontakt- und Eskalationsliste'],
     ['acceptance', 'Abnahme und Abschluss', 'Übergabeprotokoll'],
   ]) {
@@ -777,7 +777,7 @@ try {
   // data export (CSV for NetBox and spreadsheets)
   await page.click('[data-test=nav-data-export]');
   await page.waitForSelector('[data-test=export-page]');
-  check(await page.locator('[data-test=export-netbox] tbody tr').count() === 17, 'NetBox export lists 17 files');
+  check(await page.locator('[data-test=export-netbox] tbody tr').count() === 22, 'NetBox export lists 22 files');
   const [devicesCsv] = await Promise.all([page.waitForEvent('download'), page.click('[data-test="file-07-devices.csv"]')]);
   const devicesText = await readFile(await devicesCsv.path(), 'utf8');
   check(devicesText.startsWith('name,role,manufacturer,device_type,site,location,rack,position,face,status,serial'), 'NetBox devices CSV header');

@@ -277,7 +277,7 @@ test('createZip writes a valid stored archive', () => {
 });
 test('NetBox export of the example project', () => {
   const tables = buildNetboxExport(example);
-  assert.deepEqual(tables.map((t) => t.file.slice(0, 2)), Array.from({ length: 17 }, (_, i) => String(i + 1).padStart(2, '0')));
+  assert.deepEqual(tables.map((t) => t.file.slice(0, 2)), Array.from({ length: 22 }, (_, i) => String(i + 1).padStart(2, '0')));
   const t = (file) => tables.find((x) => x.file.includes(file));
   const row = (file, first) => t(file).rows.find((r) => r[0] === first);
   assert.deepEqual(row('sites', 'Hauptsitz').slice(0, 3), ['Hauptsitz', 'hauptsitz', 'active']);
@@ -292,6 +292,14 @@ test('NetBox export of the example project', () => {
   assert.deepEqual([ip[3], ip[4]], ['AP-201', 'eth0'], 'single port → interface assignment');
   assert.equal(t('wireless-lans').rows.find((r) => r[0] === 'Musterfirma-Gast')[2], 40);
   assert.equal(slugify('Büro 1.01 / Süd'), 'buero-1-01-sued');
+  // power (stage 9)
+  assert.deepEqual(t('power-panels').rows.map((r) => r[1]).sort(), ['Ausfallsicheres Hausnetz Hauptsitz', 'Hausnetz Hauptsitz']);
+  assert.ok(t('power-ports').rows.some((r) => r[0] === 'SRV-01' && r[1] === 'PSU 2' && r[2] === 400));
+  assert.ok(t('power-outlets').rows.some((r) => r[0] === 'USV-01' && r[1] === 'Ausgang PDU-A'));
+  const powerCables = t('power-cables').rows;
+  assert.ok(powerCables.some((r) => r[1] === 'SRV-01' && r[3] === 'PSU 2' && r[5] === 'PDU-B' && r[7] === '1'));
+  assert.ok(powerCables.some((r) => r[1] === 'PDU-A' && r[5] === 'USV-01' && r[7] === 'Ausgang PDU-A'));
+  assert.ok(powerCables.some((r) => r[1] === 'PDU-B' && r[6] === 'dcim.powerfeed' && r[7] === 'UV-EG F7 (16 A, NEA)'));
 });
 test('table export of the example project', () => {
   const tables = buildTableExport(example);
@@ -509,6 +517,9 @@ test('security and organisation documents from the example project', () => {
   const sec = buildSecurityDocument(example, { date: '2026-12-11' });
   assert.ok(sec.html.includes('48 h (2 Tage)'));
   assert.ok(sec.html.includes('adm-beispiel'));
+  assert.deepEqual(sec.chapters.map((c) => c.id), ['permissions', 'emergency', 'contacts', 'startup', 'outage', 'findings']);
+  assert.ok(sec.html.includes('<td>Dateiserver</td><td>SRV-02</td><td>läuft weiter über USV USV-01 (ca. 15 min bei Volllast)</td>'));
+  assert.ok(buildOperationsManual(example, { date: '2026-12-11' }).html.includes('läuft weiter über USV USV-01'));
   const org = buildOrganisationDocument(example, { date: '2026-12-11' });
   assert.ok(org.html.includes('31.01.2027 (in 51 Tagen)'));
   assert.ok(org.html.includes('Warnung: USV-01: kein Wartungs- oder Supportvertrag.'));
@@ -580,8 +591,10 @@ test('power supplies: logic and rules (stage 9)', () => {
   const byId = new Map(Object.values(example).flat().map((r) => [r.id, r]));
   const dev = (name) => example.device.find((d) => d.name === name);
   assert.deepEqual(upsLoads(example).map((l) => [l.ups.name, l.watts, l.percent]), [['USV-01', 1900, 70]]);
-  assert.equal(outageStatus(dev('SRV-01'), example, byId).status, 'ups');
-  assert.match(outageStatus(dev('SRV-01'), example, byId).label, /USV-01 \(ca\. 15 min/);
+  assert.equal(outageStatus(dev('SRV-01'), example, byId).status, 'both');
+  assert.equal(outageStatus(dev('SRV-01'), example, byId).label, 'läuft weiter (USV USV-01 und ausfallsicheres Hausnetz)');
+  assert.equal(outageStatus(dev('SRV-02'), example, byId).status, 'ups');
+  assert.match(outageStatus(dev('SRV-02'), example, byId).label, /USV-01 \(ca\. 15 min/);
   assert.equal(outageStatus(dev('PC-101'), example, byId).status, 'unknown');
   assert.deepEqual(findingsOf(example, 'psu-redundancy'), ['SRV-02: alle Netzteile an derselben Steckdosenleiste PDU-A – keine Redundanz.']);
   assert.deepEqual(findingsOf(example, 'device-power'), []);

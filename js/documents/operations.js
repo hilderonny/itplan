@@ -6,6 +6,7 @@ import { esc, raw, table, facts, section, chapter, formatDate } from './blocks.j
 import { findingsChapter, assemble, lookups, servicesInStartOrder } from './common.js';
 import { dependencyGraphSvg } from './dependencyGraph.js';
 import { daysBetween } from '../logic/rules.js';
+import { outageStatus } from '../logic/power.js';
 
 const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
 
@@ -35,9 +36,9 @@ export function buildOperationsManual(data, options = {}) {
 
   // 2 Startreihenfolge
   chapters.push(chapter('startup', '2', 'Startreihenfolge und Wiederanlauf',
-    '<p>Nach einem Komplettausfall werden die Dienste in dieser Reihenfolge gestartet und geprüft.</p>'
-    + table(['Nr.', 'Dienst', 'Gerät', 'Voraussetzung'], services.map((s) => [s.startOrder ?? '–', s.name, name(s.deviceId),
-      (s.dependsOnIds ?? []).map(name).filter(Boolean).join(', ')]), { empty: 'Keine Dienste erfasst.' })));
+    '<p>Nach einem Komplettausfall werden die Dienste in dieser Reihenfolge gestartet und geprüft. Die letzte Spalte zeigt, ob der Dienst einen Stromausfall übersteht (aus Netzteilen und Einspeisung).</p>'
+    + table(['Nr.', 'Dienst', 'Gerät', 'Voraussetzung', 'Bei Stromausfall'], services.map((s) => [s.startOrder ?? '–', s.name, name(s.deviceId),
+      (s.dependsOnIds ?? []).map(name).filter(Boolean).join(', '), byId.get(s.deviceId) ? outageStatus(byId.get(s.deviceId), data, byId).label : '']), { empty: 'Keine Dienste erfasst.' })));
 
   // 3 Backup-Konzept
   const backups = [...(data.backupJob ?? [])].sort((a, b) => collator.compare(subject(a), subject(b)));

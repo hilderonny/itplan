@@ -2,8 +2,9 @@
  * Document „Sicherheit und Notfall“ (spec: Berechtigungskonzept,
  * Notfallszenarien mit RTO/RPO, Wiederanlauf). Pure function.
  */
-import { esc, table, facts, section, chapter } from './blocks.js';
+import { esc, raw, table, facts, section, chapter } from './blocks.js';
 import { findingsChapter, assemble, lookups, formatMinutes, servicesInStartOrder } from './common.js';
+import { outageStatus } from '../logic/power.js';
 
 const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
 
@@ -45,6 +46,19 @@ export function buildSecurityDocument(data, options = {}) {
     servicesInStartOrder(data).map((s) => [s.startOrder ?? '–', s.name, name(s.deviceId), (s.dependsOnIds ?? []).map(name).filter(Boolean).join(', ')]),
     { empty: 'Keine Dienste erfasst.' })));
 
-  chapters.push(findingsChapter(data, data.findingAcceptance, 'security', '5', options.date));
+  // 5 Verhalten bei Stromausfall (from the feeds of the power supplies, stage 9)
+  const important = ['server', 'storage', 'switch', 'router', 'firewall', 'ups', 'accessPoint'];
+  const statusCell = (device) => {
+    const o = outageStatus(device, data, byId);
+    return raw(o.status === 'fails' || o.status === 'unknown' ? `<span class="doc-warn">${esc(o.label)}</span>` : esc(o.label));
+  };
+  const outageDevices = (data.device ?? []).filter((d) => important.includes(d.type) && d.type !== 'ups').sort((a, b) => collator.compare(a.name, b.name));
+  chapters.push(chapter('outage', '5', 'Verhalten bei Stromausfall',
+    '<p>Abgeleitet aus den Netzteilen der Geräte und der Einspeisung ihrer Steckdosenleisten. Läuft ein Gerät über eine USV, gilt die Überbrückungszeit der USV bei Volllast; danach fällt es aus, wenn kein ausfallsicheres Hausnetz zur Verfügung steht.</p>'
+    + section('Dienste', table(['Dienst', 'Gerät', 'Bei Stromausfall'],
+      servicesInStartOrder(data).map((s) => [s.name, name(s.deviceId), byId.get(s.deviceId) ? statusCell(byId.get(s.deviceId)) : '']), { empty: 'Keine Dienste erfasst.' }))
+    + section('Zentrale Geräte', table(['Gerät', 'Bei Stromausfall'], outageDevices.map((d) => [d.name, statusCell(d)]), { empty: 'Keine Geräte erfasst.' }))));
+
+  chapters.push(findingsChapter(data, data.findingAcceptance, 'security', '6', options.date));
   return assemble({ docId: 'security', title: 'Sicherheit und Notfall', project, scope: 'Alle Standorte', options, chapters });
 }

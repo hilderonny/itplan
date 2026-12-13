@@ -10,7 +10,10 @@
  *   patch panel / outlet → Device with rear ports (back side) and front ports,
  *   device port → Interface, cable → Cable, network → VLAN + Prefix,
  *   IP address → IP address (assigned to an interface where it is clear),
- *   WLAN → Wireless LAN, VPN connection → Tunnel, contact → Contact.
+ *   WLAN → Wireless LAN, VPN connection → Tunnel, contact → Contact,
+ *   power (stage 9): normal / safe building supply → Power panel + Power
+ *   feed, PSU → Power port, PDU socket and UPS output → Power outlet,
+ *   PSU ↔ socket, PDU ↔ UPS / feed → power cable.
  *
  *   const tables = buildNetboxExport(data, { label });
  *   tables[0] // { file: '01-sites.csv', title, headers, rows }
@@ -171,6 +174,42 @@ export function buildNetboxExport(data, options = {}) {
       [label('vpnKind', v.kind), `Gateway ${name(v.deviceId)}`, v.remoteEndpoint ? `Gegenstelle ${v.remoteEndpoint}` : '', v.remoteNetworks].filter(Boolean).join(', ')]));
   add('17-contacts.csv', 'Kontakte (Contacts)', ['name', 'title', 'phone', 'email', 'description'],
     (data.contact ?? []).map((c) => [c.name, c.role, c.phone, c.email, [c.company, c.escalationLevel ? `Eskalationsstufe ${c.escalationLevel}` : ''].filter(Boolean).join(', ')]));
+
+  // ----- power (stage 9) -----
+  const pdus = devices.filter((d) => d.type === 'pdu');
+  const upses = devices.filter((d) => d.type === 'ups');
+  const powered = [...pdus, ...upses];
+  const panelName = (type, site) => `${type === 'safeMains' ? 'Ausfallsicheres Hausnetz' : 'Hausnetz'} ${site}`;
+  const feedName = (d) => d.circuit || `Einspeisung ${d.name}`;
+  const onPanel = powered.filter((d) => d.feedType === 'mains' || d.feedType === 'safeMains');
+  const panels = new Map();
+  for (const d of onPanel) { const site = placement(d).site; panels.set(panelName(d.feedType, site), site); }
+  add('18-power-panels.csv', 'Stromverteilungen (Power panels)', ['site', 'name', 'description'],
+    [...panels.entries()].map(([panel, site]) => [site, panel, panel.startsWith('Ausfallsicheres') ? 'z. B. über Netzersatzanlage' : '']));
+  add('19-power-feeds.csv', 'Einspeisungen (Power feeds)', ['site', 'power_panel', 'rack', 'name', 'status', 'type', 'supply', 'phase', 'voltage', 'description'],
+    onPanel.map((d) => { const p = placement(d); return [p.site, panelName(d.feedType, p.site), p.rack, feedName(d), 'active', 'primary', 'ac', 'single-phase', 230, `für ${d.name}`]; }));
+  const supplies = (data.powerSupply ?? []).filter((p) => byId.has(p.deviceId));
+  add('20-power-ports.csv', 'Netzteile und Stromeingänge (Power ports)', ['device', 'name', 'maximum_draw', 'description'], [
+    ...supplies.map((p) => [name(p.deviceId), p.name, p.wattage ?? '', 'Netzteil']),
+    ...powered.map((d) => [d.name, 'Eingang', '', d.type === 'ups' ? 'Eingang der USV' : 'Eingang der Steckdosenleiste']),
+  ]);
+  const outlets = [];
+  for (const pdu of pdus) {
+    const count = Math.max(Number(pdu.socketCount) || 0, ...supplies.filter((p) => p.pduId === pdu.id).map((p) => Number(p.socket) || 0));
+    for (let i = 1; i <= count; i += 1) outlets.push([pdu.name, String(i), 'Eingang', '']);
+  }
+  for (const pdu of pdus.filter((d) => d.feedType === 'ups' && byId.has(d.feedUpsId))) outlets.push([name(pdu.feedUpsId), `Ausgang ${pdu.name}`, 'Eingang', `versorgt ${pdu.name}`]);
+  add('21-power-outlets.csv', 'Steckplätze und USV-Ausgänge (Power outlets)', ['device', 'name', 'power_port', 'description'], outlets);
+  const powerCables = [];
+  for (const p of supplies.filter((x) => byId.has(x.pduId) && x.socket)) {
+    powerCables.push(['', name(p.deviceId), 'dcim.powerport', p.name, '', name(p.pduId), 'dcim.poweroutlet', String(p.socket), 'power', 'connected', '']);
+  }
+  for (const d of powered) {
+    if (d.feedType === 'ups' && byId.has(d.feedUpsId)) powerCables.push(['', d.name, 'dcim.powerport', 'Eingang', '', name(d.feedUpsId), 'dcim.poweroutlet', `Ausgang ${d.name}`, 'power', 'connected', '']);
+    else if (d.feedType === 'mains' || d.feedType === 'safeMains') powerCables.push(['', d.name, 'dcim.powerport', 'Eingang', placement(d).site, '', 'dcim.powerfeed', feedName(d), 'power', 'connected', d.circuit ?? '']);
+  }
+  add('22-power-cables.csv', 'Stromkabel (Cables)',
+    ['side_a_site', 'side_a_device', 'side_a_type', 'side_a_name', 'side_b_site', 'side_b_device', 'side_b_type', 'side_b_name', 'type', 'status', 'label'], powerCables);
 
   return tables;
 }
