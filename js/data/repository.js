@@ -333,23 +333,6 @@ export async function copyDevice(deviceId) {
 }
 
 /**
- * Writes a device import plan (js/logic/inventoryImport.js): new and
- * updated devices, ports with MAC addresses and IP addresses — rows with
- * status create/update only.
- * @returns {Promise<{devices: number, ports: number, ipAddresses: number}>}
- */
-export async function importDevicePlan(plan) {
-  const rows = plan.rows.filter((r) => r.status === 'create' || r.status === 'update');
-  const devices = rows.map((r) => r.device);
-  const ports = rows.flatMap((r) => r.ports);
-  const ipAddresses = rows.flatMap((r) => r.ipAddresses);
-  if (devices.length) await saveMany('device', devices);
-  if (ports.length) await saveMany('port', ports);
-  if (ipAddresses.length) await saveMany('ipAddress', ipAddresses);
-  return { devices: devices.length, ports: ports.length, ipAddresses: ipAddresses.length };
-}
-
-/**
  * Creates the predefined checklist (manual tasks) of a project.
  * @returns {Promise<object[]>} the created task records
  */

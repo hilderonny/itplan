@@ -564,34 +564,6 @@ try {
   await page.waitForSelector('[data-test=suggestions] >> text=Monitoring-Check anlegen?');
   check(true, 'VPN saved with monitoring suggestion');
 
-  // 9l. CSV import of an inventory list (Windows-1252 encoded like older Excel exports)
-  await page.click('[data-test=nav-device]');
-  await page.click('[data-test=device-csv-import]');
-  await page.waitForSelector('[data-test=csv-import]');
-  const csvText = 'Hostname;Gerätetyp;Hersteller;S/N;Schrank;HE;Raum;IP-Adresse;MAC\r\n'
-    + 'SRV-IMP;Server;Bürotechnik;SN-IMP-1;RK-T1;20-21;;10.0.20.30;00-11-22-33-44-55\r\n'
-    + 'PC-IMP;Desktop;Rechner KG;SN-IMP-2;;;Serverraum;;\r\n'
-    + 'SW-T1;;;SN-SW-T1;;;;;\r\n'
-    + ';Drucker;;;;;;;\r\n';
-  await page.setInputFiles('[data-test=csv-file]', { name: 'inventar.csv', mimeType: 'text/csv', buffer: Buffer.from(csvText, 'latin1') });
-  await page.waitForSelector('[data-test=csv-summary]');
-  check(await page.inputValue('[data-test=map-0]') === 'name' && await page.inputValue('[data-test=map-4]') === 'rack', 'columns mapped from headers');
-  const csvSummary = (await page.locator('[data-test=csv-summary]').innerText()).replace(/\s+/g, ' ');
-  check(/2 neu\s*1 aktualisieren\s*0 übersprungen\s*1 Fehler/.test(csvSummary), `import preview counts (${csvSummary})`);
-  check((await page.locator('table.preview').innerText()).includes('Kein Name'), 'row without name reported in preview');
-  await page.screenshot({ path: join(OUTPUT, 'csv-import.png'), fullPage: true });
-  await page.click('[data-test=csv-run]');
-  await page.waitForSelector('[data-test=import-result]');
-  const importText = await page.locator('[data-test=import-result]').innerText();
-  check(importText.includes('2 Geräte neu, 1 aktualisiert, 1 IP-Adressen und 1 MAC-Adressen'), `import result message (${importText})`);
-  await page.click('[data-test=import-result] a');
-  await page.click('[data-test=list-device] table.list >> text=SRV-IMP');
-  await page.waitForSelector('[data-test=form-device]');
-  check(await page.inputValue('input[name=manufacturer]') === 'Bürotechnik', 'umlauts from Windows-1252 file correct');
-  check(await page.inputValue('input[name=rackPosition]') === '20' && await page.inputValue('input[name=heightUnits]') === '2', 'rack position from „20-21“');
-  check(await visible(page, '[data-test=list-ipAddress] table.list >> text=10.0.20.30'), 'IP address imported into matching network');
-  check(await visible(page, '[data-test=port-table] >> text=00:11:22:33:44:55'), 'MAC address imported on port LAN');
-
   // 9. Example project imports
   await importFile(page, EXAMPLE);
   await page.click('[data-test=import-confirm]');
@@ -721,6 +693,19 @@ try {
   await page.click('text=← Zurück zum Projekt');
   await page.waitForSelector('[data-test=overview-progress]');
   check(await visible(page, '[data-test=overview-progress] >> text=Fortschritt'), 'overview shows progress summary');
+
+  // data export (CSV for NetBox and spreadsheets)
+  await page.click('[data-test=nav-data-export]');
+  await page.waitForSelector('[data-test=export-page]');
+  check(await page.locator('[data-test=export-netbox] tbody tr').count() === 17, 'NetBox export lists 17 files');
+  const [devicesCsv] = await Promise.all([page.waitForEvent('download'), page.click('[data-test="file-07-devices.csv"]')]);
+  const devicesText = await readFile(await devicesCsv.path(), 'utf8');
+  check(devicesText.startsWith('name,role,manufacturer,device_type,site,location,rack,position,face,status,serial'), 'NetBox devices CSV header');
+  check(devicesText.includes('SRV-01,Server,Serverbau AG,R250,Hauptsitz,Serverraum 0.10,RK-01,20,front,active,SB-R250-11'), 'NetBox device row with resolved labels');
+  const [zip] = await Promise.all([page.waitForEvent('download'), page.click('[data-test=zip-tables]')]);
+  const zipBytes = await readFile(await zip.path());
+  check(zipBytes.subarray(0, 2).toString() === 'PK' && zipBytes.includes(Buffer.from('patchliste.csv')), `spreadsheet ZIP download (${zip.suggestedFilename()})`);
+  await page.screenshot({ path: join(OUTPUT, 'export.png'), fullPage: true });
 
   // 9f. Help: context panel, reference, full-text search, hide help
   await page.click('[data-test=nav-device]');

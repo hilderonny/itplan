@@ -15,7 +15,7 @@ import EntityForm from './EntityForm.js';
 import PathsPage from './PathsPage.js';
 import ProgressPage from './ProgressPage.js';
 import SearchPage from './SearchPage.js';
-import CsvImportPage from './CsvImportPage.js';
+import ExportPage from './ExportPage.js';
 import { evaluateRules } from '../logic/rules.js';
 import { computeProgress } from '../logic/progress.js';
 
@@ -28,7 +28,7 @@ const PAGES = {
   paths: PathsPage,
   progress: ProgressPage,
   search: SearchPage,
-  csvImport: CsvImportPage,
+  dataExport: ExportPage,
 };
 
 export default {
@@ -84,7 +84,6 @@ export default {
           <input v-model="searchTerm" type="search" placeholder="Im Projekt suchen …" data-test="nav-search">
         </form>
         <a :href="link.projectEdit(ctx.projectId)" :class="{ active: route.name === 'projectEdit' }">Stammdaten</a>
-        <a :href="link.csvImport(ctx.projectId)" :class="{ active: route.name === 'csvImport' }" data-test="nav-csv-import">CSV-Import</a>
         <template v-for="g in groups" :key="g.title">
           <button type="button" class="nav-section" :class="{ open: isOpen(g.title, g.areas.some(a => a.active)) }"
             :aria-expanded="isOpen(g.title, g.areas.some(a => a.active))" @click="toggleNavSection(g.title)" :data-test="'nav-section-' + g.title">{{ g.title }}</button>
@@ -102,14 +101,15 @@ export default {
           </a>
           <a :href="link.paths(ctx.projectId)" :class="{ active: route.name === 'paths' }" data-test="nav-paths">Pfade</a>
         </div>
-        <button type="button" class="nav-section" :class="{ open: isOpen('Dokumente', false) }"
-          :aria-expanded="isOpen('Dokumente', false)" @click="toggleNavSection('Dokumente')" data-test="nav-section-Dokumente">Dokumente</button>
-        <div v-show="isOpen('Dokumente', false)" class="nav-items">
+        <button type="button" class="nav-section" :class="{ open: isOpen('Dokumente', route.name === 'dataExport') }"
+          :aria-expanded="isOpen('Dokumente', route.name === 'dataExport')" @click="toggleNavSection('Dokumente')" data-test="nav-section-Dokumente">Dokumente</button>
+        <div v-show="isOpen('Dokumente', route.name === 'dataExport')" class="nav-items">
           <a :href="link.print(ctx.projectId, 'technical')" data-test="nav-doc-technical">Technische Dokumentation</a>
           <a :href="link.print(ctx.projectId, 'operations')" data-test="nav-doc-operations">Betriebshandbuch</a>
           <a :href="link.print(ctx.projectId, 'security')" data-test="nav-doc-security">Sicherheit und Notfall</a>
           <a :href="link.print(ctx.projectId, 'organisation')" data-test="nav-doc-organisation">Organisatorisches</a>
           <a :href="link.print(ctx.projectId, 'acceptance')" data-test="nav-doc-acceptance">Abnahme und Abschluss</a>
+          <a :href="link.dataExport(ctx.projectId)" :class="{ active: route.name === 'dataExport' }" data-test="nav-data-export">Datenexport (CSV, NetBox)</a>
         </div>
       </aside>
       <div class="project-page">

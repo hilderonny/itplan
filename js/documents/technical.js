@@ -12,6 +12,7 @@ import { esc, raw, table, facts, section, chapter, formatDate } from './blocks.j
 import { findingsChapter, assemble } from './common.js';
 import { rackSvg } from './rackSvg.js';
 import { networkDiagramSvg } from './networkDiagram.js';
+import { outletPatchList } from '../logic/patchList.js';
 import { occupiedUnits } from '../logic/rack.js';
 import { parseIPv4 } from '../logic/ip.js';
 import { buildCablingIndex, tracePath, portLabel } from '../logic/pathTrace.js';
@@ -205,34 +206,12 @@ export function buildTechnicalDocument(data, options = {}) {
   // ---------- 6 Patchliste ----------
   {
     // 6.1 one row per outlet connector, traced end device → switch
-    const outletRows = [];
-    for (const o of [...(scoped.outlet ?? [])].sort(byName)) {
-      const fronts = (scoped.port ?? []).filter((p) => p.ownerId === o.id && p.side !== 'back')
-        .sort((a, b) => collator.compare(a.connector ?? '', b.connector ?? ''));
-      for (const front of fronts) {
-        const path = tracePath(index, front.id);
-        const portsOnPath = path.items.filter((i) => i.kind === 'port');
-        // devices beyond the front side are end devices, beyond the back side the switch
-        const frontPos = portsOnPath.findIndex((i) => i.port.id === front.id);
-        const backPos = portsOnPath.findIndex((i) => i.port.id === front.coupledPortId);
-        const devicesOnPath = portsOnPath.map((i, pos) => ({ ...i, pos })).filter((i) => i.ownerStore === 'device' && !i.transit);
-        const onFrontSide = (pos) => backPos < 0 || Math.sign(pos - backPos) === Math.sign(frontPos - backPos);
-        const endDevice = devicesOnPath.find((i) => onFrontSide(i.pos));
-        const switchPort = devicesOnPath.find((i) => !onFrontSide(i.pos));
-        const panels = [...new Set(portsOnPath.filter((i) => i.ownerStore === 'patchPanel').map((i) => `${i.owner.name} · ${i.port.connector}`))];
-        const open = [path.start, path.end].filter((e) => e.status !== 'device').map((e) => e.message);
-        const unused = !endDevice && !index.cableByPort.has(front.id);
-        outletRows.push([
-          o.name, front.connector, name(o.roomId),
-          endDevice ? `${endDevice.owner.name} · ${portLabel(endDevice.port)}` : '',
-          panels.join(', '),
-          switchPort ? `${switchPort.owner.name} · ${portLabel(switchPort.port)}` : '',
-          path.networkIds.map(networkLabel).join(', '),
-          raw(unused ? `<span class="doc-muted">frei${switchPort ? ', aufgeschaltet' : ', nicht aufgeschaltet'}</span>`
-            : open.length ? `<span class="doc-warn">${esc(open.join('; '))}</span>` : ''),
-        ]);
-      }
-    }
+    const outletRows = outletPatchList(scoped, index).map((r) => [
+      r.outlet.name, r.connector, name(r.outlet.roomId), r.endDevice, r.panels.join(', '), r.switchPort,
+      r.networkIds.map(networkLabel).join(', '),
+      raw(r.unused ? `<span class="doc-muted">frei${r.switchPort ? ', aufgeschaltet' : ', nicht aufgeschaltet'}</span>`
+        : r.openMessages.length ? `<span class="doc-warn">${esc(r.openMessages.join('; '))}</span>` : ''),
+    ]);
     let body = section('Dosen', table(['Dose', 'Anschl.', 'Raum', 'Endgerät', 'Patchfeld', 'Switch-Port', 'Netz', 'Hinweis'], outletRows,
       { className: 'small', empty: 'Keine Dosen erfasst.' }));
 

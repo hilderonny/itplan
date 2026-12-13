@@ -71,10 +71,11 @@ _Update at the end of every session. Newest information first._
 
 - **„Beispiel als Vorlage übernehmen“ (2026-12-13):** sample values in every help page (`templates`), button in the help panel of forms; fills empty fields only, highlights them.
 
-- **CSV import of device inventory lists (2026-12-13):** file or pasted text, separator/encoding detection, column mapping from header synonyms, preview with per-row status and notes, update existing devices (serial number or name; empty cells change nothing), rooms/racks by name, HE ranges, IP into matching network, MAC onto port; template download; help page `csv-import`.
+- **CSV import (2026-12-13) built and removed again** at the user's request (they need export, not import). Do not reintroduce without asking.
+- **Data export (2026-12-13):** NetBox CSV (17 files in import order, ZIP) and German spreadsheet lists (devices, IPs, networks, ports, patch list, cables); help page `data-export`. Assumes NetBox 3.6/4.x column names (`role` not `device_role`; `mac_address` on interfaces may need adjusting for NetBox ≥ 4.2).
 
 ## Possible next steps (not requested yet)
-- CSV import for further areas (networks/IP lists, contacts) using the same pattern.
+- Export: optional site filter; further NetBox objects (power, contracts as journal entries).
 - Network diagram: optional servers row, manual node order.
 - Per-document version numbers instead of one project-wide `documentVersion`.
 
