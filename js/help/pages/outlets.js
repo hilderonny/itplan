@@ -15,5 +15,12 @@ export default {
     'Netz direkt an der Dose notieren – das veraltet beim nächsten Umpatchen. Die Anwendung leitet es aus dem Pfad ab.',
     'Dosen ohne Verlegekabel: dann ist nicht nachvollziehbar, auf welchem Patchfeldport sie liegen.',
   ],
+  // Musterwerte für „Beispiel als Vorlage übernehmen“ (je Bereich; nur leere Felder werden vorbelegt)
+  templates: {
+    "outlet": {
+      "name": "D-101 bis D-104",
+      "connectors": "A, B"
+    }
+  },
   further: ['DIN EN 50173 / ISO/IEC 11801', 'BSI IT-Grundschutz: INF.12 Verkabelung'],
 };

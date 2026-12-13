@@ -18,5 +18,12 @@ export default {
     'Bauhöhe vergessen: Ein 2-HE-Server belegt zwei Einheiten.',
     'Schwere Geräte (USV) oben eingebaut – gehört nach unten.',
   ],
+  // Musterwerte für „Beispiel als Vorlage übernehmen“ (je Bereich; nur leere Felder werden vorbelegt)
+  templates: {
+    "rack": {
+      "name": "RK-01",
+      "heightUnits": 42
+    }
+  },
   further: ['DIN EN 50173 / ISO/IEC 11801: Strukturierte Verkabelung', 'BSI IT-Grundschutz: INF.5 Raum sowie Schrank für technische Infrastruktur'],
 };

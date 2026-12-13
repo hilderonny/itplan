@@ -20,5 +20,13 @@ export default {
     'Den Status nach der Übergabe nicht auf „Übergeben“ oder „Im Betrieb“ setzen.',
     'Keine regelmäßige Datensicherung per Export.',
   ],
+  // Musterwerte für „Beispiel als Vorlage übernehmen“ (je Bereich; nur leere Felder werden vorbelegt)
+  templates: {
+    "project": {
+      "description": "Neuaufbau der IT am Hauptsitz mit Serverraum und drei Büros.",
+      "headerText": "Musterfirma GmbH",
+      "documentVersion": "1.0"
+    }
+  },
   further: ['ITIL 4: Service Transition / Change Enablement', 'BSI IT-Grundschutz: OPS.1.1.2 Ordnungsgemäße IT-Administration'],
 };

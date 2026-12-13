@@ -16,5 +16,15 @@ export default {
     'Ein Port mit zwei Kabeln – das ist physikalisch unmöglich und wird abgelehnt.',
     'Kabelfarben ohne Bedeutung: Ein Farbschema (z. B. Blau = Clients, Gelb = Uplink, Rot = Firewall) erleichtert die Arbeit am Rack.',
   ],
+  // Musterwerte für „Beispiel als Vorlage übernehmen“ (je Bereich; nur leere Felder werden vorbelegt)
+  templates: {
+    "cable": {
+      "kind": "patch",
+      "category": "cat6a",
+      "color": "blue",
+      "lengthM": 1,
+      "label": "PF-01/1"
+    }
+  },
   further: ['TIA-606: Administration Standard (Beschriftung)', 'BSI IT-Grundschutz: INF.12 Verkabelung'],
 };

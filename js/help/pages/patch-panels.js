@@ -15,5 +15,13 @@ export default {
     'Nur die Patchkabel dokumentieren, nicht die Verlegekabel – dann bricht der Pfad am Patchfeld ab.',
     'Beschriftung am Patchfeld und in der Dokumentation weichen voneinander ab.',
   ],
+  // Musterwerte für „Beispiel als Vorlage übernehmen“ (je Bereich; nur leere Felder werden vorbelegt)
+  templates: {
+    "patchPanel": {
+      "name": "PF-01",
+      "heightUnits": 1,
+      "portCount": 24
+    }
+  },
   further: ['DIN EN 50173 / ISO/IEC 11801: Strukturierte Verkabelung', 'TIA-606: Administration Standard (Beschriftung)', 'BSI IT-Grundschutz: INF.12 Verkabelung'],
 };

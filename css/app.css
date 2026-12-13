@@ -210,6 +210,8 @@ details.bulk summary { cursor: pointer; font-weight: 500; }
 .help-example { background: #fff; border-left: 3px solid var(--color-primary); padding: .4rem .75rem; }
 .help-example table { border-collapse: collapse; font-size: .9rem; }
 .help-example th, .help-example td { border-bottom: 1px solid var(--color-border); padding: .2rem .6rem; text-align: left; }
+.help-panel summary .template-button { float: right; font-size: .85rem; color: var(--color-primary); text-decoration: underline; }
+.form label.from-template input, .form label.from-template select, .form label.from-template textarea { background: #fff8e1; border-color: #e8d18a; }
 .help-actions { font-size: .85rem; margin: .75rem 0 .25rem; }
 .help-link { font-size: .8rem; margin-left: .4rem; border: 1px solid var(--color-border); border-radius: 999px; padding: 0 .45rem; text-decoration: none; }
 .help-page { max-width: 820px; background: #fff; border: 1px solid var(--color-border); border-radius: var(--radius); padding: 1rem 1.5rem; }

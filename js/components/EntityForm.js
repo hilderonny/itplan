@@ -17,6 +17,7 @@ import EntityList from './EntityList.js';
 import RackUnits from './RackUnits.js';
 import PortTable from './PortTable.js';
 import HelpPanel from './HelpPanel.js';
+import { choices } from '../model/choices.js';
 
 /** Message and follow-up suggestions to show after navigating to a just-created record. */
 let pendingMessage = '';
@@ -34,6 +35,8 @@ export default {
     const suggestions = ref([]);
     const errors = ref([]);
     const deleteInfo = ref(null);
+    /** Keys of fields filled by „Beispiel als Vorlage übernehmen“ (highlighted until edited). */
+    const templateKeys = ref(new Set());
 
     const store = computed(() => route.params.store);
     const def = computed(() => ENTITIES[store.value]);
@@ -53,6 +56,7 @@ export default {
       pendingSuggestions = [];
       errors.value = [];
       deleteInfo.value = null;
+      templateKeys.value = new Set();
       if (!def.value) { record.value = null; return; }
       if (isNew.value) {
         record.value = emptyRecord(store.value, ctx.projectId, route.query);
@@ -139,6 +143,30 @@ export default {
       } else {
         record.value[f.key] = value;
       }
+    }
+
+    /**
+     * „Beispiel als Vorlage übernehmen“: fills EMPTY fields with the sample
+     * values of the help page (never references, never values the user
+     * entered). Filled fields are highlighted until they are edited.
+     */
+    function applyTemplate(values) {
+      const filled = new Set();
+      for (const f of visibleFields.value) {
+        if (!(f.key in values) || ['ref', 'polyRef', 'refList', 'port', 'checkbox'].includes(f.type)) continue;
+        const current = fieldValue(f);
+        const isEmpty = current === null || current === undefined || current === '' || (Array.isArray(current) && !current.length);
+        if (!isEmpty) continue;
+        const value = values[f.key];
+        if (f.type === 'choice' && !(choices[f.list]?.entries ?? []).some((e) => e.value === value)) continue;
+        if (f.type === 'select' && !f.options.some((o) => o.value === value)) continue;
+        setFieldValue(f, structuredClone(value));
+        filled.add(f.key);
+      }
+      templateKeys.value = filled;
+      message.value = filled.size
+        ? `${filled.size} Felder mit Musterwerten aus dem Beispiel vorbelegt (markiert) – bitte an das eigene Projekt anpassen.`
+        : 'Alle Felder mit Musterwerten sind bereits ausgefüllt – es wurde nichts überschrieben.';
     }
 
     /** Fields shown in the form (createOnly fields only when creating). */
@@ -237,7 +265,7 @@ export default {
 
     return {
       ctx, record, message, suggestions, scrollTo, errors, warnings, deleteInfo, store, def, isNew, breadcrumb, visibleFields, portOwner,
-      optionsFor, fieldValue, setFieldValue, save, prepareDelete, confirmDelete, copyDevice, titleOf, link,
+      optionsFor, fieldValue, setFieldValue, applyTemplate, templateKeys, save, prepareDelete, confirmDelete, copyDevice, titleOf, link,
     };
   },
   template: `
@@ -257,8 +285,9 @@ export default {
             <button v-else type="button" class="link-button suggestion" @click="scrollTo(s.anchor)">{{ s.text }}</button>
           </li>
         </ul>
-        <HelpPanel :help-id="def.helpId" />
-        <label v-for="f in visibleFields" :key="f.key" :class="{ checkbox: f.type === 'checkbox' }">
+        <HelpPanel :help-id="def.helpId" :template-store="store" @apply-template="applyTemplate" />
+        <label v-for="f in visibleFields" :key="f.key" :class="{ checkbox: f.type === 'checkbox', 'from-template': templateKeys.has(f.key) }"
+          @input="templateKeys.delete(f.key)" @change="templateKeys.delete(f.key)">
           {{ f.label }}<span v-if="f.required"> *</span>
           <FieldInput :field="f" :model-value="fieldValue(f)" @update:model-value="setFieldValue(f, $event)" :options="optionsFor(f)" />
           <small v-if="f.hint" class="hint">{{ f.hint }}</small>

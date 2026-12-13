@@ -19,5 +19,17 @@ export default {
     'Gerätenamen ohne System (z. B. „Switch neu“). Ein Namensschema wie TYP-ORT-NR hilft.',
     'Gleichartige Geräte einzeln abtippen: besser „Als Vorlage kopieren“ nutzen.',
   ],
+  // Musterwerte für „Beispiel als Vorlage übernehmen“ (je Bereich; nur leere Felder werden vorbelegt)
+  templates: {
+    "device": {
+      "name": "SW-CORE-01",
+      "type": "switch",
+      "manufacturer": "Beispiel Networks",
+      "model": "CS 24X",
+      "serialNumber": "CS24-1001",
+      "firmware": "10.2",
+      "heightUnits": 1
+    }
+  },
   further: ['ITIL 4: Service Configuration Management (CMDB)', 'BSI IT-Grundschutz: OPS.1.1.2 Ordnungsgemäße IT-Administration'],
 };

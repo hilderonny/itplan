@@ -16,5 +16,12 @@ export default {
     'Doppelt vergebene Adressen.',
     'Netz- oder Broadcast-Adresse einem Gerät zugewiesen.',
   ],
+  // Musterwerte für „Beispiel als Vorlage übernehmen“ (je Bereich; nur leere Felder werden vorbelegt)
+  templates: {
+    "ipAddress": {
+      "address": "10.10.20.50",
+      "dnsName": "dr-102.muster.local"
+    }
+  },
   further: ['RFC 1918', 'BSI IT-Grundschutz: NET.1.1 Netzarchitektur und -design'],
 };

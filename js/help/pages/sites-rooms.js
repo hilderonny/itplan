@@ -19,5 +19,18 @@ export default {
     'Anschrift fehlt: Der Wartungsdienstleister braucht sie im Störungsfall.',
     'Zugangsregelungen zum Serverraum nicht dokumentiert.',
   ],
+  // Musterwerte für „Beispiel als Vorlage übernehmen“ (je Bereich; nur leere Felder werden vorbelegt)
+  templates: {
+    "site": {
+      "name": "Hauptsitz",
+      "street": "Musterstraße 1",
+      "zip": "12345",
+      "city": "Musterstadt"
+    },
+    "room": {
+      "name": "Büro 1.01",
+      "type": "office"
+    }
+  },
   further: ['BSI IT-Grundschutz: INF.2 Rechenzentrum sowie Serverraum, INF.5 Raum sowie Schrank für technische Infrastruktur'],
 };

@@ -16,5 +16,14 @@ export default {
     'Adressbereich mit gesetzten Hostbits (10.10.20.5/24 statt 10.10.20.0/24).',
     'Gleiche VLAN-ID für verschiedene Netze.',
   ],
+  // Musterwerte für „Beispiel als Vorlage übernehmen“ (je Bereich; nur leere Felder werden vorbelegt)
+  templates: {
+    "network": {
+      "name": "Clients",
+      "purpose": "Arbeitsplatzrechner und Drucker",
+      "addressRange": "10.10.20.0/24",
+      "vlan": 20
+    }
+  },
   further: ['RFC 1918: Private Adressbereiche', 'IEEE 802.1Q (VLAN)', 'BSI IT-Grundschutz: NET.1.1 Netzarchitektur und -design'],
 };

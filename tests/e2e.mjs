@@ -482,6 +482,22 @@ try {
   await page.click('.breadcrumb >> text=Test Failover Test');
   check(await visible(page, '[data-test=list-openItem] table.list >> text=Failover nachbessern'), 'test page lists its open item');
 
+  // „Beispiel als Vorlage übernehmen“ fills empty fields only and highlights them
+  await page.goto(overviewUrl + '/item/network/new');
+  await page.waitForSelector('[data-test=form-network] >> text=anlegen');
+  await page.fill('input[name=name]', 'Drucker');
+  await page.click('[data-test=apply-template]');
+  check(await page.inputValue('input[name=name]') === 'Drucker', 'template does not overwrite entered values');
+  check(await page.inputValue('input[name=addressRange]') === '10.10.20.0/24' && await page.inputValue('input[name=vlan]') === '20', 'template fills empty fields');
+  check(await page.locator('label.from-template').count() === 3, 'filled fields are highlighted');
+  check(await visible(page, '[data-test=saved] >> text=3 Felder mit Musterwerten'), 'template message');
+  await page.fill('input[name=vlan]', '25');
+  check(await page.locator('label.from-template').count() === 2, 'highlight removed after editing');
+  await page.goto(overviewUrl + '/item/runbook/new');
+  await page.waitForSelector('[data-test=form-runbook] >> text=anlegen');
+  await page.click('[data-test=apply-template]');
+  check((await page.inputValue('textarea[name=steps]')).split('\n').length === 5, 'template fills list fields (runbook steps)');
+
   // 9k. Extensions: choice-list upgrade, powerline pass-through, MAC, WLAN, VPN
   // simulate a database from an older version: deviceType without the new entries and without defaultsVersion
   await page.evaluate(() => new Promise((resolve, reject) => {

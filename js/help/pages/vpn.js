@@ -7,5 +7,16 @@ export default {
   content: ['Bezeichnung und Art', 'Eigenes VPN-Gateway (meist die Firewall)', 'Gegenstelle und entfernte Netze (CIDR)', 'Erreichbare eigene Netze, bei Client-VPN das Client-Netz', 'Verfahren und Authentifizierung (Schlüssel nur im Passwortsafe)', 'Ansprechpartner der Gegenstelle, Monitoring-Check, Berechtigungen'],
   example: '<p><strong>VPN Außenstelle Nord</strong> – Standort-zu-Standort, FW-01 ↔ vpn.nord.example, entfernt 10.20.0.0/16, eigene Netze Server und Clients, IPsec/IKEv2 mit Zertifikaten.<br><strong>Homeoffice-VPN</strong> – Client-VPN auf FW-01, Clients aus 10.10.50.0/24, WireGuard, Zertifikat + MFA.</p>',
   mistakes: ['Überlappende Adressbereiche an beiden Enden – Routing funktioniert dann nicht.', 'Pre-Shared Keys in der Dokumentation statt im Passwortsafe.', 'Keine Überwachung: Ein ausgefallener Tunnel fällt erst den Nutzern auf.'],
+  // Musterwerte für „Beispiel als Vorlage übernehmen“ (je Bereich; nur leere Felder werden vorbelegt)
+  templates: {
+    "vpn": {
+      "name": "VPN Außenstelle Nord",
+      "kind": "siteToSite",
+      "remoteEndpoint": "vpn.nord.musterfirma.example",
+      "remoteNetworks": "10.20.0.0/16",
+      "protocol": "ipsec",
+      "authentication": "Zertifikate (CA der Musterfirma)"
+    }
+  },
   further: ['BSI IT-Grundschutz: NET.3.3 VPN', 'RFC 7296 (IKEv2)'],
 };

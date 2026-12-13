@@ -377,6 +377,23 @@ test('every editable entity has a help page and valid parents', () => {
     }
   }
 });
+test('help page templates match the entity fields', async () => {
+  const { DEFAULT_CHOICE_LISTS } = await import('../js/data/schema.js');
+  const choiceValues = (list) => DEFAULT_CHOICE_LISTS.find((l) => l.id === list).entries.map((e) => e.value);
+  for (const store of ENTITY_AREAS) {
+    const page = getHelp(ENTITIES[store].helpId);
+    const template = page.templates?.[store];
+    assert.ok(template, `${store}: help page ${page.id} has no template`);
+    for (const [key, value] of Object.entries(template)) {
+      const f = ENTITIES[store].fields.find((x) => x.key === key);
+      assert.ok(f, `${store}.${key} is not a field`);
+      assert.ok(!['ref', 'polyRef', 'refList', 'port'].includes(f.type), `${store}.${key}: references are not templated`);
+      if (f.type === 'choice') assert.ok(choiceValues(f.list).includes(value), `${store}.${key}: ${value} not in ${f.list}`);
+      if (f.type === 'select') assert.ok(f.options.some((o) => o.value === value), `${store}.${key}: ${value}`);
+      if (f.type === 'lines') assert.ok(Array.isArray(value), `${store}.${key} must be an array`);
+    }
+  }
+});
 test('every entity help id exists', () => {
   const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists', 'technical-documentation', 'progress', 'services', 'backups', 'monitoring', 'runbooks', 'permissions', 'emergency', 'contacts', 'contracts', 'documents', 'acceptance-tests', 'open-items', 'search', 'wlan', 'vpn'];
   for (const id of ids) assert.ok(getHelp(id), id);

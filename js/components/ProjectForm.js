@@ -25,6 +25,7 @@ export default {
     const notFound = ref(false);
     const saved = ref(false);
     const error = ref('');
+    const templateMessage = ref('');
 
     async function load() {
       notFound.value = false;
@@ -58,6 +59,20 @@ export default {
       else await ctx?.reload();
     }
 
+    /** „Beispiel als Vorlage übernehmen“: fills empty master data fields with sample values. */
+    function applyTemplate(values) {
+      let count = 0;
+      for (const [key, value] of Object.entries(values)) {
+        if (project.value[key] === '' || project.value[key] === null || project.value[key] === undefined) {
+          project.value[key] = value;
+          count += 1;
+        }
+      }
+      error.value = '';
+      saved.value = false;
+      templateMessage.value = count ? `${count} Felder mit Musterwerten vorbelegt – bitte anpassen.` : 'Die Felder mit Musterwerten sind bereits ausgefüllt.';
+    }
+
     function onLogo(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -67,14 +82,14 @@ export default {
     }
 
     watch(() => [route.name, route.params.id], load, { immediate: true });
-    return { link, project, notFound, saved, error, statuses: PROJECT_STATUS, submit, onLogo };
+    return { link, applyTemplate, templateMessage, project, notFound, saved, error, statuses: PROJECT_STATUS, submit, onLogo };
   },
   template: `
     <section>
       <p v-if="notFound">Projekt nicht gefunden. <a href="#/projects">Zur Übersicht</a></p>
       <form v-else-if="project" class="form" @submit.prevent="submit" @input="saved = false" data-test="project-form">
         <h1>{{ project.id ? 'Projekt bearbeiten' : 'Neues Projekt' }}</h1>
-        <HelpPanel help-id="project" />
+        <HelpPanel help-id="project" template-store="project" @apply-template="applyTemplate" />
         <label>Name *
           <input v-model="project.name" name="name" required autofocus>
         </label>
@@ -103,6 +118,7 @@ export default {
         <label>Notiz
           <textarea v-model="project.note" name="note" rows="2"></textarea>
         </label>
+        <p v-if="templateMessage" class="message ok">{{ templateMessage }}</p>
         <p v-if="error" class="message error">{{ error }}</p>
         <p v-if="saved" class="message ok" data-test="saved">Gespeichert.</p>
         <div class="buttons">

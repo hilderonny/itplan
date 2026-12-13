@@ -63,14 +63,15 @@ _Update at the end of every session. Newest information first._
 - **6b – done:** document „Abnahme und Abschluss“ (`js/documents/acceptance.js`): test protocols, open/done items (overdue and missing owner marked), progress per area + checklist, handover protocol (handed-over documents with version, summary, two signature blocks, remarks), open findings. `js/documents/titles.js` = record names for documents (no UI dependency).
 - **6c – done:** network diagram (`js/documents/networkDiagram.js`: `networkTopology` rows firewall/router → core switches (linked to row 1) → other switches → patch panels; links traced through patch panels with port labels, switch↔patch panel with port counts; VLANs per device) in chapter 4 of the technical document; project search (`js/model/search.js` pure, `SearchPage` `#/project/:id/search?q=`, search box in the project navigation; all words must match title, text fields, note, referenced names). Help page `search`.
 
-**All six stages of the spec are implemented.** Deviations: no wizard (user decision), backup reminder banner removed (user decision), „Beispiel als Vorlage übernehmen“ (optional) not implemented.
+**All six stages of the spec are implemented.** Deviations: no wizard (user decision), backup reminder banner removed (user decision). „Beispiel als Vorlage übernehmen“ (optional) added later (2026-12-13).
 
 ## Extensions after stage 6 (user request 2026-12-13)
 - Pass-through devices (powerline adapter, media converter) via coupled device ports; MAC address per device port (normalised, searchable, in inventory); entity `wlan` (SSID, network, security, band, APs) and `vpn` (site-to-site / client, gateway, remote endpoint and networks, protocol, authentication) with help pages, document sections (technical doc chapter 4) and rules (wlan-access-point incl. VLAN present at AP switch port, wlan-security, vpn-monitoring, fiber-attenuation); cable fields `fibers`, `attenuationDb`; choice-list defaults versioning. DB_VERSION 2.
 - Example: Gäste and VPN-Clients networks, 2 WLANs, 2 VPNs (Homeoffice without monitoring → warning), MACs, powerline path D-202 B → PL-01 → PL-02 → DR-205 in Lager 2.05, uplink with fibre values.
 
+- **„Beispiel als Vorlage übernehmen“ (2026-12-13):** sample values in every help page (`templates`), button in the help panel of forms; fills empty fields only, highlights them.
+
 ## Possible next steps (not requested yet)
-- „Beispiel als Vorlage übernehmen“ from help pages (spec: optional).
 - Network diagram: optional servers row, manual node order.
 - Per-document version numbers instead of one project-wide `documentVersion`.
 - Import of real customer data from CSV (inventory lists).
