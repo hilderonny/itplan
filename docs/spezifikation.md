@@ -244,6 +244,12 @@ Die Anwendung wird in kleinen, jeweils nutzbaren Stufen gebaut. Jede Stufe endet
 4. **Fortschritt:** Regelkatalog, manuelle Aufgaben, Übersicht mit Ampel
 5. **Betrieb, Sicherheit, Organisation:** restliche Entitäten, Wizard-Schritte und Dokumente
 6. **Abnahme und Feinschliff:** Tests, offene Punkte, Übergabeprotokoll, Netzplan-Grafik, Suche
+7. **Standortfilter beim Datenexport:** Export für NetBox und Tabellen wahlweise auf einen Standort beschränken, wie bei der Technischen Dokumentation
+8. **Versionsnummern je Dokument:** Jedes der fünf Dokumente erhält eine eigene Versionsnummer (statt einer gemeinsamen Dokumentversion im Projekt); das Übergabeprotokoll nennt die Versionen der übergebenen Dokumente einzeln
+9. **Stromversorgung: USVs und Steckdosenleisten:** USVs und Steckdosenleisten im Rack pflegen (Position im Rack, Anzahl Steckplätze). Für jede Steckdosenleiste wird festgelegt, woher sie ihren Strom bezieht: von einer USV (Auswahl der USV), aus dem normalen Netz oder aus dem ausfallsicheren Hausnetz; dazu Stromkreis bzw. Absicherung
+10. **Stromversorgung: Netzteile der Rack-Geräte:** Je Gerät ein oder mehrere Netzteile erfassen (z. B. PSU 1 und PSU 2, Leistung) und festlegen, an welcher Steckdosenleiste und welchem Steckplatz jedes Netzteil angeschlossen ist. Prüfregeln (z. B. redundante Netzteile an derselben Steckdosenleiste oder derselben Einspeisung, Gerät ohne Stromanschluss, Auslastung einer USV), Darstellung in Rack-Ansicht und Technischer Dokumentation, Übernahme in den NetBox-Export
+
+Stufen 7 bis 10 sind Erweiterungen nach Abschluss der ursprünglichen Planung.
 
 Ab Stufe 2 entstehen die Hilfeseiten jeweils zusammen mit den Bereichen, die eine Stufe einführt.
 
