@@ -97,7 +97,8 @@ export function buildTechnicalDocument(data, options = {}) {
   }
   function cableText(c) {
     return [label('cableKind', c.kind), label('cableCategory', c.category), label('cableColor', c.color),
-      c.lengthM ? `${String(c.lengthM).replace('.', ',')} m` : ''].filter(Boolean).join(', ');
+      c.lengthM ? `${String(c.lengthM).replace('.', ',')} m` : '', c.fibers,
+      c.attenuationDb !== null && c.attenuationDb !== undefined ? `${String(c.attenuationDb).replace('.', ',')} dB` : ''].filter(Boolean).join(', ');
   }
   /** Other end of the cable at a port, as "Owner · Port". */
   function connectedTo(portId) {
@@ -155,13 +156,16 @@ export function buildTechnicalDocument(data, options = {}) {
 
   // ---------- 3 Geräteinventar ----------
   {
-    const ips = (deviceId) => (data.ipAddress ?? []).filter((a) => a.deviceId === deviceId).map((a) => a.address).join(', ');
+    const ips = (deviceId) => [
+      ...(data.ipAddress ?? []).filter((a) => a.deviceId === deviceId).map((a) => a.address),
+      ...(data.port ?? []).filter((p) => p.ownerId === deviceId && p.macAddress).map((p) => `MAC ${p.macAddress}`),
+    ].join(', ');
     const rows = [...(scoped.device ?? [])].sort(byName).map((d) => [
       d.name, label('deviceType', d.type), [d.manufacturer, d.model].filter(Boolean).join(' '),
       d.serialNumber, d.firmware, location(d), ips(d.id),
     ]);
     chapters.push(chapter('inventory', '3', 'Geräteinventar',
-      table(['Name', 'Typ', 'Hersteller / Modell', 'Seriennummer', 'Firmware', 'Standort', 'IP-Adressen'], rows, { className: 'small', empty: 'Keine Geräte erfasst.' })));
+      table(['Name', 'Typ', 'Hersteller / Modell', 'Seriennummer', 'Firmware', 'Standort', 'IP / MAC'], rows, { className: 'small', empty: 'Keine Geräte erfasst.' })));
   }
 
   // ---------- 4 Netze ----------
@@ -175,7 +179,16 @@ export function buildTechnicalDocument(data, options = {}) {
     const diagram = networkDiagramSvg(scoped);
     chapters.push(chapter('networks', '4', 'Netze',
       (diagram ? section('Netzplan', `<p class="doc-muted">Firewalls und Router oben, darunter Core- und Access-Switches, unten die Patchfelder. In jedem Gerät die VLANs seiner Ports.</p><div class="doc-graph">${diagram}</div>`) : '')
-      + section('Netzübersicht', table(['Netz', 'VLAN', 'Adressbereich', 'Zweck', 'Feste IPs', 'Ports ungetaggt', 'Ports getaggt'], rows, { empty: 'Keine Netze erfasst.' }))));
+      + section('Netzübersicht', table(['Netz', 'VLAN', 'Adressbereich', 'Zweck', 'Feste IPs', 'Ports ungetaggt', 'Ports getaggt'], rows, { empty: 'Keine Netze erfasst.' }))
+      + ((data.wlan ?? []).length ? section('WLANs', table(['SSID', 'Netz', 'Verschlüsselung', 'Band', 'Access Points', 'Schlüssel-Ablage'],
+        [...data.wlan].sort((a, b) => collator.compare(a.ssid ?? '', b.ssid ?? '')).map((w) => [
+          `${w.ssid}${w.hidden ? ' (versteckt)' : ''}`, networkLabel(w.networkId), label('wlanSecurity', w.security), label('wlanBand', w.band),
+          (w.accessPointIds ?? []).map(name).filter(Boolean).join(', '), w.vaultLocation]), { className: 'small' })) : '')
+      + ((data.vpn ?? []).length ? section('VPN-Verbindungen', table(['Bezeichnung', 'Art', 'Gateway', 'Gegenstelle', 'Entfernte Netze', 'Eigene Netze', 'Verfahren', 'Authentifizierung'],
+        [...data.vpn].sort((a, b) => collator.compare(a.name, b.name)).map((v) => [
+          v.name, label('vpnKind', v.kind), name(v.deviceId), v.remoteEndpoint,
+          [v.remoteNetworks, v.clientNetworkId ? `Clients: ${networkLabel(v.clientNetworkId)}` : ''].filter(Boolean).join('; '),
+          (v.localNetworkIds ?? []).map(networkLabel).join(', '), label('vpnProtocol', v.protocol), v.authentication]), { className: 'small' })) : '')));
   }
 
   // ---------- 5 IP-Plan ----------
@@ -202,7 +215,7 @@ export function buildTechnicalDocument(data, options = {}) {
         // devices beyond the front side are end devices, beyond the back side the switch
         const frontPos = portsOnPath.findIndex((i) => i.port.id === front.id);
         const backPos = portsOnPath.findIndex((i) => i.port.id === front.coupledPortId);
-        const devicesOnPath = portsOnPath.map((i, pos) => ({ ...i, pos })).filter((i) => i.ownerStore === 'device');
+        const devicesOnPath = portsOnPath.map((i, pos) => ({ ...i, pos })).filter((i) => i.ownerStore === 'device' && !i.transit);
         const onFrontSide = (pos) => backPos < 0 || Math.sign(pos - backPos) === Math.sign(frontPos - backPos);
         const endDevice = devicesOnPath.find((i) => onFrontSide(i.pos));
         const switchPort = devicesOnPath.find((i) => !onFrontSide(i.pos));

@@ -73,6 +73,16 @@
         "name": "Büro 2.01",
         "type": "office",
         "siteId": "c48a2fc6-b823-542f-8261-474cd1894201"
+      },
+      {
+        "id": "a142b20d-4a44-5208-b501-c6aa0fbba093",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "Lager 2.05",
+        "type": "other",
+        "siteId": "c48a2fc6-b823-542f-8261-474cd1894201"
       }
     ],
     "rack": [
@@ -339,6 +349,60 @@
         "heightUnits": 1,
         "roomId": "6f7da11b-2a12-55b1-bf25-9112c4a08f24",
         "workplace": "Decke"
+      },
+      {
+        "id": "187207e1-ff4b-526c-afca-df3f80a2257f",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "PL-01",
+        "type": "powerline",
+        "manufacturer": "Netzstrom",
+        "model": "PL 1200",
+        "serialNumber": "NS-PL-0815",
+        "firmware": "",
+        "rackId": null,
+        "rackPosition": null,
+        "heightUnits": 1,
+        "roomId": "6f7da11b-2a12-55b1-bf25-9112c4a08f24",
+        "workplace": "an Dose D-202 B"
+      },
+      {
+        "id": "e84e6b83-8311-5a06-bddc-671eb592f0a8",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "PL-02",
+        "type": "powerline",
+        "manufacturer": "Netzstrom",
+        "model": "PL 1200",
+        "serialNumber": "NS-PL-0816",
+        "firmware": "",
+        "rackId": null,
+        "rackPosition": null,
+        "heightUnits": 1,
+        "roomId": "a142b20d-4a44-5208-b501-c6aa0fbba093",
+        "workplace": "Steckdose neben Regal"
+      },
+      {
+        "id": "76463247-b88b-50b8-8b26-6d560fb137c6",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "DR-205",
+        "type": "printer",
+        "manufacturer": "Druckwerk",
+        "model": "Etikett 40",
+        "serialNumber": "DW-E40-3",
+        "firmware": "",
+        "rackId": null,
+        "rackPosition": null,
+        "heightUnits": 1,
+        "roomId": "a142b20d-4a44-5208-b501-c6aa0fbba093",
+        "workplace": "Versandtisch"
       }
     ],
     "network": [
@@ -385,6 +449,28 @@
         "purpose": "Verwaltungszugänge von Netzwerkgeräten, USV",
         "addressRange": "10.10.99.0/24",
         "vlan": 99
+      },
+      {
+        "id": "c7ec6a85-f979-5c37-a6de-8b3c9f931da8",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "Gäste",
+        "purpose": "Gäste-WLAN, nur Internetzugang",
+        "addressRange": "10.10.40.0/24",
+        "vlan": 40
+      },
+      {
+        "id": "d491ba11-0c5f-57ae-b50f-9f25826bd146",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "VPN-Clients",
+        "purpose": "Adressen für Homeoffice-VPN",
+        "addressRange": "10.10.50.0/24",
+        "vlan": null
       }
     ],
     "ipAddress": [
@@ -508,6 +594,17 @@
         "networkId": "b58a0a0e-722c-5c0a-9727-36c7219fcfb1",
         "deviceId": "41ef73f9-d2df-59f0-b4d9-5912a4358b33",
         "dnsName": "ap-201.muster.local"
+      },
+      {
+        "id": "7946c866-2f5a-51f8-b181-cd5354086f16",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "address": "10.10.20.51",
+        "networkId": "5a243ddf-c30a-5c8c-8d2e-1d94b1af2c27",
+        "deviceId": "76463247-b88b-50b8-8b26-6d560fb137c6",
+        "dnsName": "dr-205.muster.local"
       },
       {
         "id": "78593f6c-a3ec-562f-bedb-6a0709cf4ae2",
@@ -2923,7 +3020,8 @@
         "networkId": "b58a0a0e-722c-5c0a-9727-36c7219fcfb1",
         "taggedNetworkIds": [
           "5a243ddf-c30a-5c8c-8d2e-1d94b1af2c27",
-          "d016a789-1587-5ab9-9483-8b856485a178"
+          "d016a789-1587-5ab9-9483-8b856485a178",
+          "c7ec6a85-f979-5c37-a6de-8b3c9f931da8"
         ],
         "markedFree": false
       },
@@ -2979,7 +3077,7 @@
         "coupledPortId": null,
         "networkId": "5a243ddf-c30a-5c8c-8d2e-1d94b1af2c27",
         "taggedNetworkIds": [],
-        "markedFree": true
+        "markedFree": false
       },
       {
         "id": "334638dd-701b-5df8-ade1-bb763f7599e1",
@@ -4231,7 +4329,8 @@
         "coupledPortId": null,
         "networkId": null,
         "taggedNetworkIds": [],
-        "markedFree": false
+        "markedFree": false,
+        "macAddress": "00:1A:2B:00:00:11"
       },
       {
         "id": "93af9312-d067-50ce-a385-a4a72efd1377",
@@ -4357,7 +4456,8 @@
         "coupledPortId": null,
         "networkId": null,
         "taggedNetworkIds": [],
-        "markedFree": false
+        "markedFree": false,
+        "macAddress": "00:1A:2B:10:01:01"
       },
       {
         "id": "52d7126e-879f-5521-8a6c-865840570a0b",
@@ -4375,7 +4475,8 @@
         "coupledPortId": null,
         "networkId": null,
         "taggedNetworkIds": [],
-        "markedFree": false
+        "markedFree": false,
+        "macAddress": ""
       },
       {
         "id": "642e95bb-2706-580b-9a5a-fb3c444b889e",
@@ -4393,7 +4494,8 @@
         "coupledPortId": null,
         "networkId": null,
         "taggedNetworkIds": [],
-        "markedFree": false
+        "markedFree": false,
+        "macAddress": ""
       },
       {
         "id": "5ef37b62-9254-5c2f-935b-7cfba4f35541",
@@ -4411,7 +4513,8 @@
         "coupledPortId": null,
         "networkId": null,
         "taggedNetworkIds": [],
-        "markedFree": false
+        "markedFree": false,
+        "macAddress": "00:1A:2B:20:01:02"
       },
       {
         "id": "8be6e415-7e6b-5c79-8177-903b3a13a978",
@@ -4429,7 +4532,8 @@
         "coupledPortId": null,
         "networkId": null,
         "taggedNetworkIds": [],
-        "markedFree": false
+        "markedFree": false,
+        "macAddress": ""
       },
       {
         "id": "d383ff4e-49d7-5d5f-aab0-e64124ca7f6c",
@@ -4445,6 +4549,98 @@
         "type": "rj45",
         "speed": "1 GbE",
         "coupledPortId": null,
+        "networkId": null,
+        "taggedNetworkIds": [],
+        "markedFree": false,
+        "macAddress": "00:1A:2B:30:02:01"
+      },
+      {
+        "id": "ac7bd4ae-e8b4-5c32-a3ed-2d8670c964f5",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "ownerType": "device",
+        "ownerId": "76463247-b88b-50b8-8b26-6d560fb137c6",
+        "number": "eth0",
+        "connector": "",
+        "side": null,
+        "type": "rj45",
+        "speed": "1 GbE",
+        "coupledPortId": null,
+        "networkId": null,
+        "taggedNetworkIds": [],
+        "markedFree": false,
+        "macAddress": "00:1A:2B:20:02:05"
+      },
+      {
+        "id": "68dd49a7-934f-5326-9225-a6426975a9f3",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "ownerType": "device",
+        "ownerId": "187207e1-ff4b-526c-afca-df3f80a2257f",
+        "number": "LAN",
+        "connector": "",
+        "side": null,
+        "type": "rj45",
+        "speed": "1 GbE",
+        "coupledPortId": "7ef1adee-0924-5718-99a3-f789565a2181",
+        "networkId": null,
+        "taggedNetworkIds": [],
+        "markedFree": false
+      },
+      {
+        "id": "7ef1adee-0924-5718-99a3-f789565a2181",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "ownerType": "device",
+        "ownerId": "187207e1-ff4b-526c-afca-df3f80a2257f",
+        "number": "Stromnetz",
+        "connector": "",
+        "side": null,
+        "type": "powerline",
+        "speed": "1200 Mbit/s (brutto)",
+        "coupledPortId": "68dd49a7-934f-5326-9225-a6426975a9f3",
+        "networkId": null,
+        "taggedNetworkIds": [],
+        "markedFree": false
+      },
+      {
+        "id": "cc266fb0-d2db-5d70-b958-04bac5674d39",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "ownerType": "device",
+        "ownerId": "e84e6b83-8311-5a06-bddc-671eb592f0a8",
+        "number": "LAN",
+        "connector": "",
+        "side": null,
+        "type": "rj45",
+        "speed": "1 GbE",
+        "coupledPortId": "e5d3b696-fd8c-515c-9d7d-37b1bd4961f1",
+        "networkId": null,
+        "taggedNetworkIds": [],
+        "markedFree": false
+      },
+      {
+        "id": "e5d3b696-fd8c-515c-9d7d-37b1bd4961f1",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "ownerType": "device",
+        "ownerId": "e84e6b83-8311-5a06-bddc-671eb592f0a8",
+        "number": "Stromnetz",
+        "connector": "",
+        "side": null,
+        "type": "powerline",
+        "speed": "1200 Mbit/s (brutto)",
+        "coupledPortId": "cc266fb0-d2db-5d70-b958-04bac5674d39",
         "networkId": null,
         "taggedNetworkIds": [],
         "markedFree": false
@@ -4722,6 +4918,20 @@
         "label": ""
       },
       {
+        "id": "bd91810e-25fe-5ca6-a31c-c51c4e37302a",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "portAId": "d9c0cd3c-2e4c-5eef-bd35-519a386c1757",
+        "portBId": "621219c0-efd3-528f-bf16-153ba3d36be8",
+        "kind": "patch",
+        "category": "cat6a",
+        "color": "blue",
+        "lengthM": 1,
+        "label": ""
+      },
+      {
         "id": "34ac5a36-774a-5e08-b75e-395a7baf2a3e",
         "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
         "note": "",
@@ -4813,6 +5023,20 @@
         "updatedAt": "2026-12-11T09:00:00.000Z",
         "portAId": "8be6e415-7e6b-5c79-8177-903b3a13a978",
         "portBId": "cf36fa86-7787-5bc6-8764-2c6b85c6337c",
+        "kind": "connection",
+        "category": "cat6",
+        "color": "grey",
+        "lengthM": 3,
+        "label": ""
+      },
+      {
+        "id": "3f95a35a-1b5c-51a3-96cd-c05a7dcb3393",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "portAId": "68dd49a7-934f-5326-9225-a6426975a9f3",
+        "portBId": "f90a731c-f1ef-5284-9203-fcf6d617ee96",
         "kind": "connection",
         "category": "cat6",
         "color": "grey",
@@ -4943,7 +5167,37 @@
         "category": "os2",
         "color": "yellow",
         "lengthM": 1,
-        "label": "Uplink ACC-01"
+        "label": "Uplink ACC-01",
+        "fibers": "Faser 1/2",
+        "attenuationDb": 0.4
+      },
+      {
+        "id": "2c588c5d-4081-527a-b6dc-3ed8b83be567",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "portAId": "7ef1adee-0924-5718-99a3-f789565a2181",
+        "portBId": "e5d3b696-fd8c-515c-9d7d-37b1bd4961f1",
+        "kind": "powerline",
+        "category": null,
+        "color": null,
+        "lengthM": 25,
+        "label": "Stromkreis 2.3"
+      },
+      {
+        "id": "88fd6d53-584b-585f-adc5-de2fb0f6bc0b",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "portAId": "cc266fb0-d2db-5d70-b958-04bac5674d39",
+        "portBId": "ac7bd4ae-e8b4-5c32-a3ed-2d8670c964f5",
+        "kind": "connection",
+        "category": "cat6",
+        "color": "grey",
+        "lengthM": 2,
+        "label": ""
       }
     ],
     "service": [
@@ -5117,6 +5371,18 @@
         "subject": "Erreichbarkeit (Ping) und Port-Status Uplinks",
         "threshold": "kritisch bei Ausfall",
         "alertPath": "E-Mail an IT"
+      },
+      {
+        "id": "c1a34156-d505-5324-8c0d-f640e8147c19",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "refType": "vpn",
+        "refId": "3fbccf5a-7f44-56fe-a19d-ed43ca73d8a8",
+        "subject": "Tunnelstatus",
+        "threshold": "kritisch, wenn Tunnel > 5 min down",
+        "alertPath": "E-Mail an IT, SMS an Bereitschaft"
       }
     ],
     "runbook": [
@@ -5234,6 +5500,19 @@
         "account": "erp-admin",
         "scope": "Anwendungsverwaltung, keine Serverrechte",
         "vaultLocation": "Tresor „IT-Admin“ › Anwendungsbetreuer"
+      },
+      {
+        "id": "a0197590-cee1-5d0f-88f5-f543d2f65f38",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "refType": "vpn",
+        "refId": "3fbccf5a-7f44-56fe-a19d-ed43ca73d8a8",
+        "role": "VPN-Administrator",
+        "account": "fwadmin",
+        "scope": "Tunnelkonfiguration",
+        "vaultLocation": "Tresor „IT-Admin“ › Firewall"
       }
     ],
     "emergencyScenario": [
@@ -5415,6 +5694,81 @@
         "availabilityPercent": 99,
         "responseTime": "8 Stunden",
         "serviceTime": "Mo–Fr 8–18 Uhr"
+      }
+    ],
+    "wlan": [
+      {
+        "id": "599e6454-19b9-5bc3-b700-4195c87fd2dd",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "ssid": "Musterfirma",
+        "networkId": "5a243ddf-c30a-5c8c-8d2e-1d94b1af2c27",
+        "security": "wpa3Enterprise",
+        "band": "dual",
+        "accessPointIds": [
+          "41ef73f9-d2df-59f0-b4d9-5912a4358b33"
+        ],
+        "hidden": false,
+        "vaultLocation": "Zertifikate über Active Directory (802.1X)"
+      },
+      {
+        "id": "cd91f806-ec94-5b39-b454-ecdaadf28456",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "ssid": "Musterfirma-Gast",
+        "networkId": "c7ec6a85-f979-5c37-a6de-8b3c9f931da8",
+        "security": "wpa3Personal",
+        "band": "dual",
+        "accessPointIds": [
+          "41ef73f9-d2df-59f0-b4d9-5912a4358b33"
+        ],
+        "hidden": false,
+        "vaultLocation": "Tresor „IT-Admin“ › WLAN Gast"
+      }
+    ],
+    "vpn": [
+      {
+        "id": "3fbccf5a-7f44-56fe-a19d-ed43ca73d8a8",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "VPN Außenstelle Nord",
+        "kind": "siteToSite",
+        "deviceId": "7401e95a-bb40-5cdc-90ad-2b4befd80c76",
+        "remoteEndpoint": "vpn.nord.musterfirma.example",
+        "remoteNetworks": "10.20.0.0/16",
+        "localNetworkIds": [
+          "cf0c90f5-284f-5b04-8657-b83c024cecdd",
+          "5a243ddf-c30a-5c8c-8d2e-1d94b1af2c27"
+        ],
+        "clientNetworkId": null,
+        "protocol": "ipsec",
+        "authentication": "Zertifikate (CA der Musterfirma)",
+        "contactId": "84bb58e9-4c6f-575c-8ec0-3fabd9480c3e"
+      },
+      {
+        "id": "31ca8a44-050b-5473-b366-d505af339ba2",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "name": "Homeoffice-VPN",
+        "kind": "clientAccess",
+        "deviceId": "7401e95a-bb40-5cdc-90ad-2b4befd80c76",
+        "remoteEndpoint": "",
+        "remoteNetworks": "",
+        "localNetworkIds": [
+          "cf0c90f5-284f-5b04-8657-b83c024cecdd"
+        ],
+        "clientNetworkId": "d491ba11-0c5f-57ae-b50f-9f25826bd146",
+        "protocol": "wireguard",
+        "authentication": "Gerätezertifikat + MFA",
+        "contactId": null
       }
     ],
     "acceptanceTest": [

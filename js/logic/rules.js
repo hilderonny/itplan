@@ -28,6 +28,7 @@ export const NETWORK_DEVICE_TYPES = ['switch', 'router', 'firewall'];
 export const END_DEVICE_TYPES = ['pc', 'laptop', 'printer', 'phone', 'accessPoint'];
 export const NEEDS_IP_TYPES = ['server', 'switch', 'router', 'firewall', 'storage', 'ups', 'printer', 'accessPoint'];
 export const SERVER_TYPES = ['server', 'storage'];
+export const FIBER_CATEGORIES = ['om3', 'om4', 'os2'];
 /** Devices that need a maintenance or support contract. */
 export const CONTRACT_DEVICE_TYPES = ['server', 'storage', 'switch', 'router', 'firewall', 'ups', 'accessPoint'];
 /** Devices whose administrative access belongs in the permission concept. */
@@ -238,6 +239,38 @@ export const RULES = [
     },
   },
 
+  {
+    id: 'fiber-attenuation', area: 'technical', severity: 'hint', helpId: 'cabling',
+    title: 'LWL-Verlegekabel ohne gemessene Dämpfung',
+    check(data) {
+      const fibers = (data.cable ?? []).filter((c) => c.kind === 'installation' && FIBER_CATEGORIES.includes(c.category));
+      return {
+        checked: fibers.length,
+        findings: fibers.filter((c) => c.attenuationDb === null || c.attenuationDb === undefined)
+          .map((c) => finding('cable', c.id, `LWL-Strecke ${c.label || '(ohne Beschriftung)'}: keine Dämpfungsmessung eingetragen.`)),
+      };
+    },
+  },
+  {
+    id: 'wlan-access-point', area: 'technical', severity: 'warning', helpId: 'wlan',
+    title: 'WLAN ohne Access Point oder VLAN liegt am Access Point nicht an',
+    check(data, ctx) {
+      const wlans = [...(data.wlan ?? [])].sort((a, b) => collator.compare(a.ssid ?? '', b.ssid ?? ''));
+      const findings = [];
+      for (const w of wlans) {
+        const aps = (w.accessPointIds ?? []).map((id) => ctx.byId.get(id)).filter(Boolean);
+        if (!aps.length) { findings.push(finding('wlan', w.id, `WLAN ${w.ssid}: kein Access Point zugeordnet.`)); continue; }
+        for (const ap of aps) {
+          const cabled = (data.port ?? []).filter((p) => p.ownerId === ap.id && ctx.index.cableByPort.has(p.id));
+          if (!cabled.length || !w.networkId) continue;
+          const networks = new Set(cabled.flatMap((p) => tracePath(ctx.index, p.id).networkIds));
+          if (!networks.has(w.networkId)) findings.push(finding('wlan', w.id, `WLAN ${w.ssid}: Netz ${ctx.byId.get(w.networkId)?.name ?? ''} liegt am Switch-Port von ${ap.name} nicht an.`));
+        }
+      }
+      return { checked: wlans.length, findings };
+    },
+  },
+
   // ---------- Betriebshandbuch ----------
   {
     id: 'server-backup', area: 'operations', severity: 'error', helpId: 'backups',
@@ -296,6 +329,16 @@ export const RULES = [
     },
   },
 
+  {
+    id: 'vpn-monitoring', area: 'operations', severity: 'warning', helpId: 'vpn',
+    title: 'VPN-Verbindung ohne Monitoring-Check',
+    check(data) {
+      const vpns = sorted(data.vpn);
+      const monitored = new Set((data.monitoringCheck ?? []).filter((m) => m.refType === 'vpn').map((m) => m.refId));
+      return { checked: vpns.length, findings: vpns.filter((v) => !monitored.has(v.id)).map((v) => finding('vpn', v.id, `VPN ${v.name}: kein Monitoring-Check.`)) };
+    },
+  },
+
   // ---------- Sicherheit und Notfall ----------
   {
     id: 'emergency-exists', area: 'security', severity: 'warning', helpId: 'emergency',
@@ -336,6 +379,19 @@ export const RULES = [
       const findings = devices.filter((d) => !(data.permission ?? []).some((p) => concernsDevice(p, d, servicesOn(data, d.id))))
         .map((d) => finding('device', d.id, `${d.name}: keine Berechtigung im Berechtigungskonzept.`));
       return { checked: devices.length, findings };
+    },
+  },
+
+  {
+    id: 'wlan-security', area: 'security', severity: 'hint', helpId: 'wlan',
+    title: 'WLAN mit schwacher oder fehlender Verschlüsselung',
+    check(data) {
+      const wlans = data.wlan ?? [];
+      return {
+        checked: wlans.length,
+        findings: wlans.filter((w) => !w.security || ['wpa2Personal', 'open'].includes(w.security))
+          .map((w) => finding('wlan', w.id, `WLAN ${w.ssid}: ${w.security ? 'schwache Verschlüsselung' : 'Verschlüsselung nicht angegeben'}.`)),
+      };
     },
   },
 

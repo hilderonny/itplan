@@ -145,6 +145,7 @@ export const ENTITIES = {
     children: [
       { store: 'ipAddress', field: 'deviceId' },
       { store: 'service', field: 'deviceId' },
+      { store: 'vpn', field: 'deviceId' },
       { store: 'backupJob', field: 'refId', polymorphic: true },
       { store: 'monitoringCheck', field: 'refId', polymorphic: true },
       { store: 'permission', field: 'refId', polymorphic: true },
@@ -225,13 +226,85 @@ export const ENTITIES = {
       { key: 'color', label: 'Farbe', type: 'choice', list: 'cableColor' },
       { key: 'lengthM', label: 'Länge (m)', type: 'number', min: 0 },
       { key: 'label', label: 'Beschriftung', type: 'text', placeholder: 'Aufschrift am Kabel' },
+      { key: 'fibers', label: 'LWL: Fasern', type: 'text', placeholder: 'z. B. Faser 1/2 von 12',
+        hint: 'Nur bei Lichtwellenleitern: welche Fasern des Kabels genutzt werden.' },
+      { key: 'attenuationDb', label: 'LWL: gemessene Dämpfung (dB)', listLabel: 'Dämpfung', type: 'number', min: 0, max: 60,
+        hint: 'Ergebnis der Dämpfungsmessung der Strecke, z. B. 1.8. Das Messprotokoll als Test unter „Abnahme“ ablegen.' },
     ],
     columns: ['portAId', 'portBId', 'kind', 'category', 'color', 'lengthM', 'label'],
     warnings(record, ctx) {
       const a = ctx.byId.get(record.portAId);
       const b = ctx.byId.get(record.portBId);
-      if (a && b && a.ownerId === b.ownerId) return ['Beide Ports gehören zum selben Objekt.'];
-      return [];
+      const warnings = [];
+      if (a && b && a.ownerId === b.ownerId) warnings.push('Beide Ports gehören zum selben Objekt.');
+      if (record.attenuationDb !== null && record.attenuationDb !== undefined && record.attenuationDb > 3) {
+        warnings.push('Die Dämpfung ist für eine Gebäudestrecke ungewöhnlich hoch – Spleiße und Stecker prüfen.');
+      }
+      return warnings;
+    },
+  },
+
+  wlan: {
+    helpId: 'wlan',
+    label: 'WLAN',
+    labelPlural: 'WLANs',
+    title: (r) => r.ssid,
+    parents: [{ field: 'networkId', store: 'network' }],
+    fields: [
+      { key: 'ssid', label: 'SSID (Name des WLANs)', listLabel: 'SSID', type: 'text', required: true, placeholder: 'z. B. Musterfirma, Musterfirma-Gast' },
+      { key: 'networkId', label: 'Netz / VLAN', listLabel: 'Netz', type: 'ref', store: 'network', required: true,
+        hint: 'In dieses Netz gelangen die WLAN-Geräte. Das VLAN muss an den Switch-Ports der Access Points anliegen.' },
+      { key: 'security', label: 'Verschlüsselung', type: 'choice', list: 'wlanSecurity' },
+      { key: 'band', label: 'Frequenzband', type: 'choice', list: 'wlanBand' },
+      { key: 'accessPointIds', label: 'Ausstrahlende Access Points', listLabel: 'Access Points', type: 'refList', store: 'device' },
+      { key: 'hidden', label: 'SSID versteckt', type: 'checkbox' },
+      { key: 'vaultLocation', label: 'Ablage des WLAN-Schlüssels', listLabel: 'Schlüssel', type: 'text',
+        hint: 'Nur den Ablageort im Passwortsafe angeben, niemals den Schlüssel selbst.' },
+    ],
+    columns: ['ssid', 'networkId', 'security', 'band', 'accessPointIds'],
+    warnings(record, ctx) {
+      const warnings = [];
+      if (!(record.accessPointIds ?? []).length) warnings.push('Kein Access Point strahlt dieses WLAN aus.');
+      if (['wpa2Personal', 'open'].includes(record.security)) warnings.push('Diese Verschlüsselung gilt als schwach – für Mitarbeiter-WLANs WPA3 oder Enterprise verwenden.');
+      if ((ctx.data.wlan ?? []).some((w) => w.id !== record.id && w.ssid === record.ssid)) warnings.push('Diese SSID ist bereits erfasst.');
+      return warnings;
+    },
+  },
+
+  vpn: {
+    helpId: 'vpn',
+    label: 'VPN-Verbindung',
+    labelPlural: 'VPN-Verbindungen',
+    title: (r) => r.name,
+    parents: [{ field: 'deviceId', store: 'device' }],
+    fields: [
+      { key: 'name', label: 'Bezeichnung', type: 'text', required: true, placeholder: 'z. B. VPN Außenstelle Nord, Homeoffice-VPN' },
+      { key: 'kind', label: 'Art', type: 'choice', list: 'vpnKind', required: true },
+      { key: 'deviceId', label: 'VPN-Gateway (eigenes Gerät)', listLabel: 'Gateway', type: 'ref', store: 'device', required: true },
+      { key: 'remoteEndpoint', label: 'Gegenstelle', type: 'text', placeholder: 'z. B. vpn.aussenstelle.example oder 203.0.113.10',
+        hint: 'Adresse des VPN-Gateways auf der anderen Seite (bei Client-VPN leer lassen).' },
+      { key: 'remoteNetworks', label: 'Entfernte Netze (CIDR)', listLabel: 'Entfernte Netze', type: 'text', placeholder: 'z. B. 10.20.0.0/16, 10.21.5.0/24' },
+      { key: 'localNetworkIds', label: 'Erreichbare eigene Netze', listLabel: 'Eigene Netze', type: 'refList', store: 'network' },
+      { key: 'clientNetworkId', label: 'Netz für VPN-Clients', type: 'ref', store: 'network', hint: 'Nur bei Client-VPN: Adressbereich, aus dem die Clients ihre Adresse erhalten.' },
+      { key: 'protocol', label: 'Verfahren', type: 'choice', list: 'vpnProtocol' },
+      { key: 'authentication', label: 'Authentifizierung', type: 'text', placeholder: 'z. B. Zertifikat + MFA, Pre-Shared Key (im Passwortsafe)' },
+      { key: 'contactId', label: 'Ansprechpartner Gegenstelle', type: 'ref', store: 'contact' },
+    ],
+    columns: ['name', 'kind', 'deviceId', 'remoteEndpoint', 'protocol'],
+    children: [
+      { store: 'monitoringCheck', field: 'refId', polymorphic: true },
+      { store: 'permission', field: 'refId', polymorphic: true },
+      { store: 'openItem', field: 'refId', polymorphic: true },
+    ],
+    suggestions: (r) => [{ text: 'VPN angelegt: Monitoring-Check anlegen?', store: 'monitoringCheck', preset: { refType: 'vpn', refId: r.id } }],
+    warnings(record) {
+      const warnings = [];
+      for (const range of String(record.remoteNetworks ?? '').split(/[,;\s]+/).filter(Boolean)) {
+        if (cidrWarnings(range).length) warnings.push(`„${range}“ ist kein gültiger Adressbereich (z. B. 10.20.0.0/16).`);
+      }
+      if (record.kind === 'siteToSite' && !record.remoteEndpoint) warnings.push('Bei Standort-VPN die Gegenstelle angeben.');
+      if (/(psk|passw|schlüssel)\s*[:=]/i.test(`${record.authentication} ${record.note}`)) warnings.push('Hier scheint ein Schlüssel zu stehen – Schlüssel gehören nur in den Passwortsafe.');
+      return warnings;
     },
   },
 
@@ -302,7 +375,7 @@ export const ENTITIES = {
     title: (r) => r.subject,
     parents: [{ field: 'refId', typeField: 'refType' }],
     fields: [
-      { key: 'ref', label: 'Für', listLabel: 'Für', type: 'polyRef', stores: ['device', 'service'], required: true },
+      { key: 'ref', label: 'Für', listLabel: 'Für', type: 'polyRef', stores: ['device', 'service', 'vpn'], required: true },
       { key: 'subject', label: 'Was wird überwacht?', listLabel: 'Prüfung', type: 'text', required: true, placeholder: 'z. B. Erreichbarkeit (Ping), freier Speicher C:' },
       { key: 'threshold', label: 'Schwellwert', type: 'text', placeholder: 'z. B. Warnung < 20 %, kritisch < 10 %' },
       { key: 'alertPath', label: 'Alarmweg', type: 'text', placeholder: 'z. B. E-Mail an it@…, SMS an Bereitschaft' },
@@ -335,7 +408,7 @@ export const ENTITIES = {
     fields: [
       { key: 'role', label: 'Rolle', type: 'text', required: true, placeholder: 'z. B. Domänen-Admin, Netzwerk-Admin' },
       { key: 'account', label: 'Konto', type: 'text', placeholder: 'z. B. adm-mueller, admin (lokal)' },
-      { key: 'ref', label: 'System', listLabel: 'System', type: 'polyRef', stores: ['device', 'service'] },
+      { key: 'ref', label: 'System', listLabel: 'System', type: 'polyRef', stores: ['device', 'service', 'vpn'] },
       { key: 'scope', label: 'Umfang der Rechte', type: 'text', placeholder: 'z. B. Vollzugriff, nur Lesen, Benutzerverwaltung' },
       { key: 'vaultLocation', label: 'Ablageort im Passwortsafe', listLabel: 'Passwortsafe', type: 'text',
         hint: 'Nur den Ablageort angeben (z. B. Tresor „IT-Admin“ › Server), niemals das Passwort selbst.' },
@@ -476,7 +549,7 @@ export const ENTITIES = {
     fields: [
       { key: 'description', label: 'Beschreibung', type: 'textarea', required: true, placeholder: 'Was ist noch zu tun?' },
       { key: 'ref', label: 'Betrifft', listLabel: 'Betrifft', type: 'polyRef',
-        stores: ['device', 'service', 'site', 'room', 'rack', 'patchPanel', 'outlet', 'network', 'backupJob', 'monitoringCheck',
+        stores: ['device', 'service', 'site', 'room', 'rack', 'patchPanel', 'outlet', 'network', 'wlan', 'vpn', 'backupJob', 'monitoringCheck',
           'runbook', 'permission', 'emergencyScenario', 'contract', 'acceptanceTest'] },
       { key: 'responsibleContactId', label: 'Verantwortlich', type: 'ref', store: 'contact' },
       { key: 'dueDate', label: 'Fällig am', listLabel: 'Fällig', type: 'date' },
@@ -507,7 +580,7 @@ export const ENTITIES = {
       { key: 'vlan', label: 'VLAN-ID (optional)', type: 'number', min: 1, max: 4094 },
     ],
     columns: ['name', 'addressRange', 'vlan', 'purpose'],
-    children: [{ store: 'ipAddress', field: 'networkId' }],
+    children: [{ store: 'ipAddress', field: 'networkId' }, { store: 'wlan', field: 'networkId' }],
     warnings(record, ctx) {
       const warnings = cidrWarnings(record.addressRange);
       if (record.vlan && (ctx.data.network ?? []).some((n) => n.id !== record.id && n.vlan === record.vlan)) {
@@ -545,7 +618,7 @@ export const ENTITIES = {
 
 /** Areas in the project navigation, in this order. */
 export const NAV_GROUPS = [
-  { title: 'Inventar und Netz', stores: ['site', 'room', 'rack', 'device', 'patchPanel', 'outlet', 'cable', 'network', 'ipAddress'] },
+  { title: 'Inventar und Netz', stores: ['site', 'room', 'rack', 'device', 'patchPanel', 'outlet', 'cable', 'network', 'ipAddress', 'wlan', 'vpn'] },
   { title: 'Betrieb', stores: ['service', 'backupJob', 'monitoringCheck', 'runbook'] },
   { title: 'Sicherheit und Notfall', stores: ['permission', 'emergencyScenario'] },
   { title: 'Organisation', stores: ['contact', 'contract', 'sla'] },
@@ -575,6 +648,10 @@ export const CHOICE_LIST_LABELS = {
   cableColor: 'Kabelfarben',
   contractKind: 'Vertragsarten',
   testKind: 'Testarten',
+  wlanSecurity: 'WLAN-Verschlüsselung',
+  wlanBand: 'WLAN-Frequenzbänder',
+  vpnKind: 'VPN-Arten',
+  vpnProtocol: 'VPN-Verfahren',
 };
 
 /** Returns the field definition `key` of entity `store`. */

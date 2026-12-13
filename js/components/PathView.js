@@ -51,7 +51,7 @@ export default {
             title: `${OWNER_LABEL[item.ownerStore] ?? ''} ${item.owner?.name ?? '?'}`.trim(),
             subtitle: `${item.ownerStore === 'outlet' ? 'Anschluss' : 'Port'} ${portLabel(item.port)}`,
             href: item.owner ? link.item(ctx.projectId, item.ownerStore, item.owner.id) : null,
-            active: item.ownerStore === 'device',
+            active: item.ownerStore === 'device' && !item.transit,
           });
           y += BOX_H;
         } else if (item.kind === 'cable') {

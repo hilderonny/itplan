@@ -11,7 +11,7 @@
  *     (see deletionPlan / removeWithDependents)
  */
 import { transaction, promisify } from './db.js';
-import { STORE_NAMES, CHOICE_LIST_STORE, DEFAULT_CHOICE_LISTS } from './schema.js';
+import { STORE_NAMES, CHOICE_LIST_STORE, DEFAULT_CHOICE_LISTS, CHOICE_DEFAULTS_VERSION } from './schema.js';
 import { planDeletion, clearedRecords } from './integrity.js';
 import { DEFAULT_TASKS } from '../logic/progress.js';
 
@@ -280,6 +280,34 @@ export function createDevicePorts(device, numbers, props = {}) {
 }
 
 /**
+ * Couples two ports of a pass-through device (powerline adapter, media
+ * converter) or removes the coupling of a port (otherId = null). Former
+ * partners of both ports are released.
+ * @param {object[]} ports all ports of the device
+ */
+export function setPortCoupling(ports, portId, otherId) {
+  const byId = new Map(ports.map((p) => [p.id, { ...p }]));
+  const changed = new Set();
+  const release = (id) => {
+    const p = byId.get(id);
+    if (!p?.coupledPortId) return;
+    const partner = byId.get(p.coupledPortId);
+    if (partner) { partner.coupledPortId = null; changed.add(partner.id); }
+    p.coupledPortId = null;
+    changed.add(p.id);
+  };
+  release(portId);
+  if (otherId) {
+    release(otherId);
+    byId.get(portId).coupledPortId = otherId;
+    byId.get(otherId).coupledPortId = portId;
+    changed.add(otherId);
+  }
+  changed.add(portId);
+  return saveMany('port', [...changed].map((id) => byId.get(id)));
+}
+
+/**
  * Copies a device as template: all fields and its ports, but with a new
  * name, without rack position, serial number, IP addresses and cables.
  * @returns {Promise<object>} the new device
@@ -294,7 +322,12 @@ export async function copyDevice(deviceId) {
   const saved = await save('device', copy);
   const ports = await transaction(['port'], 'readonly', (s) => promisify(s.port.index('ownerId').getAll(deviceId)));
   if (ports.length) {
-    await saveMany('port', ports.map((p) => ({ ...p, id: undefined, createdAt: undefined, ownerId: saved.id, coupledPortId: null })));
+    // new ids, pass-through couplings point to the copied ports, MAC addresses are unique per device
+    const newIds = new Map(ports.map((p) => [p.id, crypto.randomUUID()]));
+    await saveMany('port', ports.map((p) => ({
+      ...p, id: newIds.get(p.id), createdAt: undefined, ownerId: saved.id, macAddress: '',
+      coupledPortId: newIds.get(p.coupledPortId) ?? null,
+    })));
   }
   return saved;
 }
@@ -320,13 +353,28 @@ export function listChoiceLists() {
 }
 
 /**
- * Adds default choice lists that are missing in the database (e.g. lists
- * introduced by a newer app version). Existing lists are never changed.
+ * Brings the choice lists up to the current defaults (runs at start):
+ *   - adds lists that are missing (introduced by a newer app version)
+ *   - adds entries introduced after the list's `defaultsVersion` (once;
+ *     entries the user removed afterwards stay removed)
+ * Labels and order the user changed are never touched.
  */
 export async function ensureDefaultChoiceLists() {
-  const existing = new Set((await listChoiceLists()).map((l) => l.id));
-  const missing = DEFAULT_CHOICE_LISTS.filter((l) => !existing.has(l.id));
-  if (missing.length) await putChoiceLists(missing);
+  const existing = new Map((await listChoiceLists()).map((l) => [l.id, l]));
+  const changed = [];
+  for (const def of DEFAULT_CHOICE_LISTS) {
+    const list = existing.get(def.id);
+    if (!list) {
+      changed.push({ ...structuredClone(def), defaultsVersion: CHOICE_DEFAULTS_VERSION });
+      continue;
+    }
+    const version = list.defaultsVersion ?? 1;
+    if (version >= CHOICE_DEFAULTS_VERSION) continue;
+    const values = new Set(list.entries.map((e) => e.value));
+    const added = def.entries.filter((e) => (e.since ?? 1) > version && !values.has(e.value));
+    changed.push({ ...list, entries: [...list.entries, ...structuredClone(added)], defaultsVersion: CHOICE_DEFAULTS_VERSION });
+  }
+  if (changed.length) await putChoiceLists(changed);
 }
 
 /** Stores one choice list (insert or replace). */

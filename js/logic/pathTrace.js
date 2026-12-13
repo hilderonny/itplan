@@ -4,7 +4,10 @@
  * Model: every cable connects exactly two ports. Passive components
  * (outlet, patch panel) have per connector a front and a back port that
  * are coupled internally (`coupledPortId`). Devices are active: a path
- * ends at a device port.
+ * ends at a device port — except at ports of „pass-through“ devices
+ * (powerline adapter, media converter): device ports with a
+ * `coupledPortId` are passed through like a patch panel. Such port items
+ * carry `transit: true`.
  *
  * Algorithm (spec „Ablauf der Verfolgung“):
  *   1. from the start port follow its cable to the opposite port
@@ -24,6 +27,12 @@
  */
 
 const PASSIVE = new Set(['outlet', 'patchPanel']);
+
+/** True if a path continues through this port to its coupled port. */
+export function passesThrough(index, port) {
+  if (!port) return false;
+  return PASSIVE.has(index.owners.get(port.ownerId)?.store) || !!port.coupledPortId;
+}
 const SIDE_LABEL = { front: 'Vorderseite', back: 'Rückseite' };
 const OWNER_LABEL = { device: 'Gerät', patchPanel: 'Patchfeld', outlet: 'Dose' };
 
@@ -61,7 +70,8 @@ export function portFullLabel(index, port) {
 
 function portItem(index, port) {
   const owner = index.owners.get(port.ownerId);
-  return { kind: 'port', port, ownerStore: owner?.store ?? null, owner: owner?.record ?? null };
+  const ownerStore = owner?.store ?? null;
+  return { kind: 'port', port, ownerStore, owner: owner?.record ?? null, transit: ownerStore === 'device' && !!port.coupledPortId };
 }
 
 /**
@@ -88,7 +98,7 @@ function walk(index, port, visited) {
     }
     visited.add(other.id);
     items.push({ kind: 'cable', cable }, portItem(index, other));
-    if (!PASSIVE.has(index.owners.get(other.ownerId)?.store)) {
+    if (!passesThrough(index, other)) {
       return { items, end: { status: 'device', portId: other.id, message: '' } };
     }
     const coupled = index.ports.get(other.coupledPortId);
@@ -114,7 +124,7 @@ export function tracePath(index, portId) {
   const port = index.ports.get(portId);
   if (!port) return null;
   const visited = new Set([port.id]);
-  const isPassive = PASSIVE.has(index.owners.get(port.ownerId)?.store);
+  const isPassive = passesThrough(index, port);
   const forward = walk(index, port, visited);
   let items = [portItem(index, port), ...forward.items];
   let start = { status: 'device', portId: port.id, message: '' };
@@ -168,5 +178,5 @@ function networksOnPath(items) {
 
 /** True if the path ends open at a passive component on either side (progress rule, stage 4). */
 export function endsAtPassive(index, path) {
-  return [path.start, path.end].some((e) => e.status === 'open' && PASSIVE.has(index.owners.get(index.ports.get(e.portId)?.ownerId)?.store));
+  return [path.start, path.end].some((e) => e.status === 'open' && passesThrough(index, index.ports.get(e.portId)));
 }

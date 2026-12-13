@@ -38,6 +38,19 @@ export function searchProject(data, term) {
       }
     }
   }
+  // ports are not an area of their own: MAC addresses lead to the device
+  for (const port of data.port ?? []) {
+    if (!port.macAddress || port.ownerType !== 'device') continue;
+    const text = `${port.macAddress} ${port.macAddress.replace(/:/g, '')} ${port.number}`.toLowerCase();
+    const device = byId.get(port.ownerId);
+    if (!device || !words.every((w) => text.includes(w) || String(device.name).toLowerCase().includes(w))) continue;
+    if (!words.some((w) => text.includes(w))) continue;
+    results.push({
+      store: 'device', group: 'Inventar und Netz', label: 'Port', record: device,
+      title: `${device.name} · ${port.number}`, match: `MAC-Adresse: ${port.macAddress}`,
+    });
+    if (results.length >= MAX_RESULTS) break;
+  }
   return results;
 }
 

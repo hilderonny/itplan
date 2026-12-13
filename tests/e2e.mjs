@@ -482,6 +482,72 @@ try {
   await page.click('.breadcrumb >> text=Test Failover Test');
   check(await visible(page, '[data-test=list-openItem] table.list >> text=Failover nachbessern'), 'test page lists its open item');
 
+  // 9k. Extensions: choice-list upgrade, powerline pass-through, MAC, WLAN, VPN
+  // simulate a database from an older version: deviceType without the new entries and without defaultsVersion
+  await page.evaluate(() => new Promise((resolve, reject) => {
+    const req = indexedDB.open('itplan');
+    req.onsuccess = () => {
+      const tx = req.result.transaction('choiceList', 'readwrite');
+      const store = tx.objectStore('choiceList');
+      const get = store.get('deviceType');
+      get.onsuccess = () => {
+        const list = get.result;
+        list.entries = list.entries.filter((e) => !['powerline', 'mediaConverter'].includes(e.value));
+        delete list.defaultsVersion;
+        store.put(list);
+      };
+      tx.oncomplete = () => { req.result.close(); resolve(); };
+      tx.onerror = () => reject(tx.error);
+    };
+  }));
+  await page.reload();
+  await page.goto(overviewUrl + '/item/device/new');
+  await page.waitForSelector('[data-test=form-device] >> text=anlegen');
+  check(await page.locator('select[name=type] option', { hasText: 'Powerline-Adapter' }).count() === 1, 'new default choice entries added to an older database');
+  await page.fill('input[name=name]', 'PL-T1');
+  await page.selectOption('select[name=type]', 'powerline');
+  await page.click('[data-test=save]');
+  await page.waitForSelector('[data-test=bulk-ports]');
+  await page.fill('[data-test=bulk-ports] input[name=prefix]', 'P');
+  await page.fill('[data-test=bulk-ports] input[name=count]', '2');
+  await page.click('[data-test=bulk-ports] button[type=submit]');
+  await page.waitForSelector('[data-test=port-P2]');
+  await page.click('[data-test=port-details-P1]');
+  await page.selectOption('[data-test=port-couple-P1]', { label: 'P2' });
+  await page.waitForSelector('[data-test=port-P2] >> text=⇄ P1');
+  check(true, 'ports coupled for pass-through (both sides)');
+  await page.fill('[data-test=port-mac-P1]', 'aa-bb-cc-dd-ee-ff');
+  await page.locator('[data-test=port-mac-P1]').blur();
+  await page.waitForSelector('[data-test=port-P1] >> text=AA:BB:CC:DD:EE:FF');
+  check(true, 'MAC address normalised');
+  if (!(await page.locator('[data-test=port-mac-P1]').isVisible())) await page.click('[data-test=port-details-P1]');
+  await page.fill('[data-test=port-mac-P1]', '12345');
+  await page.locator('[data-test=port-mac-P1]').blur();
+  check(await visible(page, '[data-test=port-error] >> text=keine gültige MAC-Adresse'), 'invalid MAC rejected');
+  // WLAN and VPN forms
+  await page.click('[data-test=nav-wlan]');
+  await page.click('[data-test=new-wlan]');
+  await page.waitForSelector('[data-test=form-wlan] >> text=anlegen');
+  await page.fill('input[name=ssid]', 'Test-WLAN');
+  await page.selectOption('select[name=networkId]', { label: 'Clients' });
+  await page.selectOption('select[name=security]', 'wpa2Personal');
+  check(await visible(page, '[data-test=warnings] >> text=Kein Access Point'), 'WLAN without access point warns');
+  check(await visible(page, '[data-test=warnings] >> text=schwach'), 'weak WLAN encryption warns');
+  await page.click('[data-test=save]');
+  await page.waitForSelector('[data-test=saved]');
+  await page.click('[data-test=nav-vpn]');
+  await page.click('[data-test=new-vpn]');
+  await page.waitForSelector('[data-test=form-vpn] >> text=anlegen');
+  await page.fill('input[name=name]', 'Test-VPN');
+  await page.selectOption('select[name=kind]', 'siteToSite');
+  await page.selectOption('select[name=deviceId]', { label: 'SW-T1 (RK-T1)' });
+  await page.fill('input[name=remoteNetworks]', '10.20.0.0/16, 10.21.0.5/33');
+  check(await visible(page, '[data-test=warnings] >> text=10.21.0.5/33'), 'invalid remote network warns');
+  check(await visible(page, '[data-test=warnings] >> text=Gegenstelle angeben'), 'site-to-site without endpoint warns');
+  await page.click('[data-test=save]');
+  await page.waitForSelector('[data-test=suggestions] >> text=Monitoring-Check anlegen?');
+  check(true, 'VPN saved with monitoring suggestion');
+
   // 9. Example project imports
   await importFile(page, EXAMPLE);
   await page.click('[data-test=import-confirm]');
@@ -525,6 +591,7 @@ try {
   check(await page.locator('[data-test=document] svg.rack-svg').count() === 1, 'document contains rack view');
   check(await page.locator('[data-test=document] svg.net-svg').count() === 1, 'document contains network diagram');
   check(await visible(page, '[data-test=document] >> text=Patchfeld PF-01, Port 7 (Vorderseite): kein Kabel'), 'patch list marks broken path');
+  check(await visible(page, '[data-test=document] h3 >> text=WLANs') && await visible(page, '[data-test=document] h3 >> text=VPN-Verbindungen'), 'document lists WLANs and VPNs');
   await page.screenshot({ path: join(OUTPUT, 'document.png') });
   await page.emulateMedia({ media: 'print' });
   const pdf = await page.pdf({ path: join(OUTPUT, 'technische-dokumentation.pdf'), format: 'A4' });

@@ -12,6 +12,11 @@
 | Patchfeld | `patchPanel` | |
 | Dose | `outlet` | |
 | Verbindung / Kabel | `cable` | Art = `kind` (Anschluss- `connection`, Verlege- `installation`, Patchkabel `patch`) |
+| WLAN / SSID | `wlan` / `ssid` | Verschlüsselung `security`, Band `band`, Access Points `accessPointIds` |
+| VPN-Verbindung | `vpn` | Gegenstelle `remoteEndpoint`, entfernte Netze `remoteNetworks`, Verfahren `protocol` |
+| Durchleitung (Powerline, Medienkonverter) | device port `coupledPortId` | path item `transit` |
+| MAC-Adresse | `port.macAddress` | |
+| Fasern / Dämpfung (LWL) | `cable.fibers` / `cable.attenuationDb` | |
 | Netz | `network` | Adressbereich = `addressRange` |
 | IP-Adresse | `ipAddress` | |
 | Dienst | `service` | Startreihenfolge = `startOrder`; Abhängigkeiten = `dependsOnIds` |

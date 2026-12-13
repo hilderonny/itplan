@@ -3,7 +3,10 @@
  *
  * Devices: one row per port; type, speed, network of the port (untagged
  * and tagged), "frei" note, connection, links to cable and path. Bulk
- * creation of ports (e.g. 48 ports "Gi1/0/1" …).
+ * creation of ports (e.g. 48 ports "Gi1/0/1" …). The detail row of a port
+ * holds tagged networks, MAC address and the pass-through coupling
+ * (powerline adapter, media converter: the path continues to the coupled
+ * port).
  *
  * Patch panels and outlets: one row per connector with front and back
  * side (coupled internally), connection of each side and the result of
@@ -16,6 +19,7 @@ import { ref, computed } from 'vue';
 import * as repo from '../data/repository.js';
 import { buildCablingIndex, tracePath, portFullLabel, portLabel } from '../logic/pathTrace.js';
 import { portNumbers, expandRange, parseConnectors } from '../logic/bulk.js';
+import { normalizeMac } from '../logic/mac.js';
 import { choices } from '../model/choices.js';
 import { useProject } from '../model/projectContext.js';
 import { link } from '../router.js';
@@ -101,6 +105,18 @@ export default {
       return run(() => repo.save('port', { ...port, ...changes }));
     }
 
+    function updateMac(port, text) {
+      const mac = normalizeMac(text);
+      if (mac === null) { error.value = `„${text}“ ist keine gültige MAC-Adresse (z. B. 00:1A:2B:3C:4D:5E).`; return; }
+      return updatePort(port, { macAddress: mac });
+    }
+    function setCoupling(port, otherId) {
+      return run(() => repo.setPortCoupling(ports.value, port.id, otherId || null));
+    }
+    function portName(id) {
+      return ports.value.find((p) => p.id === id)?.number ?? '';
+    }
+
     function toggleTagged(port, networkId, checked) {
       const tagged = new Set(port.taggedNetworkIds ?? []);
       if (checked) tagged.add(networkId); else tagged.delete(networkId);
@@ -148,7 +164,7 @@ export default {
 
     return {
       ctx, error, message, expanded, bulk, newConnectors, isPassive, devicePorts, connectors, networks, portTypes,
-      connection, pathSummary, networkName, updatePort, toggleTagged, removePort, removeConnector,
+      connection, pathSummary, networkName, updatePort, toggleTagged, updateMac, setCoupling, portName, removePort, removeConnector,
       addDevicePorts, addConnectors, cableLink, pathLink, portLabel,
     };
   },
@@ -200,7 +216,11 @@ export default {
           <tbody>
             <template v-for="p in devicePorts" :key="p.id">
               <tr :data-test="'port-' + p.number">
-                <td><input class="inline-input" :value="p.number" @change="updatePort(p, { number: $event.target.value.trim() })"></td>
+                <td>
+                  <input class="inline-input" :value="p.number" @change="updatePort(p, { number: $event.target.value.trim() })">
+                  <small v-if="p.coupledPortId" class="port-extra" title="Durchleitung: der Pfad läuft zu diesem Port weiter">⇄ {{ portName(p.coupledPortId) }}</small>
+                  <small v-if="p.macAddress" class="port-extra mono">{{ p.macAddress }}</small>
+                </td>
                 <td>
                   <select class="inline-input" :value="p.type" @change="updatePort(p, { type: $event.target.value })">
                     <option v-for="t in portTypes" :key="t.value" :value="t.value">{{ t.label }}</option>
@@ -213,7 +233,7 @@ export default {
                     <option v-for="n in networks" :key="n.id" :value="n.id">{{ n.name }}</option>
                   </select>
                   <button type="button" class="link-button" @click="expanded = expanded === p.id ? null : p.id"
-                    :title="'Getaggte Netze (Trunk) bearbeiten'">{{ (p.taggedNetworkIds ?? []).length ? '+' + p.taggedNetworkIds.length + ' getaggt' : 'getaggt …' }}</button>
+                    title="Getaggte Netze, MAC-Adresse, Durchleitung" :data-test="'port-details-' + p.number">{{ (p.taggedNetworkIds ?? []).length ? '+' + p.taggedNetworkIds.length + ' getaggt · ' : '' }}Details …</button>
                 </td>
                 <td>
                   <template v-if="connection(p)">
@@ -228,11 +248,22 @@ export default {
               </tr>
               <tr v-if="expanded === p.id" class="tagged-row">
                 <td></td>
-                <td colspan="6">
-                  Getaggte Netze (Trunk):
-                  <label v-for="n in networks" :key="n.id" class="tag-option">
-                    <input type="checkbox" :checked="(p.taggedNetworkIds ?? []).includes(n.id)" @change="toggleTagged(p, n.id, $event.target.checked)">
-                    {{ n.name }}<template v-if="n.vlan"> ({{ n.vlan }})</template>
+                <td colspan="6" class="port-details">
+                  <div>
+                    Getaggte Netze (Trunk):
+                    <label v-for="n in networks" :key="n.id" class="tag-option">
+                      <input type="checkbox" :checked="(p.taggedNetworkIds ?? []).includes(n.id)" @change="toggleTagged(p, n.id, $event.target.checked)">
+                      {{ n.name }}<template v-if="n.vlan"> ({{ n.vlan }})</template>
+                    </label>
+                  </div>
+                  <label class="detail-field">MAC-Adresse
+                    <input class="inline-input mono" :value="p.macAddress ?? ''" placeholder="00:1A:2B:3C:4D:5E" @change="updateMac(p, $event.target.value)" :data-test="'port-mac-' + p.number">
+                  </label>
+                  <label class="detail-field" title="Für Powerline-Adapter und Medienkonverter: Der Pfad läuft durch das Gerät zum gekoppelten Port weiter.">Durchleitung zu Port
+                    <select class="inline-input" :value="p.coupledPortId ?? ''" @change="setCoupling(p, $event.target.value)" :data-test="'port-couple-' + p.number">
+                      <option value="">– keine (Gerät ist Endpunkt) –</option>
+                      <option v-for="o in devicePorts.filter(x => x.id !== p.id)" :key="o.id" :value="o.id">{{ o.number }}</option>
+                    </select>
                   </label>
                 </td>
               </tr>

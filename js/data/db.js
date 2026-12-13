@@ -7,7 +7,7 @@
  *   - seed default choice lists on first start
  *   - offer a small promise-based transaction helper
  */
-import { DB_NAME, DB_VERSION, STORES, CHOICE_LIST_STORE, DEFAULT_CHOICE_LISTS } from './schema.js';
+import { DB_NAME, DB_VERSION, STORES, CHOICE_LIST_STORE, DEFAULT_CHOICE_LISTS, CHOICE_DEFAULTS_VERSION } from './schema.js';
 
 let dbPromise = null;
 
@@ -43,7 +43,7 @@ function upgrade(db, transaction) {
   }
   if (!db.objectStoreNames.contains(CHOICE_LIST_STORE)) {
     const store = db.createObjectStore(CHOICE_LIST_STORE, { keyPath: 'id' });
-    for (const list of DEFAULT_CHOICE_LISTS) store.put(structuredClone(list));
+    for (const list of DEFAULT_CHOICE_LISTS) store.put({ ...structuredClone(list), defaultsVersion: CHOICE_DEFAULTS_VERSION });
   }
 }
 

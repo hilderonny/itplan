@@ -11,6 +11,7 @@ import { parseIPv4, formatIPv4, parseCidr, isInCidr, cidrWarnings, addressWarnin
 import { occupiedUnits, rackOccupancy, placementWarnings } from '../js/logic/rack.js';
 import { planDeletion, clearedRecords } from '../js/data/integrity.js';
 import { expandRange, portNumbers, parseConnectors } from '../js/logic/bulk.js';
+import { normalizeMac } from '../js/logic/mac.js';
 import { readFileSync } from 'node:fs';
 import { ENTITIES, AREAS as ENTITY_AREAS } from '../js/model/entities.js';
 import { searchProject } from '../js/model/search.js';
@@ -215,6 +216,33 @@ test('loop is detected', () => {
   const path = tracePath(buildCablingIndex(data), 'dF');
   assert.ok([path.start.status, path.end.status].includes('loop'));
 });
+test('pass-through device (powerline adapters) continues the path', () => {
+  // PC eth0 → PL-A lan ≈ PL-A pl → cable → PL-B pl ≈ PL-B lan → switch port 2
+  const data = structuredClone(cabling);
+  data.device.push({ id: 'plA', name: 'PL-A' }, { id: 'plB', name: 'PL-B' });
+  data.port.push(
+    { id: 'aL', ownerType: 'device', ownerId: 'plA', number: 'LAN', coupledPortId: 'aP' },
+    { id: 'aP', ownerType: 'device', ownerId: 'plA', number: 'Strom', coupledPortId: 'aL' },
+    { id: 'bP', ownerType: 'device', ownerId: 'plB', number: 'Strom', coupledPortId: 'bL' },
+    { id: 'bL', ownerType: 'device', ownerId: 'plB', number: 'LAN', coupledPortId: 'bP' },
+    { id: 'pc2', ownerType: 'device', ownerId: 'pc', number: 'eth1' },
+  );
+  data.cable.push({ id: 'k1', portAId: 'pc2', portBId: 'aL' }, { id: 'k2', portAId: 'aP', portBId: 'bP' }, { id: 'k3', portAId: 'bL', portBId: 'sw2' });
+  data.port.find((p) => p.id === 'sw2').networkId = 'n7';
+  const path = tracePath(buildCablingIndex(data), 'pc2');
+  assert.deepEqual(ids(path), ['pc2', 'aL', 'aP', 'bP', 'bL', 'sw2']);
+  assert.equal(path.end.status, 'device');
+  assert.deepEqual(path.networkIds, ['n7']);
+  assert.ok(path.items.filter((i) => i.transit).length === 4);
+  // starting at an adapter port shows the whole path too
+  assert.deepEqual(ids(tracePath(buildCablingIndex(data), 'bP')), ['pc2', 'aL', 'aP', 'bP', 'bL', 'sw2']);
+});
+test('normalizeMac', () => {
+  assert.equal(normalizeMac('00-1a-2b-3c-4d-5e'), '00:1A:2B:3C:4D:5E');
+  assert.equal(normalizeMac('001a.2b3c.4d5e'), '00:1A:2B:3C:4D:5E');
+  assert.equal(normalizeMac(''), '');
+  assert.equal(normalizeMac('00:1A:2B:3C:4D'), null);
+});
 test('portLabel', () => {
   assert.equal(portLabel({ number: 'Gi1/0/1' }), 'Gi1/0/1');
   assert.equal(portLabel({ connector: '12', side: 'back' }), '12 (Rückseite)');
@@ -224,6 +252,13 @@ test('portLabel', () => {
 const example = JSON.parse(readFileSync(new URL('../examples/beispielprojekt.json', import.meta.url), 'utf8')).data;
 const TODAY = '2026-12-11';
 const findingsOf = (data, ruleId) => evaluateRules(data, { today: TODAY }).find((r) => r.rule.id === ruleId).findings.map((f) => f.text);
+test('example: printer behind powerline adapters reaches the switch', () => {
+  const index = buildCablingIndex(example);
+  const printer = example.device.find((d) => d.name === 'DR-205');
+  const path = tracePath(index, example.port.find((p) => p.ownerId === printer.id).id);
+  assert.equal(path.end.status, 'device');
+  assert.equal(path.items.filter((i) => i.kind === 'port').at(-1).owner.name, 'SW-ACC-01');
+});
 test('rule catalogue is well-formed', () => {
   const areaIds = AREAS.map((a) => a.id);
   assert.equal(new Set(RULES.map((r) => r.id)).size, RULES.length, 'unique rule ids');
@@ -260,6 +295,19 @@ test('example project: acceptance findings', () => {
   assert.equal(findingsOf(data, 'failed-test-open-item').length, 2);
   data.acceptanceTest = [];
   assert.deepEqual(findingsOf(data, 'tests-exist'), ['Es sind noch keine Abnahmetests dokumentiert.']);
+});
+test('rules for WLAN, VPN and fibre', () => {
+  assert.deepEqual(findingsOf(example, 'wlan-access-point'), []);
+  assert.deepEqual(findingsOf(example, 'vpn-monitoring'), ['VPN Homeoffice-VPN: kein Monitoring-Check.']);
+  assert.deepEqual(findingsOf(example, 'wlan-security'), []);
+  const data = structuredClone(example);
+  const guest = data.network.find((n) => n.name === 'Gäste');
+  data.port.forEach((p) => { p.taggedNetworkIds = (p.taggedNetworkIds ?? []).filter((id) => id !== guest.id); });
+  data.wlan.find((w) => w.ssid === 'Musterfirma').security = 'wpa2Personal';
+  assert.deepEqual(findingsOf(data, 'wlan-access-point'), ['WLAN Musterfirma-Gast: Netz Gäste liegt am Switch-Port von AP-201 nicht an.']);
+  assert.deepEqual(findingsOf(data, 'wlan-security'), ['WLAN Musterfirma: schwache Verschlüsselung.']);
+  data.cable.push({ id: 'f1', kind: 'installation', category: 'os2', label: 'Gebäude B', portAId: 'x', portBId: 'y' });
+  assert.deepEqual(findingsOf(data, 'fiber-attenuation'), ['LWL-Strecke Gebäude B: keine Dämpfungsmessung eingetragen.']);
 });
 test('rules for stage 5 detect problems', () => {
   const data = structuredClone(example);
@@ -330,7 +378,7 @@ test('every editable entity has a help page and valid parents', () => {
   }
 });
 test('every entity help id exists', () => {
-  const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists', 'technical-documentation', 'progress', 'services', 'backups', 'monitoring', 'runbooks', 'permissions', 'emergency', 'contacts', 'contracts', 'documents', 'acceptance-tests', 'open-items', 'search'];
+  const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists', 'technical-documentation', 'progress', 'services', 'backups', 'monitoring', 'runbooks', 'permissions', 'emergency', 'contacts', 'contracts', 'documents', 'acceptance-tests', 'open-items', 'search', 'wlan', 'vpn'];
   for (const id of ids) assert.ok(getHelp(id), id);
 });
 
@@ -361,6 +409,11 @@ test('technical document from the example project', () => {
   assert.ok(doc.html.includes('Warnung: SRV-02: Seriennummer fehlt.'));
   assert.ok(!doc.html.includes('TEL-101: Seriennummer fehlt.'), 'accepted finding not listed');
   assert.equal((doc.html.match(/<svg class="rack-svg"/g) ?? []).length, 1);
+  assert.ok(doc.html.includes('<h3>WLANs</h3>') && doc.html.includes('Musterfirma-Gast'));
+  assert.ok(doc.html.includes('<h3>VPN-Verbindungen</h3>') && doc.html.includes('vpn.nord.musterfirma.example'));
+  assert.ok(doc.html.includes('MAC 00:1A:2B:10:01:01'));
+  assert.ok(doc.html.includes('Faser 1/2, 0,4 dB'));
+  assert.ok(doc.html.includes('<td>D-202</td><td>B</td><td>Büro 2.01</td><td>DR-205 · eth0</td>'), 'printer behind powerline in patch list');
 });
 test('technical document escapes names', () => {
   const data = structuredClone(example);
@@ -398,7 +451,7 @@ test('network topology of the example project', () => {
   const nameOf = (id) => [...example.device, ...example.patchPanel].find((x) => x.id === id).name;
   assert.deepEqual(t.nodes.map((n) => `${n.name}:${n.row}`), ['FW-01:0', 'SW-CORE-01:1', 'SW-ACC-01:2', 'PF-01:3', 'PF-02:3']);
   assert.deepEqual(t.links.map((l) => `${nameOf(l.a)}-${nameOf(l.b)} ${l.label}`).sort(), [
-    'FW-01-SW-CORE-01 port1 ↔ Te1/0/23', 'SW-ACC-01-PF-01 4 Ports', 'SW-ACC-01-PF-02 2 Ports', 'SW-CORE-01-SW-ACC-01 Te1/0/24 ↔ Gi1/0/48']
+    'FW-01-SW-CORE-01 port1 ↔ Te1/0/23', 'SW-ACC-01-PF-01 4 Ports', 'SW-ACC-01-PF-02 3 Ports', 'SW-CORE-01-SW-ACC-01 Te1/0/24 ↔ Gi1/0/48']
     .sort());
   assert.deepEqual(t.nodes.find((n) => n.name === 'SW-CORE-01').networks, ['10', '20', '30', '99']);
   assert.ok(networkDiagramSvg(example).startsWith('<svg class="net-svg"'));
@@ -410,6 +463,7 @@ test('project search', () => {
   assert.ok(titles('srv-01').includes('device:SRV-01') && titles('srv-01').includes('ipAddress:10.10.10.11'));
   assert.deepEqual(titles('dateiserver restore'), ['backupJob:Backup Dateiserver', 'acceptanceTest:Restore Dateiserver', 'openItem:Restore-Zeit Dateiserver auf unter 2 Stunden bringen (zweite NAS-Freigabe nutzen).']);
   assert.deepEqual(titles(''), []);
+  assert.ok(searchProject(example, '001a2b200205').some((r) => r.title === 'DR-205 · eth0' && r.match === 'MAC-Adresse: 00:1A:2B:20:02:05'));
   const hit = searchProject(example, 'SB-R250-11')[0];
   assert.equal(hit.match, 'Seriennummer: SB-R250-11');
 });

@@ -13,9 +13,11 @@ export default {
     'Typ und Geschwindigkeit',
     'Netz des Ports (ungetaggt) und getaggte Netze bei Trunks',
     'Vermerk „frei“ für bewusst unbelegte Ports',
+    'Unter „Details …“: MAC-Adresse und – bei Powerline-Adaptern und Medienkonvertern – die Durchleitung zum gekoppelten Port',
   ],
   example: '<p>SW-ACC-01: Ports Gi1/0/1 bis Gi1/0/48 per Massenerfassung (Präfix „Gi1/0/“, Start 1, Anzahl 48). Gi1/0/1–11 Netz Clients, Gi1/0/2 Netz VoIP, Gi1/0/9 Management mit getaggt Clients und VoIP (Access Point), Gi1/0/48 Uplink zum Core-Switch.</p>',
   mistakes: [
+    'Powerline-Adapter oder Medienkonverter ohne Durchleitung: Der Pfad endet dann am Adapter statt am Switch.',
     'Netz am Switch-Port nicht eingetragen – dann kann die Anwendung das Netz einer Dose nicht ermitteln.',
     'Unbenutzte Ports weder verbunden noch als „frei“ markiert: unklar, ob vergessen oder bewusst leer.',
   ],

@@ -19,7 +19,7 @@
 export const SCHEMA_VERSION = 1;
 
 /** Version of the IndexedDB database. Increase whenever STORES changes. */
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 /** Name of the IndexedDB database. */
 export const DB_NAME = 'itplan';
@@ -53,6 +53,8 @@ export const STORES = [
   { name: 'acceptanceTest', label: 'Test', indexes: ['refId'] },
   { name: 'openItem', label: 'Offener Punkt', indexes: ['refId'] },
   { name: 'task', label: 'Aufgabe', indexes: [] },
+  { name: 'wlan', label: 'WLAN', indexes: ['networkId'] },
+  { name: 'vpn', label: 'VPN-Verbindung', indexes: ['deviceId'] },
   { name: 'findingAcceptance', label: 'Akzeptierter Befund', indexes: ['refId'] },
 ];
 
@@ -92,16 +94,24 @@ export const REFERENCES = [
   { store: 'emergencyScenario', field: 'serviceIds', target: 'service', many: true, onDelete: 'clear' },
   { store: 'contract', field: 'contactId', target: 'contact', onDelete: 'block' },
   { store: 'contract', field: 'deviceIds', target: 'device', many: true, onDelete: 'clear' },
+  { store: 'wlan', field: 'networkId', target: 'network', onDelete: 'block' },
+  { store: 'wlan', field: 'accessPointIds', target: 'device', many: true, onDelete: 'clear' },
+  { store: 'vpn', field: 'deviceId', target: 'device', onDelete: 'block' },
+  { store: 'vpn', field: 'localNetworkIds', target: 'network', many: true, onDelete: 'clear' },
+  { store: 'vpn', field: 'clientNetworkId', target: 'network', onDelete: 'clear' },
+  { store: 'vpn', field: 'contactId', target: 'contact', onDelete: 'clear' },
+  ...['monitoringCheck', 'permission'].map((store) => ({ store, field: 'refId', target: 'vpn', when: { refType: 'vpn' }, onDelete: 'cascade' })),
   { store: 'acceptanceTest', field: 'refId', target: 'device', when: { refType: 'device' }, onDelete: 'cascade' },
   { store: 'acceptanceTest', field: 'refId', target: 'service', when: { refType: 'service' }, onDelete: 'cascade' },
   { store: 'openItem', field: 'responsibleContactId', target: 'contact', onDelete: 'clear' },
   // an open item survives the deletion of the record it refers to (the reference is emptied)
-  ...['site', 'room', 'rack', 'device', 'patchPanel', 'outlet', 'cable', 'network', 'ipAddress', 'service', 'backupJob',
+  ...['site', 'room', 'rack', 'device', 'patchPanel', 'outlet', 'cable', 'network', 'ipAddress', 'wlan', 'vpn', 'service', 'backupJob',
     'monitoringCheck', 'runbook', 'permission', 'emergencyScenario', 'contact', 'contract', 'sla', 'acceptanceTest'].map((target) => (
     { store: 'openItem', field: 'refId', target, when: { refType: target }, onDelete: 'clear' })),
   // An accepted finding belongs to the record it is about.
   ...['site', 'room', 'rack', 'device', 'patchPanel', 'outlet', 'port', 'network', 'ipAddress', 'service', 'backupJob',
-    'monitoringCheck', 'runbook', 'permission', 'emergencyScenario', 'contact', 'contract', 'sla', 'acceptanceTest', 'openItem'].map((target) => (
+    'monitoringCheck', 'runbook', 'permission', 'emergencyScenario', 'contact', 'contract', 'sla', 'acceptanceTest', 'openItem', 'wlan', 'vpn',
+    'cable'].map((target) => (
     { store: 'findingAcceptance', field: 'refId', target, when: { refType: target }, onDelete: 'cascade' })),
 ];
 
@@ -134,6 +144,14 @@ export const OPEN_ITEM_STATUS = [
 ];
 
 /**
+ * Version of the default choice lists. Entries with `since: n` were added
+ * in version n; `repo.ensureDefaultChoiceLists()` adds them once to lists
+ * that were created earlier (lists remember their `defaultsVersion`), so
+ * entries the user removed later are not added again.
+ */
+export const CHOICE_DEFAULTS_VERSION = 2;
+
+/**
  * Default choice lists, written to the database on first start.
  * `passive: true` marks device types without own network logic.
  */
@@ -163,6 +181,8 @@ export const DEFAULT_CHOICE_LISTS = [
       { value: 'laptop', label: 'Notebook' },
       { value: 'printer', label: 'Drucker' },
       { value: 'phone', label: 'Telefon' },
+      { value: 'powerline', label: 'Powerline-Adapter', since: 2 },
+      { value: 'mediaConverter', label: 'Medienkonverter', since: 2 },
       { value: 'other', label: 'Sonstiges' },
     ],
   },
@@ -174,6 +194,9 @@ export const DEFAULT_CHOICE_LISTS = [
       { value: 'sfp', label: 'SFP' },
       { value: 'sfpPlus', label: 'SFP+' },
       { value: 'qsfp', label: 'QSFP' },
+      { value: 'lc', label: 'LWL LC-Duplex', since: 2 },
+      { value: 'sc', label: 'LWL SC', since: 2 },
+      { value: 'powerline', label: 'Stromnetz (Powerline)', since: 2 },
       { value: 'console', label: 'Konsole' },
       { value: 'power', label: 'Strom' },
     ],
@@ -185,6 +208,7 @@ export const DEFAULT_CHOICE_LISTS = [
       { value: 'connection', label: 'Anschlusskabel' },
       { value: 'installation', label: 'Verlegekabel' },
       { value: 'patch', label: 'Patchkabel' },
+      { value: 'powerline', label: 'Powerline (Stromnetz)', since: 2 },
     ],
   },
   {
@@ -224,6 +248,47 @@ export const DEFAULT_CHOICE_LISTS = [
       { value: 'load', label: 'Lasttest' },
       { value: 'security', label: 'Sicherheitstest' },
       { value: 'acceptance', label: 'Abnahmetest mit Betrieb' },
+      { value: 'attenuation', label: 'Dämpfungsmessung LWL', since: 2 },
+    ],
+  },
+  {
+    id: 'wlanSecurity',
+    label: 'WLAN-Verschlüsselung',
+    entries: [
+      { value: 'wpa3Enterprise', label: 'WPA3-Enterprise' },
+      { value: 'wpa3Personal', label: 'WPA3-Personal' },
+      { value: 'wpa2Enterprise', label: 'WPA2-Enterprise' },
+      { value: 'wpa2Personal', label: 'WPA2-Personal' },
+      { value: 'open', label: 'Offen (mit Vorschaltseite)' },
+    ],
+  },
+  {
+    id: 'wlanBand',
+    label: 'WLAN-Frequenzbänder',
+    entries: [
+      { value: 'dual', label: '2,4 + 5 GHz' },
+      { value: 'tri', label: '2,4 + 5 + 6 GHz' },
+      { value: 'g24', label: '2,4 GHz' },
+      { value: 'g5', label: '5 GHz' },
+      { value: 'g6', label: '6 GHz' },
+    ],
+  },
+  {
+    id: 'vpnKind',
+    label: 'VPN-Arten',
+    entries: [
+      { value: 'siteToSite', label: 'Standort-zu-Standort' },
+      { value: 'clientAccess', label: 'Client-VPN (Fernzugriff)' },
+    ],
+  },
+  {
+    id: 'vpnProtocol',
+    label: 'VPN-Verfahren',
+    entries: [
+      { value: 'ipsec', label: 'IPsec / IKEv2' },
+      { value: 'wireguard', label: 'WireGuard' },
+      { value: 'openvpn', label: 'OpenVPN' },
+      { value: 'sslvpn', label: 'SSL-VPN (Hersteller)' },
     ],
   },
   {

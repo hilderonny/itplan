@@ -47,6 +47,7 @@ for (const [key, name, type] of [
   ['B101', 'Büro 1.01', 'office'],
   ['B102', 'Büro 1.02', 'office'],
   ['B201', 'Büro 2.01', 'office'],
+  ['B205', 'Lager 2.05', 'other'],
 ]) rooms[key] = add('room', key, { name, type, siteId: site.id });
 
 // ---------- Rack ----------
@@ -75,6 +76,10 @@ device('PC-103', { type: 'pc', manufacturer: 'Rechner KG', model: 'Office 5', se
 device('DR-102', { type: 'printer', manufacturer: 'Druckwerk', model: 'Laser 400', serialNumber: 'DW-400-9', roomId: rooms.B102.id, workplace: 'Flur vor 1.02' });
 device('PC-201', { type: 'pc', manufacturer: 'Rechner KG', model: 'Office 5', serialNumber: 'RK-O5-201', roomId: rooms.B201.id, workplace: 'AP 2.01-1' });
 device('AP-201', { type: 'accessPoint', manufacturer: 'Beispiel Networks', model: 'WAP 6', serialNumber: 'WAP6-31', roomId: rooms.B201.id, workplace: 'Decke' });
+// Lager 2.05 has no network outlet: printer connected via powerline from D-202 B
+device('PL-01', { type: 'powerline', manufacturer: 'Netzstrom', model: 'PL 1200', serialNumber: 'NS-PL-0815', roomId: rooms.B201.id, workplace: 'an Dose D-202 B' });
+device('PL-02', { type: 'powerline', manufacturer: 'Netzstrom', model: 'PL 1200', serialNumber: 'NS-PL-0816', roomId: rooms.B205.id, workplace: 'Steckdose neben Regal' });
+device('DR-205', { type: 'printer', manufacturer: 'Druckwerk', model: 'Etikett 40', serialNumber: 'DW-E40-3', roomId: rooms.B205.id, workplace: 'Versandtisch' });
 
 // ---------- Networks and IP addresses ----------
 const networks = {};
@@ -83,6 +88,8 @@ for (const [key, name, purpose, addressRange, vlan] of [
   ['CLI', 'Clients', 'Arbeitsplatzrechner und Drucker', '10.10.20.0/24', 20],
   ['VOIP', 'VoIP', 'IP-Telefone', '10.10.30.0/24', 30],
   ['MGMT', 'Management', 'Verwaltungszugänge von Netzwerkgeräten, USV', '10.10.99.0/24', 99],
+  ['GUEST', 'Gäste', 'Gäste-WLAN, nur Internetzugang', '10.10.40.0/24', 40],
+  ['VPNC', 'VPN-Clients', 'Adressen für Homeoffice-VPN', '10.10.50.0/24', null],
 ]) networks[key] = add('network', key, { name, purpose, addressRange, vlan });
 
 for (const [address, net, dev, dnsName] of [
@@ -97,6 +104,7 @@ for (const [address, net, dev, dnsName] of [
   ['10.10.20.1', 'CLI', 'FW-01', 'gw-cli.muster.local'],
   ['10.10.20.50', 'CLI', 'DR-102', 'dr-102.muster.local'],
   ['10.10.99.20', 'MGMT', 'AP-201', 'ap-201.muster.local'],
+  ['10.10.20.51', 'CLI', 'DR-205', 'dr-205.muster.local'],
   ['10.10.30.1', 'VOIP', 'FW-01', 'gw-voip.muster.local'],
 ]) add('ipAddress', address, { address, networkId: networks[net].id, deviceId: devices[dev].id, dnsName });
 
@@ -138,9 +146,9 @@ const net = (key) => networks[key].id;
 // Access switch: 48 ports, clients by default; port 2 phone (VoIP), 9 access point, 48 uplink
 for (let i = 1; i <= 48; i += 1) {
   const number = `Gi1/0/${i}`;
-  const fields = { networkId: net('CLI'), markedFree: i >= 12 && i <= 47 };
+  const fields = { networkId: net('CLI'), markedFree: i >= 13 && i <= 47 };
   if (i === 2) fields.networkId = net('VOIP');
-  if (i === 9) Object.assign(fields, { networkId: net('MGMT'), taggedNetworkIds: [net('CLI'), net('VOIP')] });
+  if (i === 9) Object.assign(fields, { networkId: net('MGMT'), taggedNetworkIds: [net('CLI'), net('VOIP'), net('GUEST')] });
   if (i === 48) Object.assign(fields, { networkId: net('MGMT'), taggedNetworkIds: [net('CLI'), net('VOIP')], type: 'sfp', speed: '10 GbE', markedFree: false });
   devicePort('SW-ACC-01', number, fields);
 }
@@ -155,7 +163,16 @@ for (let i = 1; i <= 24; i += 1) {
 for (let i = 1; i <= 8; i += 1) devicePort('FW-01', `port${i}`, i === 8 ? { note: 'WAN – Internetanschluss des Providers' } : {});
 for (const dev of ['SRV-01', 'SRV-02', 'NAS-01']) for (const n of ['eth0', 'eth1']) devicePort(dev, n, { type: 'sfpPlus', speed: '10 GbE' });
 devicePort('USV-01', 'mgmt');
-for (const dev of ['PC-101', 'PC-102', 'PC-103', 'DR-102', 'PC-201', 'AP-201']) devicePort(dev, 'eth0');
+const MACS = { 'PC-101': '00:1A:2B:10:01:01', 'DR-102': '00:1A:2B:20:01:02', 'AP-201': '00:1A:2B:30:02:01', 'DR-205': '00:1A:2B:20:02:05' };
+for (const dev of ['PC-101', 'PC-102', 'PC-103', 'DR-102', 'PC-201', 'AP-201', 'DR-205']) devicePort(dev, 'eth0', { macAddress: MACS[dev] ?? '' });
+ports['SRV-01'].eth0.macAddress = '00:1A:2B:00:00:11';
+// powerline adapters: LAN and power-line side are coupled (pass-through)
+for (const pl of ['PL-01', 'PL-02']) {
+  const lan = devicePort(pl, 'LAN');
+  const power = devicePort(pl, 'Stromnetz', { type: 'powerline', speed: '1200 Mbit/s (brutto)' });
+  lan.coupledPortId = power.id;
+  power.coupledPortId = lan.id;
+}
 devicePort('TEL-101', 'LAN');
 
 // ---------- Cables ----------
@@ -174,12 +191,13 @@ for (const [outlet, conn, pf, n] of install) {
 // Patch cables: patch panel front ↔ access switch. PF-01 port 7 (D-104 A, printer) is deliberately NOT patched.
 for (const [pf, n, sw, color] of [
   ['PF-01', 1, 1, 'blue'], ['PF-01', 2, 2, 'green'], ['PF-01', 3, 3, 'blue'], ['PF-01', 5, 5, 'blue'],
-  ['PF-02', 1, 9, 'yellow'], ['PF-02', 3, 11, 'blue'],
+  ['PF-02', 1, 9, 'yellow'], ['PF-02', 3, 11, 'blue'], ['PF-02', 4, 12, 'blue'],
 ]) cable(ports[pf][`${n}:front`], ports['SW-ACC-01'][`Gi1/0/${sw}`], 'patch', { color, lengthM: 1 });
 // Connection cables: end device ↔ outlet front side
 for (const [dev, port, outlet, conn] of [
   ['PC-101', 'eth0', 'D-101', 'A'], ['TEL-101', 'LAN', 'D-101', 'B'], ['PC-102', 'eth0', 'D-102', 'A'],
   ['PC-103', 'eth0', 'D-103', 'A'], ['DR-102', 'eth0', 'D-104', 'A'], ['AP-201', 'eth0', 'D-201', 'A'], ['PC-201', 'eth0', 'D-202', 'A'],
+  ['PL-01', 'LAN', 'D-202', 'B'],
 ]) cable(ports[dev][port], ports[outlet][`${conn}:front`], 'connection', { category: 'cat6', lengthM: 3 });
 // Server room: direct patch cables to the core switch, uplinks
 const core = (n) => ports['SW-CORE-01'][`Te1/0/${n}`];
@@ -188,7 +206,10 @@ for (const [dev, port, n] of [['SRV-01', 'eth0', 1], ['SRV-01', 'eth1', 2], ['SR
 }
 cable(ports['USV-01'].mgmt, core(8), 'patch', { color: 'grey', lengthM: 3 });
 cable(ports['FW-01'].port1, core(23), 'patch', { color: 'red', lengthM: 1, label: 'FW-Trunk' });
-cable(ports['SW-ACC-01']['Gi1/0/48'], core(24), 'patch', { category: 'os2', color: 'yellow', lengthM: 1, label: 'Uplink ACC-01' });
+cable(ports['SW-ACC-01']['Gi1/0/48'], core(24), 'patch', { category: 'os2', color: 'yellow', lengthM: 1, label: 'Uplink ACC-01', fibers: 'Faser 1/2', attenuationDb: 0.4 });
+// powerline: adapter to adapter over the power line, then the printer
+cable(ports['PL-01'].Stromnetz, ports['PL-02'].Stromnetz, 'powerline', { category: null, color: null, lengthM: 25, label: 'Stromkreis 2.3' });
+cable(ports['PL-02'].LAN, ports['DR-205'].eth0, 'connection', { category: 'cat6', lengthM: 2 });
 
 // ---------- Operations: services, backups, monitoring, runbooks ----------
 const services = {};
@@ -250,6 +271,16 @@ add('contract', 'server', { name: 'Serverwartung 2024-031', kind: 'maintenance',
 add('contract', 'firmware', { name: 'Herstellersupport Switches', kind: 'support', contactId: contacts.vendor.id, startDate: '2026-10-01', endDate: '2031-09-30', term: '5 Jahre', deviceIds: dev('SW-CORE-01', 'SW-ACC-01') });
 add('sla', 'FILE', { serviceId: services.FILE.id, availabilityPercent: 99.5, responseTime: '4 Stunden', serviceTime: 'Mo–Fr 8–18 Uhr' });
 add('sla', 'ERP', { serviceId: services.ERP.id, availabilityPercent: 99, responseTime: '8 Stunden', serviceTime: 'Mo–Fr 8–18 Uhr' });
+
+// ---------- WLANs and VPN connections ----------
+add('wlan', 'staff', { ssid: 'Musterfirma', networkId: networks.CLI.id, security: 'wpa3Enterprise', band: 'dual', accessPointIds: dev('AP-201'), hidden: false, vaultLocation: 'Zertifikate über Active Directory (802.1X)' });
+add('wlan', 'guest', { ssid: 'Musterfirma-Gast', networkId: networks.GUEST.id, security: 'wpa3Personal', band: 'dual', accessPointIds: dev('AP-201'), hidden: false, vaultLocation: 'Tresor „IT-Admin“ › WLAN Gast' });
+const vpnNorth = add('vpn', 'north', { name: 'VPN Außenstelle Nord', kind: 'siteToSite', deviceId: devices['FW-01'].id, remoteEndpoint: 'vpn.nord.musterfirma.example',
+  remoteNetworks: '10.20.0.0/16', localNetworkIds: [networks.SRV.id, networks.CLI.id], clientNetworkId: null, protocol: 'ipsec', authentication: 'Zertifikate (CA der Musterfirma)', contactId: contacts.hotline.id });
+add('vpn', 'homeoffice', { name: 'Homeoffice-VPN', kind: 'clientAccess', deviceId: devices['FW-01'].id, remoteEndpoint: '', remoteNetworks: '',
+  localNetworkIds: [networks.SRV.id], clientNetworkId: networks.VPNC.id, protocol: 'wireguard', authentication: 'Gerätezertifikat + MFA', contactId: null });
+add('monitoringCheck', 'vpn-north', { refType: 'vpn', refId: vpnNorth.id, subject: 'Tunnelstatus', threshold: 'kritisch, wenn Tunnel > 5 min down', alertPath: 'E-Mail an IT, SMS an Bereitschaft' });
+add('permission', 'vpn-users', { refType: 'vpn', refId: vpnNorth.id, role: 'VPN-Administrator', account: 'fwadmin', scope: 'Tunnelkonfiguration', vaultLocation: 'Tresor „IT-Admin“ › Firewall' });
 
 // ---------- Acceptance: tests and open items ----------
 const tests = {};

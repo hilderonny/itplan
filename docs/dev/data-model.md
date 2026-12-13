@@ -24,10 +24,12 @@ Dates without time (`startDate`, `dueDate` …) are `YYYY-MM-DD` strings. ⟨nam
 | device | name, type ⟨deviceType⟩, workplace, manufacturer, model, serialNumber, firmware, rackPosition (lowest HU), heightUnits | rackId (racked) or roomId (end device) |
 | patchPanel | name, portCount, rackPosition, heightUnits | rackId |
 | outlet | name | roomId |
-| port | number, connector (outlet/patch panel connector label, 2b), type ⟨portType⟩, speed, side (`front`/`back`/null), markedFree | ownerType (`device`/`patchPanel`/`outlet`) + ownerId, coupledPortId, networkId (switch port, untagged), taggedNetworkIds[] |
-| cable | kind ⟨cableKind⟩, category ⟨cableCategory⟩, color ⟨cableColor⟩, lengthM, label | portAId, portBId |
+| port | number, macAddress (device ports, normalised AA:BB:…), connector (outlet/patch panel connector label, 2b), type ⟨portType⟩, speed, side (`front`/`back`/null), markedFree | ownerType (`device`/`patchPanel`/`outlet`) + ownerId, coupledPortId, networkId (switch port, untagged), taggedNetworkIds[] |
+| cable | kind ⟨cableKind⟩, category ⟨cableCategory⟩, color ⟨cableColor⟩, lengthM, label, fibers (LWL), attenuationDb (LWL) | portAId, portBId |
 | network | name, purpose, addressRange (CIDR), vlan (optional number) | – |
 | ipAddress | address, dnsName | networkId, deviceId |
+| wlan | ssid, security ⟨wlanSecurity⟩, band ⟨wlanBand⟩, hidden, vaultLocation | networkId, accessPointIds[] |
+| vpn | name, kind ⟨vpnKind⟩, remoteEndpoint, remoteNetworks (CIDR text), protocol ⟨vpnProtocol⟩, authentication | deviceId (gateway), localNetworkIds[], clientNetworkId, contactId |
 | service | name, description, startOrder | deviceId, dependsOnIds[] |
 | backupJob | target, schedule, retention, lastRestoreTest (date) | refType/refId (`device` or `service`) |
 | monitoringCheck | subject (what is checked), threshold, alertPath | refType/refId (`device` or `service`) |
@@ -47,6 +49,9 @@ Indexes: `projectId` on all project-bound stores, plus FK indexes listed in `STO
 ## Delete rules (`REFERENCES` in schema.js, applied by `js/data/integrity.js`)
 | Reference | On delete of target |
 |---|---|
+| wlan.networkId, vpn.deviceId | block |
+| wlan.accessPointIds, vpn.localNetworkIds/clientNetworkId/contactId | clear |
+| monitoringCheck/permission.refId (vpn) | cascade |
 | room.siteId, rack.roomId, device.rackId/roomId, patchPanel.rackId, outlet.roomId, ipAddress.networkId, service.deviceId, contract.contactId | block |
 | sla.serviceId; backupJob/monitoringCheck/runbook/permission/acceptanceTest.refId (device or service) | cascade |
 | openItem.refId (any store), openItem.responsibleContactId | clear |
@@ -58,6 +63,7 @@ Indexes: `projectId` on all project-bound stores, plus FK indexes listed in `STO
 Add every new relation there (stage 5 entities too).
 
 ## Modelling rules
+- **Pass-through devices** (powerline adapter, media converter): two device ports coupled via `coupledPortId` (set in the port details, `repo.setPortCoupling`). Path tracing continues through them (`passesThrough` in pathTrace.js, items carry `transit: true`); documents/diagram ignore transit ports as end points.
 - Outlets and patch panels get one **front/back port pair per connector**; both ports reference each other via `coupledPortId`. Path tracing jumps over this coupling.
 - A racked device stores `rackId` + `rackPosition`, never `roomId` (derived from the rack); an end device stores `roomId`.
 - Each cable connects exactly two ports (`portAId`, `portBId`); a port has at most one cable (enforced in `repository.save`).
@@ -79,6 +85,9 @@ Add every new relation there (stage 5 entities too).
 ```
 Import (`js/data/transfer.js`): validate `format` → `migrate()` → drop unknown stores and records without id → compare ids with DB: same `updatedAt` = unchanged, different = conflict → user chooses overwrite / keep / cancel. Records are written as-is (timestamps kept). Choice lists: only missing lists are added.
 
+## Choice list defaults
+`CHOICE_DEFAULTS_VERSION` (schema.js); entries with `since: n` are added once to lists whose `defaultsVersion` is lower (`repo.ensureDefaultChoiceLists()` at app start). New lists are added completely. Version 2 added: device types powerline/mediaConverter, port types LC/SC/Stromnetz, cable kind powerline, test kind attenuation, lists wlanSecurity, wlanBand, vpnKind, vpnProtocol.
+
 ## Versions and migrations
-- `DB_VERSION` (IndexedDB): bump when stores/indexes change; `db.js` upgrade creates missing ones.
+- `DB_VERSION` (IndexedDB, now 2 — stores wlan, vpn): bump when stores/indexes change; `db.js` upgrade creates missing ones.
 - `SCHEMA_VERSION` (JSON): bump when exported data shape changes; add `MIGRATIONS[oldVersion]` in `js/data/migration.js` converting a file one step. Also migrate existing IndexedDB records (planned approach: run the same step function over `loadAllData()` once in `db.js` upgrade or on app start, then record the version) — implement when the first migration is needed.

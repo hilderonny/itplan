@@ -65,6 +65,10 @@ _Update at the end of every session. Newest information first._
 
 **All six stages of the spec are implemented.** Deviations: no wizard (user decision), backup reminder banner removed (user decision), „Beispiel als Vorlage übernehmen“ (optional) not implemented.
 
+## Extensions after stage 6 (user request 2026-12-13)
+- Pass-through devices (powerline adapter, media converter) via coupled device ports; MAC address per device port (normalised, searchable, in inventory); entity `wlan` (SSID, network, security, band, APs) and `vpn` (site-to-site / client, gateway, remote endpoint and networks, protocol, authentication) with help pages, document sections (technical doc chapter 4) and rules (wlan-access-point incl. VLAN present at AP switch port, wlan-security, vpn-monitoring, fiber-attenuation); cable fields `fibers`, `attenuationDb`; choice-list defaults versioning. DB_VERSION 2.
+- Example: Gäste and VPN-Clients networks, 2 WLANs, 2 VPNs (Homeoffice without monitoring → warning), MACs, powerline path D-202 B → PL-01 → PL-02 → DR-205 in Lager 2.05, uplink with fibre values.
+
 ## Possible next steps (not requested yet)
 - „Beispiel als Vorlage übernehmen“ from help pages (spec: optional).
 - Network diagram: optional servers row, manual node order.

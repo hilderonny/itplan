@@ -37,7 +37,7 @@ export function networkTopology(data) {
   for (const d of devices) {
     for (const p of portsOf(d.id).filter((x) => index.cableByPort.has(x.id))) {
       const path = tracePath(index, p.id);
-      const ends = path.items.filter((i) => i.kind === 'port' && i.ownerStore === 'device');
+      const ends = path.items.filter((i) => i.kind === 'port' && i.ownerStore === 'device' && !i.transit);
       const far = ends.find((e) => e.port.id !== p.id);
       if (!far || !deviceIds.has(far.owner.id) || far.owner.id === d.id) continue;
       const [a, b] = [d.id, far.owner.id].sort();
