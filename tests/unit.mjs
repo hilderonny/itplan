@@ -435,6 +435,13 @@ test('help page templates match the entity fields', async () => {
     }
   }
 });
+test('naming hints on the help pages of named objects', () => {
+  for (const id of ['sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'networks', 'ip-addresses', 'power']) {
+    assert.ok(getHelp(id).naming?.length, `${id} has naming hints`);
+  }
+  assert.ok(getHelp('patch-panels').naming.some((t) => t.includes('PF-001') && t.includes('keine Norm')));
+  assert.ok(searchHelp('TIA-606').some((r) => r.id === 'naming'));
+});
 test('every abbreviation in the help pages is in the glossary', async () => {
   const { GLOSSARY } = await import('../js/help/index.js');
   const text = JSON.stringify(PAGES.map((p) => ({ ...p, templates: undefined }))).replace(/<[^>]+>/g, ' ');
@@ -446,7 +453,7 @@ test('every abbreviation in the help pages is in the glossary', async () => {
   assert.deepEqual(missing, []);
 });
 test('every entity help id exists', () => {
-  const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists', 'technical-documentation', 'progress', 'services', 'backups', 'monitoring', 'runbooks', 'permissions', 'emergency', 'contacts', 'contracts', 'documents', 'acceptance-tests', 'open-items', 'search', 'wlan', 'vpn', 'data-export', 'power'];
+  const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists', 'technical-documentation', 'progress', 'services', 'backups', 'monitoring', 'runbooks', 'permissions', 'emergency', 'contacts', 'contracts', 'documents', 'acceptance-tests', 'open-items', 'search', 'wlan', 'vpn', 'data-export', 'power', 'naming'];
   for (const id of ids) assert.ok(getHelp(id), id);
 });
 

@@ -11,6 +11,11 @@ export default {
     'Stromkreis bzw. Sicherung in der Unterverteilung, damit im Störfall der richtige Automat gefunden wird',
     'Für redundante Netzteile zwei Steckdosenleisten mit unterschiedlicher Einspeisung (A- und B-Seite)',
   ],
+  // Benennung und Abkürzungen (übliche Präfixe, Bezug zu Normen)
+  naming: [
+    "Steckdosenleisten nach Rack-Seite bzw. Einspeisung benennen, z. B. „PDU-A“ (A-Seite, über USV) und „PDU-B“ (B-Seite, ausfallsicheres Hausnetz); USVs „USV-01“ (oder „UPS-01“).",
+    "Stromkreis so angeben, wie er in der Unterverteilung beschriftet ist, z. B. „UV-EG F7“ (Unterverteilung Erdgeschoss, Sicherung F7).",
+  ],
   example: '<table><tr><th>Steckdosenleiste</th><th>Montage</th><th>Einspeisung</th><th>Stromkreis</th></tr><tr><td>PDU-A</td><td>RK-01, senkrecht links</td><td>USV USV-01</td><td>–</td></tr><tr><td>PDU-B</td><td>RK-01, senkrecht rechts</td><td>Ausfallsicheres Hausnetz</td><td>UV-EG F7 (16 A, NEA)</td></tr></table>',
   // Musterwerte für „Beispiel als Vorlage übernehmen“
   templates: {

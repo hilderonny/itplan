@@ -8,6 +8,7 @@
  *     what,     // Worum geht es?            (text)
  *     when,     // Wann brauche ich das?      (list of texts)
  *     content,  // Was gehört hinein?         (checklist, list of texts)
+ *     naming,   // Benennung und Abkürzungen  (optional list: prefixes, norms)
  *     example,  // Beispiel                   (HTML string, trusted app content)
  *     mistakes, // Häufige Fehler             (list of texts)
  *     further } // Weiterführend: Normen etc. (list of texts)
@@ -45,11 +46,12 @@ import wlan from './pages/wlan.js';
 import vpn from './pages/vpn.js';
 import dataExport from './pages/data-export.js';
 import power from './pages/power.js';
+import naming from './pages/naming.js';
 import glossary from './glossary.js';
 
 /** Table of contents: chapters with their pages, in reading order. */
 export const CHAPTERS = [
-  { title: 'Grundlagen', pages: [project, progress, search, choiceLists] },
+  { title: 'Grundlagen', pages: [project, naming, progress, search, choiceLists] },
   { title: 'Räumlichkeiten und Hardware', pages: [sitesRooms, racks, devices, ports, power] },
   { title: 'Verkabelung', pages: [patchPanels, outlets, cabling, pathTracing] },
   { title: 'Netze', pages: [networks, ipAddresses, wlan, vpn] },
@@ -73,7 +75,7 @@ export function getHelp(id) {
 
 /** Plain text of a page, used for the full-text search. */
 function pageText(page) {
-  const parts = [page.title, page.what, ...(page.when ?? []), ...(page.content ?? []), page.example ?? '',
+  const parts = [page.title, page.what, ...(page.when ?? []), ...(page.content ?? []), ...(page.naming ?? []), page.example ?? '',
     ...(page.mistakes ?? []), ...(page.further ?? [])];
   return parts.join(' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 }

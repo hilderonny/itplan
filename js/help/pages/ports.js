@@ -15,6 +15,11 @@ export default {
     'Vermerk „frei“ für bewusst unbelegte Ports',
     'Unter „Details …“: MAC-Adresse und – bei Powerline-Adaptern und Medienkonvertern – die Durchleitung zum gekoppelten Port',
   ],
+  // Benennung und Abkürzungen (übliche Präfixe, Bezug zu Normen)
+  naming: [
+    "Ports an Geräten so benennen, wie der Hersteller sie in der Oberfläche anzeigt, z. B. „Gi1/0/1“ (GigabitEthernet), „Te1/0/1“ (10-Gigabit), „eth0“, „port1“ – dann passen Dokumentation und Konfiguration zusammen.",
+    "Bei der Massenerfassung entsteht der Name aus Präfix und Nummer, z. B. Präfix „Gi1/0/“ + 1 bis 48.",
+  ],
   example: '<p>SW-ACC-01: Ports Gi1/0/1 bis Gi1/0/48 per Massenerfassung (Präfix „Gi1/0/“, Start 1, Anzahl 48). Gi1/0/1–11 Netz Clients, Gi1/0/2 Netz VoIP, Gi1/0/9 Management mit getaggt Clients und VoIP (Access Point), Gi1/0/48 Uplink zum Core-Switch.</p>',
   mistakes: [
     'Powerline-Adapter oder Medienkonverter ohne Durchleitung: Der Pfad endet dann am Adapter statt am Switch.',

@@ -97,19 +97,19 @@ for (const [key, name, purpose, addressRange, vlan] of [
 ]) networks[key] = add('network', key, { name, purpose, addressRange, vlan });
 
 for (const [address, net, dev, dnsName] of [
-  ['10.10.99.1', 'MGMT', 'FW-01', 'fw-01.muster.local'],
-  ['10.10.99.2', 'MGMT', 'SW-CORE-01', 'sw-core-01.muster.local'],
-  ['10.10.99.3', 'MGMT', 'SW-ACC-01', 'sw-acc-01.muster.local'],
-  ['10.10.99.10', 'MGMT', 'USV-01', 'usv-01.muster.local'],
-  ['10.10.10.1', 'SRV', 'FW-01', 'gw-srv.muster.local'],
-  ['10.10.10.11', 'SRV', 'SRV-01', 'srv-01.muster.local'],
-  ['10.10.10.12', 'SRV', 'SRV-02', 'srv-02.muster.local'],
-  ['10.10.10.20', 'SRV', 'NAS-01', 'nas-01.muster.local'],
-  ['10.10.20.1', 'CLI', 'FW-01', 'gw-cli.muster.local'],
-  ['10.10.20.50', 'CLI', 'DR-102', 'dr-102.muster.local'],
-  ['10.10.99.20', 'MGMT', 'AP-201', 'ap-201.muster.local'],
-  ['10.10.20.51', 'CLI', 'DR-205', 'dr-205.muster.local'],
-  ['10.10.30.1', 'VOIP', 'FW-01', 'gw-voip.muster.local'],
+  ['10.10.99.1', 'MGMT', 'FW-01', 'fw-01.musterfirma.internal'],
+  ['10.10.99.2', 'MGMT', 'SW-CORE-01', 'sw-core-01.musterfirma.internal'],
+  ['10.10.99.3', 'MGMT', 'SW-ACC-01', 'sw-acc-01.musterfirma.internal'],
+  ['10.10.99.10', 'MGMT', 'USV-01', 'usv-01.musterfirma.internal'],
+  ['10.10.10.1', 'SRV', 'FW-01', 'gw-srv.musterfirma.internal'],
+  ['10.10.10.11', 'SRV', 'SRV-01', 'srv-01.musterfirma.internal'],
+  ['10.10.10.12', 'SRV', 'SRV-02', 'srv-02.musterfirma.internal'],
+  ['10.10.10.20', 'SRV', 'NAS-01', 'nas-01.musterfirma.internal'],
+  ['10.10.20.1', 'CLI', 'FW-01', 'gw-cli.musterfirma.internal'],
+  ['10.10.20.50', 'CLI', 'DR-102', 'dr-102.musterfirma.internal'],
+  ['10.10.99.20', 'MGMT', 'AP-201', 'ap-201.musterfirma.internal'],
+  ['10.10.20.51', 'CLI', 'DR-205', 'dr-205.musterfirma.internal'],
+  ['10.10.30.1', 'VOIP', 'FW-01', 'gw-voip.musterfirma.internal'],
 ]) add('ipAddress', address, { address, networkId: networks[net].id, deviceId: devices[dev].id, dnsName });
 
 // ---------- Patch panels and outlets ----------

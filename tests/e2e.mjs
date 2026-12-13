@@ -770,6 +770,10 @@ try {
   await page.click('[data-test=help-results] >> text=Netze und VLANs');
   check(await visible(page, '[data-test=help-page] >> text=Wann brauche ich das?'), 'help page opened from full-text search');
   await page.screenshot({ path: join(OUTPUT, 'help.png'), fullPage: true });
+  await page.goto(`${baseUrl}#/help/patch-panels`);
+  check(await visible(page, '[data-test=help-page] h3 >> text=Benennung und Abkürzungen'), 'help page shows naming section');
+  await page.click('text=Überblick: Namensschema und Beschriftung');
+  check(await visible(page, '[data-test=help-page] h1 >> text=Namensschema und Beschriftung'), 'naming overview page');
   await page.goto(`${baseUrl}#/help`);
   await page.uncheck('[data-test=help-toggle]');
   await page.goto(`${baseUrl}#/projects`);

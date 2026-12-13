@@ -182,6 +182,7 @@ Die Benutzer sind potenziell Einsteiger. Deshalb erklärt die Anwendung zu jedem
 2. Wann brauche ich das? Typische Situationen und Auslöser, auch wann es entbehrlich ist
 3. Was gehört hinein? Mindestinhalt als Checkliste
 4. Beispiel: ein ausgefülltes Muster aus einem fiktiven Projekt
+   (optional davor: Benennung und Abkürzungen – übliche Präfixe und Namensschemata, mit Hinweis, ob sie einer Norm entsprechen oder Hausstandard sind)
 5. Häufige Fehler
 6. Weiterführend: Verweise auf Normen und Standards (z. B. BSI IT-Grundschutz, ITIL)
 

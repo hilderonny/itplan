@@ -10,6 +10,11 @@ export default {
     'Anschlüsse (z. B. „A, B“)',
     'Verlegekabel zum Patchfeld; Anschlusskabel zum Endgerät, falls bekannt',
   ],
+  // Benennung und Abkürzungen (übliche Präfixe, Bezug zu Normen)
+  naming: [
+    "Üblich (Hausstandard): „D-101“ (Dose 101) oder Raum + Nummer, z. B. „1.01-01“; Anschlüsse einer Doppeldose mit „A“ und „B“.",
+    "Sehr praktisch: Auf der Dose steht das Patchfeld und der Port, auf dem sie aufliegt, z. B. „PF-01/12“ – oder nach TIA-606 die Kennung der Strecke, z. B. „1A.B03-A:12“. Dann findet man ohne Unterlagen den richtigen Patchfeldport.",
+  ],
   example: '<p>Büro 1.01: D-101 mit A (PC-101) und B (TEL-101), D-102 mit A (PC-102). Rückseiten auf PF-01 Port 1–4.</p>',
   mistakes: [
     'Netz direkt an der Dose notieren – das veraltet beim nächsten Umpatchen. Die Anwendung leitet es aus dem Pfad ab.',

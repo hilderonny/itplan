@@ -211,6 +211,7 @@ details.bulk summary { cursor: pointer; font-weight: 500; }
 .help-panel summary { cursor: pointer; color: var(--color-primary); font-weight: 500; }
 .help-content h3 { font-size: .95rem; margin: .9rem 0 .25rem; }
 .help-content p, .help-content ul { margin: .25rem 0; }
+.help-content ul.naming li { margin-bottom: .2rem; }
 .help-content ul.checklist { list-style: none; padding-left: .2rem; }
 .help-content ul.checklist li::before { content: '☐ '; color: var(--color-primary); }
 .help-example { background: #fff; border-left: 3px solid var(--color-primary); padding: .4rem .75rem; }

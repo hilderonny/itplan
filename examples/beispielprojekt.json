@@ -538,7 +538,7 @@
         "address": "10.10.99.1",
         "networkId": "b58a0a0e-722c-5c0a-9727-36c7219fcfb1",
         "deviceId": "7401e95a-bb40-5cdc-90ad-2b4befd80c76",
-        "dnsName": "fw-01.muster.local"
+        "dnsName": "fw-01.musterfirma.internal"
       },
       {
         "id": "7ccd4300-dcb6-5fc4-8be6-700570820e7f",
@@ -549,7 +549,7 @@
         "address": "10.10.99.2",
         "networkId": "b58a0a0e-722c-5c0a-9727-36c7219fcfb1",
         "deviceId": "762749af-6a0e-596e-b9eb-76d2057787d9",
-        "dnsName": "sw-core-01.muster.local"
+        "dnsName": "sw-core-01.musterfirma.internal"
       },
       {
         "id": "2721e411-d672-598a-be72-6a1bb48b9090",
@@ -560,7 +560,7 @@
         "address": "10.10.99.3",
         "networkId": "b58a0a0e-722c-5c0a-9727-36c7219fcfb1",
         "deviceId": "beda5aa6-1978-5bc6-9a7e-291b42b106c9",
-        "dnsName": "sw-acc-01.muster.local"
+        "dnsName": "sw-acc-01.musterfirma.internal"
       },
       {
         "id": "dc64890c-2c34-5f97-ac07-db351b7170b4",
@@ -571,7 +571,7 @@
         "address": "10.10.99.10",
         "networkId": "b58a0a0e-722c-5c0a-9727-36c7219fcfb1",
         "deviceId": "caa1d56d-a87a-536f-b269-2e5eed01d801",
-        "dnsName": "usv-01.muster.local"
+        "dnsName": "usv-01.musterfirma.internal"
       },
       {
         "id": "f9124ccf-a204-5d8f-922f-96349f07868c",
@@ -582,7 +582,7 @@
         "address": "10.10.10.1",
         "networkId": "cf0c90f5-284f-5b04-8657-b83c024cecdd",
         "deviceId": "7401e95a-bb40-5cdc-90ad-2b4befd80c76",
-        "dnsName": "gw-srv.muster.local"
+        "dnsName": "gw-srv.musterfirma.internal"
       },
       {
         "id": "490b4f29-d443-5b9f-a8ef-b5f88de0f612",
@@ -593,7 +593,7 @@
         "address": "10.10.10.11",
         "networkId": "cf0c90f5-284f-5b04-8657-b83c024cecdd",
         "deviceId": "9893b9f0-55e0-542e-b7c2-dcb4388486ca",
-        "dnsName": "srv-01.muster.local"
+        "dnsName": "srv-01.musterfirma.internal"
       },
       {
         "id": "a4aed41d-a97a-520e-9667-1b63113ca416",
@@ -604,7 +604,7 @@
         "address": "10.10.10.12",
         "networkId": "cf0c90f5-284f-5b04-8657-b83c024cecdd",
         "deviceId": "65cbf853-f41e-5bad-8ef4-43bdf922a279",
-        "dnsName": "srv-02.muster.local"
+        "dnsName": "srv-02.musterfirma.internal"
       },
       {
         "id": "78506b0b-b047-5d1f-883e-0735a39033b3",
@@ -615,7 +615,7 @@
         "address": "10.10.10.20",
         "networkId": "cf0c90f5-284f-5b04-8657-b83c024cecdd",
         "deviceId": "1364eccb-6c32-5517-a6a1-f85719254abb",
-        "dnsName": "nas-01.muster.local"
+        "dnsName": "nas-01.musterfirma.internal"
       },
       {
         "id": "90f010bf-eda7-546a-b3fc-6ab11b44110f",
@@ -626,7 +626,7 @@
         "address": "10.10.20.1",
         "networkId": "5a243ddf-c30a-5c8c-8d2e-1d94b1af2c27",
         "deviceId": "7401e95a-bb40-5cdc-90ad-2b4befd80c76",
-        "dnsName": "gw-cli.muster.local"
+        "dnsName": "gw-cli.musterfirma.internal"
       },
       {
         "id": "f455fde3-c3dd-5a65-a15f-bfeb7d8dcf8a",
@@ -637,7 +637,7 @@
         "address": "10.10.20.50",
         "networkId": "5a243ddf-c30a-5c8c-8d2e-1d94b1af2c27",
         "deviceId": "3928f3ff-000a-53e7-ae20-ffbb0e817de3",
-        "dnsName": "dr-102.muster.local"
+        "dnsName": "dr-102.musterfirma.internal"
       },
       {
         "id": "2b820a0a-f3d0-554e-a99c-f61e42f7a33a",
@@ -648,7 +648,7 @@
         "address": "10.10.99.20",
         "networkId": "b58a0a0e-722c-5c0a-9727-36c7219fcfb1",
         "deviceId": "41ef73f9-d2df-59f0-b4d9-5912a4358b33",
-        "dnsName": "ap-201.muster.local"
+        "dnsName": "ap-201.musterfirma.internal"
       },
       {
         "id": "7946c866-2f5a-51f8-b181-cd5354086f16",
@@ -659,7 +659,7 @@
         "address": "10.10.20.51",
         "networkId": "5a243ddf-c30a-5c8c-8d2e-1d94b1af2c27",
         "deviceId": "76463247-b88b-50b8-8b26-6d560fb137c6",
-        "dnsName": "dr-205.muster.local"
+        "dnsName": "dr-205.musterfirma.internal"
       },
       {
         "id": "78593f6c-a3ec-562f-bedb-6a0709cf4ae2",
@@ -670,7 +670,7 @@
         "address": "10.10.30.1",
         "networkId": "d016a789-1587-5ab9-9483-8b856485a178",
         "deviceId": "7401e95a-bb40-5cdc-90ad-2b4befd80c76",
-        "dnsName": "gw-voip.muster.local"
+        "dnsName": "gw-voip.musterfirma.internal"
       }
     ],
     "patchPanel": [

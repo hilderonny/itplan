@@ -626,7 +626,7 @@ export const ENTITIES = {
       { key: 'address', label: 'Adresse', type: 'text', required: true, placeholder: '10.0.20.15' },
       { key: 'networkId', label: 'Netz', type: 'ref', store: 'network', required: true },
       { key: 'deviceId', label: 'Gerät', type: 'ref', store: 'device' },
-      { key: 'dnsName', label: 'DNS-Name', type: 'text', placeholder: 'z. B. sw-core-01.firma.local' },
+      { key: 'dnsName', label: 'DNS-Name', type: 'text', placeholder: 'z. B. sw-core-01.firma.internal' },
     ],
     columns: ['address', 'deviceId', 'dnsName', 'networkId'],
     sortKey: (r) => parseIPv4(r.address) ?? Number.MAX_SAFE_INTEGER,

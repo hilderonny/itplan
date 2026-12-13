@@ -13,6 +13,12 @@ export default {
     'Serverräume und Technikräume vollständig, Büros mit Netzwerkdosen',
     'In der Notiz: Zugang (Schlüssel, Zutrittskarte), Besonderheiten wie Klimatisierung',
   ],
+  // Benennung und Abkürzungen (übliche Präfixe, Bezug zu Normen)
+  naming: [
+    "Standort: kurzes, eindeutiges Kürzel aus 2–4 Buchstaben, z. B. „HQ“ (Hauptsitz) oder ein Ortskürzel wie „BER“; es kann als Vorsilbe in Gerätenamen dienen (z. B. „HQ-SW-01“).",
+    "Raum: genau so wie die Türbeschilderung, meist Gebäude.Etage.Raumnummer, z. B. „B1.0.10“ oder „0.10“.",
+    "TIA-606 kennzeichnet Technikräume mit Etage und Raumbuchstabe, z. B. „1A“ (Etage 1, Raum A); auf dieser Kennung bauen Rack- und Patchfeldnamen auf (siehe „Namensschema und Beschriftung“).",
+  ],
   example: '<table><tr><th>Standort</th><th>Raum</th><th>Typ</th></tr><tr><td>Hauptsitz</td><td>Serverraum 0.10</td><td>Serverraum</td></tr><tr><td>Hauptsitz</td><td>Büro 1.01</td><td>Büro</td></tr><tr><td>Hauptsitz</td><td>Büro 2.01</td><td>Büro</td></tr></table>',
   mistakes: [
     'Raumbezeichnungen, die vor Ort niemand findet („Raum hinten links“) – die Beschilderung verwenden.',
