@@ -84,7 +84,10 @@ export default {
     <section v-else :class="{ embedded }" :data-test="'list-' + storeName">
       <div class="toolbar">
         <component :is="embedded ? 'h2' : 'h1'">{{ def.labelPlural }}</component>
-        <a class="button primary" :href="newLink" :data-test="'new-' + storeName">{{ def.label }} anlegen</a>
+        <span class="buttons-inline">
+          <a v-if="storeName === 'device' && !embedded" class="button" :href="'#/project/' + ctx.projectId + '/import'" data-test="device-csv-import">CSV-Import</a>
+          <a class="button primary" :href="newLink" :data-test="'new-' + storeName">{{ def.label }} anlegen</a>
+        </span>
       </div>
       <HelpPanel v-if="!embedded" :help-id="def.helpId" />
       <p v-if="filter && !embedded && filter.store" class="filter-info">

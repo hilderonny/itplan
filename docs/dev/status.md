@@ -71,10 +71,12 @@ _Update at the end of every session. Newest information first._
 
 - **„Beispiel als Vorlage übernehmen“ (2026-12-13):** sample values in every help page (`templates`), button in the help panel of forms; fills empty fields only, highlights them.
 
+- **CSV import of device inventory lists (2026-12-13):** file or pasted text, separator/encoding detection, column mapping from header synonyms, preview with per-row status and notes, update existing devices (serial number or name; empty cells change nothing), rooms/racks by name, HE ranges, IP into matching network, MAC onto port; template download; help page `csv-import`.
+
 ## Possible next steps (not requested yet)
+- CSV import for further areas (networks/IP lists, contacts) using the same pattern.
 - Network diagram: optional servers row, manual node order.
 - Per-document version numbers instead of one project-wide `documentVersion`.
-- Import of real customer data from CSV (inventory lists).
 
 ## Old next steps (stage 3, done)
 - Print view route (outside project frame, e.g. `#/print/:projectId/technical`), print CSS (`@page` A4, page breaks, repeating table heads), cover page, TOC, optional site filter.

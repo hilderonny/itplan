@@ -15,6 +15,7 @@ import EntityForm from './EntityForm.js';
 import PathsPage from './PathsPage.js';
 import ProgressPage from './ProgressPage.js';
 import SearchPage from './SearchPage.js';
+import CsvImportPage from './CsvImportPage.js';
 import { evaluateRules } from '../logic/rules.js';
 import { computeProgress } from '../logic/progress.js';
 
@@ -27,6 +28,7 @@ const PAGES = {
   paths: PathsPage,
   progress: ProgressPage,
   search: SearchPage,
+  csvImport: CsvImportPage,
 };
 
 export default {
@@ -82,6 +84,7 @@ export default {
           <input v-model="searchTerm" type="search" placeholder="Im Projekt suchen …" data-test="nav-search">
         </form>
         <a :href="link.projectEdit(ctx.projectId)" :class="{ active: route.name === 'projectEdit' }">Stammdaten</a>
+        <a :href="link.csvImport(ctx.projectId)" :class="{ active: route.name === 'csvImport' }" data-test="nav-csv-import">CSV-Import</a>
         <template v-for="g in groups" :key="g.title">
           <button type="button" class="nav-section" :class="{ open: isOpen(g.title, g.areas.some(a => a.active)) }"
             :aria-expanded="isOpen(g.title, g.areas.some(a => a.active))" @click="toggleNavSection(g.title)" :data-test="'nav-section-' + g.title">{{ g.title }}</button>

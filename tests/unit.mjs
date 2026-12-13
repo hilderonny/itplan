@@ -12,6 +12,8 @@ import { occupiedUnits, rackOccupancy, placementWarnings } from '../js/logic/rac
 import { planDeletion, clearedRecords } from '../js/data/integrity.js';
 import { expandRange, portNumbers, parseConnectors } from '../js/logic/bulk.js';
 import { normalizeMac } from '../js/logic/mac.js';
+import { parseCsv, detectDelimiter, decodeBytes, toCsvLine } from '../js/logic/csv.js';
+import { guessMapping, planDeviceImport, matchDeviceType, parseUnits } from '../js/logic/inventoryImport.js';
 import { readFileSync } from 'node:fs';
 import { ENTITIES, AREAS as ENTITY_AREAS } from '../js/model/entities.js';
 import { searchProject } from '../js/model/search.js';
@@ -259,6 +261,61 @@ test('example: printer behind powerline adapters reaches the switch', () => {
   assert.equal(path.end.status, 'device');
   assert.equal(path.items.filter((i) => i.kind === 'port').at(-1).owner.name, 'SW-ACC-01');
 });
+test('parseCsv handles quotes, separators, BOM, CRLF', () => {
+  const r = parseCsv('﻿Name;Notiz\r\nSRV-1;"Zeile 1\nZeile 2; mit ""Zitat"""\r\n\r\nPC-2\r\n');
+  assert.deepEqual(r.headers, ['Name', 'Notiz']);
+  assert.deepEqual(r.rows, [['SRV-1', 'Zeile 1\nZeile 2; mit "Zitat"'], ['PC-2', '']]);
+  assert.equal(detectDelimiter('a,b,c\n1,2,3'), ',');
+  assert.equal(detectDelimiter('a\tb\n'), '\t');
+  assert.equal(toCsvLine(['a;b', 'c"d', 'e']), '"a;b";"c""d";e');
+});
+test('decodeBytes falls back to Windows-1252', () => {
+  assert.equal(decodeBytes(new Uint8Array([0x42, 0xfc, 0x72, 0x6f])), 'Büro');
+  assert.equal(decodeBytes(new TextEncoder().encode('Büro')), 'Büro');
+});
+test('guessMapping, matchDeviceType, parseUnits', () => {
+  assert.deepEqual(guessMapping(['Hostname', 'Gerätetyp', 'S/N', 'IP-Adresse', 'MAC', 'Foo']), ['name', 'type', 'serialNumber', 'ip', 'mac', '']);
+  const types = [{ value: 'printer', label: 'Drucker' }, { value: 'storage', label: 'Speichersystem' }, { value: 'pc', label: 'PC' }];
+  assert.equal(matchDeviceType('Drucker', types), 'printer');
+  assert.equal(matchDeviceType('NAS', types), 'storage');
+  assert.equal(matchDeviceType('Desktop', types), 'pc');
+  assert.equal(matchDeviceType('Kaffeemaschine', types), null);
+  assert.deepEqual(parseUnits('20-21'), { position: 20, height: 2 });
+  assert.deepEqual(parseUnits('5'), { position: 5, height: null });
+  assert.equal(parseUnits('x'), null);
+});
+test('planDeviceImport on the example project', () => {
+  const { headers, rows } = parseCsv([
+    'Name;Typ;Hersteller;Seriennummer;Rack;HE;Raum;IP-Adresse;MAC-Adresse',
+    'SRV-03;Server;Serverbau AG;SB-R350-01;RK-01;10-11;;10.10.10.13;00-1a-2b-00-00-13',
+    'PC-104;Desktop;Rechner KG;RK-O5-104;;;Büro 1.02;10.10.10.11;',
+    'srv-01;;;;;;;;',
+    ';Server;;;;;;;',
+    'PC-105;Kaffeemaschine;;;;;Keller;10.99.0.1;xyz',
+    'PC-104;PC;;;;;;;',
+  ].join('\n'));
+  let n = 0;
+  const deviceTypes = [{ value: 'server', label: 'Server' }, { value: 'pc', label: 'PC' }, { value: 'other', label: 'Sonstiges' }];
+  const plan = planDeviceImport(rows, guessMapping(headers), example, { deviceTypes, updateExisting: true, newId: () => `new-${n += 1}` });
+  assert.deepEqual(plan.summary, { create: 3, update: 1, skip: 0, error: 2 });
+  const [srv, pc, existing, noName, unknown, dup] = plan.rows;
+  assert.equal(srv.device.rackPosition, 10);
+  assert.equal(srv.device.heightUnits, 2);
+  assert.equal(srv.device.type, 'server');
+  assert.equal(srv.ipAddresses[0].networkId, example.network.find((x) => x.name === 'Server').id);
+  assert.equal(srv.ports[0].macAddress, '00:1A:2B:00:00:13');
+  assert.equal(pc.device.type, 'pc');
+  assert.equal(pc.device.roomId, example.room.find((r) => r.name === 'Büro 1.02').id);
+  assert.ok(pc.messages.some((m) => m.includes('schon vergeben')));
+  assert.equal(existing.status, 'update');
+  assert.equal(existing.device.serialNumber, 'SB-R250-11', 'empty cells keep existing values');
+  assert.equal(noName.status, 'error');
+  assert.equal(unknown.device.type, 'other');
+  assert.equal(unknown.messages.length, 4); // type, room, IP without network, MAC
+  assert.equal(dup.status, 'error');
+  const skip = planDeviceImport(rows, guessMapping(headers), example, { deviceTypes, updateExisting: false });
+  assert.equal(skip.rows[2].status, 'skip');
+});
 test('rule catalogue is well-formed', () => {
   const areaIds = AREAS.map((a) => a.id);
   assert.equal(new Set(RULES.map((r) => r.id)).size, RULES.length, 'unique rule ids');
@@ -395,7 +452,7 @@ test('help page templates match the entity fields', async () => {
   }
 });
 test('every entity help id exists', () => {
-  const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists', 'technical-documentation', 'progress', 'services', 'backups', 'monitoring', 'runbooks', 'permissions', 'emergency', 'contacts', 'contracts', 'documents', 'acceptance-tests', 'open-items', 'search', 'wlan', 'vpn'];
+  const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists', 'technical-documentation', 'progress', 'services', 'backups', 'monitoring', 'runbooks', 'permissions', 'emergency', 'contacts', 'contracts', 'documents', 'acceptance-tests', 'open-items', 'search', 'wlan', 'vpn', 'csv-import'];
   for (const id of ids) assert.ok(getHelp(id), id);
 });
 

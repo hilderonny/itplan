@@ -43,11 +43,12 @@ import openItems from './pages/open-items.js';
 import search from './pages/search.js';
 import wlan from './pages/wlan.js';
 import vpn from './pages/vpn.js';
+import csvImport from './pages/csv-import.js';
 import glossary from './glossary.js';
 
 /** Table of contents: chapters with their pages, in reading order. */
 export const CHAPTERS = [
-  { title: 'Grundlagen', pages: [project, progress, search, choiceLists] },
+  { title: 'Grundlagen', pages: [project, progress, search, csvImport, choiceLists] },
   { title: 'Räumlichkeiten und Hardware', pages: [sitesRooms, racks, devices, ports] },
   { title: 'Verkabelung', pages: [patchPanels, outlets, cabling, pathTracing] },
   { title: 'Netze', pages: [networks, ipAddresses, wlan, vpn] },

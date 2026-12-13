@@ -106,6 +106,17 @@ main:has(.project-layout) { max-width: 1300px; }
 .search-kind { font-size: .75rem; color: var(--color-muted); min-width: 7rem; }
 .search-results small { color: var(--color-muted); flex-basis: 100%; padding-left: 7.6rem; }
 
+.buttons-inline { display: inline-flex; gap: .5rem; flex-wrap: wrap; }
+.csv-import .paste { margin-top: .75rem; }
+.csv-summary { display: flex; gap: .4rem; flex-wrap: wrap; }
+.csv-import textarea { width: 100%; font-family: ui-monospace, Consolas, monospace; font-size: .85rem; margin-top: .4rem; }
+table.mapping select { font: inherit; padding: .2rem .3rem; }
+table.preview td { font-size: .85rem; padding: .3rem .5rem; vertical-align: top; }
+table.preview tr.row-error td { background: #fde8e7; }
+table.preview tr.row-skip td { color: var(--color-muted); }
+.import-note { display: block; color: var(--color-warn); }
+.help-example pre { white-space: pre-wrap; font-size: .8rem; margin: 0; }
+
 /* Overview tiles */
 .tiles-title { font-size: 1rem; margin: 1.25rem 0 0; color: var(--color-muted); }
 .ref-list { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; margin-top: .25rem; }
