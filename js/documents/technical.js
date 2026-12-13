@@ -13,6 +13,7 @@ import { findingsChapter, assemble } from './common.js';
 import { rackSvg } from './rackSvg.js';
 import { networkDiagramSvg } from './networkDiagram.js';
 import { outletPatchList } from '../logic/patchList.js';
+import { POWER_FEEDS } from '../data/schema.js';
 import { occupiedUnits } from '../logic/rack.js';
 import { parseIPv4 } from '../logic/ip.js';
 import { buildCablingIndex, tracePath, portLabel } from '../logic/pathTrace.js';
@@ -147,7 +148,7 @@ export function buildTechnicalDocument(data, options = {}) {
       const svg = rackSvg(rack, items, (it) => (it.kind === 'patchPanel' ? 'Patchfeld' : it.model ?? ''));
       const list = table(['HE', 'Bezeichnung', 'Typ', 'Modell', 'Seriennummer'], sorted.map((it) => {
         const units = occupiedUnits(it);
-        return [units.length ? (units.length > 1 ? `${units[0]}–${units[units.length - 1]}` : units[0]) : '–', it.name,
+        return [units.length ? (units.length > 1 ? `${units[0]}–${units[units.length - 1]}` : units[0]) : (it.type === 'pdu' ? 'senkrecht' : '–'), it.name,
           it.kind === 'patchPanel' ? 'Patchfeld' : label('deviceType', it.type), it.model ?? '', it.serialNumber ?? ''];
       }));
       return section(`Rack ${rack.name} – ${name(rack.roomId)}`, `<div class="doc-rack">${svg}<div>${list}</div></div>`, { pageBreak: i > 0 });
@@ -252,7 +253,22 @@ export function buildTechnicalDocument(data, options = {}) {
     chapters.push(chapter('patchlist', '6', 'Patchliste', body));
   }
 
-  chapters.push(findingsChapter(scoped, data.findingAcceptance, 'technical', '7', options.date));
+  // ---------- 7 Stromversorgung ----------
+  {
+    const feedText = (d) => (d.feedType === 'ups' ? `USV ${name(d.feedUpsId) || '?'}` : POWER_FEEDS.find((f) => f.value === d.feedType)?.label ?? '');
+    const where = (d) => (d.rackId ? `${name(d.rackId)}${d.rackPosition ? ` / HE ${d.rackPosition}` : d.type === 'pdu' ? ' / senkrecht' : ''}` : name(d.roomId));
+    const upsList = (scoped.device ?? []).filter((d) => d.type === 'ups').sort(byName);
+    const pduList = (scoped.device ?? []).filter((d) => d.type === 'pdu').sort(byName);
+    const body = section('USVs', table(['USV', 'Standort', 'Modell', 'Leistung', 'Überbrückung', 'Einspeisung', 'Stromkreis'],
+      upsList.map((d) => [d.name, where(d), [d.manufacturer, d.model].filter(Boolean).join(' '),
+        [d.capacityVA ? `${d.capacityVA} VA` : '', d.capacityW ? `${d.capacityW} W` : ''].filter(Boolean).join(' / '),
+        d.runtimeMinutes ? `${d.runtimeMinutes} min` : '', feedText(d), d.circuit]), { empty: 'Keine USV erfasst.' }))
+      + section('Steckdosenleisten', table(['Steckdosenleiste', 'Rack / Montage', 'Steckplätze', 'Einspeisung', 'Stromkreis'],
+        pduList.map((d) => [d.name, where(d), d.socketCount ?? '', feedText(d), d.circuit]), { empty: 'Keine Steckdosenleisten erfasst.' }));
+    chapters.push(chapter('power', '7', 'Stromversorgung', body));
+  }
+
+  chapters.push(findingsChapter(scoped, data.findingAcceptance, 'technical', '8', options.date));
   return assemble({
     docId: 'technical',
     title: 'Technische Dokumentation', project, scope: site ? `Standort ${site.name}` : 'Alle Standorte', options, chapters,

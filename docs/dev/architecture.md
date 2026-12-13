@@ -16,6 +16,7 @@ components (UI, German texts) ──► js/model/* (entity definitions, project 
 
 ## Generic entity pattern (stage 2)
 - `js/model/entities.js` describes every editable entity: fields (type text/textarea/number/date/checkbox/choice/ref), list columns, `parents` (breadcrumb, filter, preset), `children` (lists on detail page), `beforeSave`, `warnings(record, ctx)`.
+- Field properties `visibleWhen(record)` (show/keep a field only for some records, e.g. UPS/PDU power fields; `EntityForm.save` empties hidden ones) and `filter(candidate)` for ref options.
 - Field types beyond the basics: `port` (ComboBox of free ports), `polyRef` (one field, stored as refType + refId, options `store:id` over `stores`), `refList` (array of ids, chips + ComboBox), `lines` (array of strings, textarea one per line). `EntityForm.fieldValue/setFieldValue` map polyRef. Child lists of polymorphic children use `children[].polymorphic: true` (filters by refType too and presets refType). Navigation/overview groups: `NAV_GROUPS`.
 - „Speichern und weitere anlegen“: on a new record the target URL equals the current one (no hashchange), so `EntityForm.save` calls `load()` itself to empty the form and focuses the first field.
 - Project navigation sections (`ProjectLayout`) are collapsible; collapsed section titles are stored in `settings.navCollapsed` (localStorage, for all projects). The section containing the current page is always shown open.

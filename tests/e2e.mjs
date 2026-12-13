@@ -582,6 +582,43 @@ try {
   await page.waitForSelector('[data-test=suggestions] >> text=Monitoring-Check anlegen?');
   check(true, 'VPN saved with monitoring suggestion');
 
+  // 9m. Power (stage 8): UPS and power strip with feed, fields only for these types
+  await page.goto(overviewUrl + '/item/device/new');
+  await page.waitForSelector('[data-test=form-device] >> text=anlegen');
+  check(await page.locator('input[name=capacityW]').count() === 0, 'power fields hidden for other device types');
+  await page.fill('input[name=name]', 'UPS-T1');
+  await page.selectOption('select[name=type]', 'ups');
+  check(await page.locator('input[name=capacityW]').count() === 1, 'UPS fields shown for type USV');
+  await page.fill('input[name=capacityW]', '1500');
+  await page.selectOption('select[name=feedType]', 'mains');
+  await page.selectOption('select[name=rackId]', { label: 'RK-T1 (Serverraum)' });
+  await page.fill('input[name=rackPosition]', '1');
+  await page.fill('input[name=heightUnits]', '2');
+  await page.click('[data-test=save]');
+  await page.waitForSelector('[data-test=saved]');
+  await page.goto(overviewUrl + '/item/device/new');
+  await page.waitForSelector('[data-test=form-device] >> text=anlegen');
+  await page.fill('input[name=name]', 'PDU-T1');
+  await page.selectOption('select[name=type]', 'pdu');
+  await page.selectOption('select[name=rackId]', { label: 'RK-T1 (Serverraum)' });
+  await page.fill('input[name=socketCount]', '8');
+  check(await visible(page, '[data-test=warnings] >> text=Einspeisung festlegen'), 'power strip without feed warns');
+  await page.selectOption('select[name=feedType]', 'ups');
+  const upsOptions = await page.locator('select[name=feedUpsId] option').allInnerTexts();
+  check(upsOptions.some((o) => o.startsWith('UPS-T1')) && !upsOptions.some((o) => o.startsWith('SW-T1')), 'only UPS devices offered as feed');
+  await page.selectOption('select[name=feedUpsId]', { label: 'UPS-T1 (RK-T1)' });
+  await page.click('[data-test=save]');
+  await page.waitForSelector('[data-test=saved]');
+  await page.click('.breadcrumb >> text=Rack RK-T1');
+  check(await visible(page, '[data-test=rack-vertical] >> text=PDU-T1'), 'vertical power strip listed at the rack');
+  // changing the type removes the power fields from the stored record
+  await page.click('[data-test=list-device] table.list >> text=UPS-T1');
+  await page.selectOption('select[name=type]', 'server');
+  await page.click('[data-test=save]');
+  await page.waitForSelector('[data-test=saved]');
+  await page.selectOption('select[name=type]', 'ups');
+  check(await page.inputValue('input[name=capacityW]') === '', 'hidden power fields are not kept when the type changes');
+
   // 9. Example project imports
   await importFile(page, EXAMPLE);
   await page.click('[data-test=import-confirm]');
@@ -619,7 +656,7 @@ try {
   await page.click('text=Beispielprojekt Musterfirma');
   await page.click('[data-test=nav-doc-technical]');
   await page.waitForSelector('[data-test=document]');
-  for (const title of ['1 Projekt und Standorte', '2 Rackansichten', '3 Geräteinventar', '5 IP-Plan', '6 Patchliste', '7 Offene Befunde']) {
+  for (const title of ['1 Projekt und Standorte', '2 Rackansichten', '3 Geräteinventar', '5 IP-Plan', '6 Patchliste', '7 Stromversorgung', '8 Offene Befunde']) {
     check(await page.locator('[data-test=document] h2', { hasText: title }).count() === 1, `document chapter „${title}“`);
   }
   check(await page.locator('[data-test=document] svg.rack-svg').count() === 1, 'document contains rack view');

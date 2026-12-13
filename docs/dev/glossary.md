@@ -17,6 +17,10 @@
 | Durchleitung (Powerline, Medienkonverter) | device port `coupledPortId` | path item `transit` |
 | MAC-Adresse | `port.macAddress` | |
 | Fasern / Dämpfung (LWL) | `cable.fibers` / `cable.attenuationDb` | |
+| USV | device type `ups` | Leistung `capacityVA`/`capacityW`, Überbrückungszeit `runtimeMinutes` |
+| Steckdosenleiste (PDU) | device type `pdu` | Steckplätze `socketCount`; senkrecht = ohne `rackPosition` |
+| Einspeisung | `feedType` (`ups`/`mains`/`safeMains`), `feedUpsId` | Normales Netz / Ausfallsicheres Hausnetz |
+| Stromkreis / Absicherung | `circuit` | |
 | Netz | `network` | Adressbereich = `addressRange` |
 | IP-Adresse | `ipAddress` | |
 | Dienst | `service` | Startreihenfolge = `startOrder`; Abhängigkeiten = `dependsOnIds` |

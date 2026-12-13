@@ -69,7 +69,10 @@ device('SW-ACC-01', { type: 'switch', manufacturer: 'Beispiel Networks', model: 
 device('SRV-01', { type: 'server', manufacturer: 'Serverbau AG', model: 'R250', serialNumber: 'SB-R250-11', firmware: 'Hypervisor 8.0', ...inRack(20, 2) });
 device('SRV-02', { type: 'server', manufacturer: 'Serverbau AG', model: 'R250', serialNumber: '', firmware: 'Hypervisor 8.0', ...inRack(17, 2) });
 device('NAS-01', { type: 'storage', manufacturer: 'Datenspeicher GmbH', model: 'NAS 8', serialNumber: 'DS8-777', firmware: '4.1', ...inRack(14, 2) });
-device('USV-01', { type: 'ups', manufacturer: 'Strom & Co', model: 'USV 3000 RM', serialNumber: 'SC3000-5', firmware: '2.3', ...inRack(1, 3) });
+device('USV-01', { type: 'ups', manufacturer: 'Strom & Co', model: 'USV 3000 RM', serialNumber: 'SC3000-5', firmware: '2.3', ...inRack(1, 3), capacityVA: 3000, capacityW: 2700, runtimeMinutes: 15, feedType: 'mains', circuit: 'UV-EG F3 (16 A)' });
+// power strips mounted vertically (0 HE): A side behind the UPS, B side on the safe building supply
+device('PDU-A', { type: 'pdu', manufacturer: 'Strom & Co', model: 'PDU 12x C13', serialNumber: 'SC-PDU-1001', rackId: rack.id, rackPosition: null, heightUnits: 0, socketCount: 12, feedType: 'ups', feedUpsId: devices['USV-01'].id, circuit: '' });
+device('PDU-B', { type: 'pdu', manufacturer: 'Strom & Co', model: 'PDU 12x C13', serialNumber: 'SC-PDU-1002', rackId: rack.id, rackPosition: null, heightUnits: 0, socketCount: 12, feedType: 'safeMains', circuit: 'UV-EG F7 (16 A, NEA)' });
 device('PC-101', { type: 'pc', manufacturer: 'Rechner KG', model: 'Office 5', serialNumber: 'RK-O5-101', roomId: rooms.B101.id, workplace: 'AP 1.01-1' });
 device('PC-102', { type: 'pc', manufacturer: 'Rechner KG', model: 'Office 5', serialNumber: 'RK-O5-102', roomId: rooms.B101.id, workplace: 'AP 1.01-2' });
 device('TEL-101', { type: 'phone', manufacturer: 'Telefonbau', model: 'IP 20', roomId: rooms.B101.id, workplace: 'AP 1.01-1' });

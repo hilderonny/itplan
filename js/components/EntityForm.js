@@ -97,7 +97,8 @@ export default {
       }
       if (field.type === 'refList') return refOptions(field.store).filter((o) => o.value !== record.value?.id);
       if (field.type !== 'ref') return [];
-      return refOptions(field.store);
+      const options = refOptions(field.store);
+      return field.filter ? options.filter((o) => field.filter(ctx.byId.get(o.value))) : options;
     }
 
     /** Records of a store as options, labelled with their parent. */
@@ -170,7 +171,8 @@ export default {
     }
 
     /** Fields shown in the form (createOnly fields only when creating). */
-    const visibleFields = computed(() => def.value.fields.filter((f) => !f.createOnly || isNew.value));
+    const visibleFields = computed(() => def.value.fields.filter((f) => (!f.createOnly || isNew.value)
+      && (!f.visibleWhen || (record.value && f.visibleWhen(record.value)))));
 
     const warnings = computed(() => (record.value && def.value.warnings ? def.value.warnings(record.value, ctx) : []));
 
@@ -186,6 +188,10 @@ export default {
       for (const f of def.value.fields.filter((x) => x.createOnly)) {
         createValues[f.key] = data[f.key];
         delete data[f.key];
+      }
+      // fields hidden by visibleWhen are not stored (e.g. UPS capacity on a switch)
+      for (const f of def.value.fields.filter((x) => x.visibleWhen && !x.visibleWhen(data))) {
+        data[f.key] = f.type === 'number' || f.type === 'ref' ? null : '';
       }
       def.value.beforeSave?.(data);
 

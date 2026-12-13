@@ -12,6 +12,7 @@ export default {
     'Typ, Hersteller, Modell, Seriennummer, Firmware-Stand',
     'Ort: Rack mit HE-Position oder – bei Endgeräten – Raum und Arbeitsplatz',
     'Ports (bei Netzwerkgeräten vollständig) und IP-Adressen',
+    'Bei USVs und Steckdosenleisten zusätzlich Leistung bzw. Steckplätze und die Einspeisung (siehe „Stromversorgung“)',
   ],
   example: '<table><tr><th>Name</th><th>Typ</th><th>Modell</th><th>Seriennr.</th><th>Ort</th></tr><tr><td>SW-CORE-01</td><td>Switch</td><td>CS 24X</td><td>CS24-1001</td><td>RK-01, HE 38</td></tr><tr><td>PC-101</td><td>PC</td><td>Office 5</td><td>RK-O5-101</td><td>Büro 1.01, AP 1.01-1</td></tr></table>',
   mistakes: [

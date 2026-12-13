@@ -13,6 +13,9 @@
  *   refList – array of ids of records in `store` (e.g. covered devices)
  *   lines  – array of texts, edited as one line per entry (e.g. steps)
  *   select – fixed `options: [{value, label}]` (status values the program relies on)
+ * More field properties: visibleWhen(record) – field is only shown (and
+ * kept when saving) if this returns true; filter(candidate) – for ref
+ * fields: which records are offered.
  * Optional field properties: required, default, hint (German help text
  * shown below the field), placeholder, min, max, listLabel (short column
  * header in lists), createOnly (only asked when creating; not stored on the
@@ -45,7 +48,12 @@ import { placementWarnings } from '../logic/rack.js';
 import { expandRange, parseConnectors } from '../logic/bulk.js';
 import { portLabel } from '../logic/pathTrace.js';
 import { createPassivePorts } from '../data/repository.js';
-import { TEST_RESULTS, OPEN_ITEM_STATUS } from '../data/schema.js';
+import { TEST_RESULTS, OPEN_ITEM_STATUS, POWER_FEEDS } from '../data/schema.js';
+
+/** Device type groups for the power fields (stage 8). */
+const isUps = (r) => r?.type === 'ups';
+const isPdu = (r) => r?.type === 'pdu';
+const isPowerDevice = (r) => isUps(r) || isPdu(r);
 
 /** Warnings for anything placed in a rack (devices and patch panels). */
 function rackWarnings(record, ctx) {
@@ -136,10 +144,23 @@ export const ENTITIES = {
       { key: 'serialNumber', label: 'Seriennummer', type: 'text' },
       { key: 'firmware', label: 'Firmware / Betriebssystem', type: 'text' },
       { key: 'rackId', label: 'Rack', type: 'ref', store: 'rack', hint: 'Für Geräte im Rack. Der Raum ergibt sich dann aus dem Rack.' },
-      { key: 'rackPosition', label: 'HE-Position (unterste belegte HE)', listLabel: 'HE', type: 'number', min: 1, max: 60 },
+      { key: 'rackPosition', label: 'HE-Position (unterste belegte HE)', listLabel: 'HE', type: 'number', min: 1, max: 60,
+        hint: 'Senkrecht montierte Steckdosenleisten (0 HE) ohne Position eintragen.' },
       { key: 'heightUnits', label: 'Bauhöhe (HE)', type: 'number', default: 1, min: 1, max: 60 },
       { key: 'roomId', label: 'Raum (nur ohne Rack)', listLabel: 'Raum', type: 'ref', store: 'room', hint: 'Für Endgeräte wie PC, Drucker oder Telefon, die nicht im Rack stehen.' },
       { key: 'workplace', label: 'Arbeitsplatz', type: 'text', placeholder: 'z. B. AP 1.01-1', hint: 'Bei Endgeräten: an welchem Arbeitsplatz das Gerät steht.' },
+      // ----- power (only for UPS and power strips, stage 8) -----
+      { key: 'capacityVA', label: 'USV: Leistung (VA)', type: 'number', min: 0, visibleWhen: isUps, placeholder: 'z. B. 3000' },
+      { key: 'capacityW', label: 'USV: Wirkleistung (W)', type: 'number', min: 0, visibleWhen: isUps, placeholder: 'z. B. 2700',
+        hint: 'Maßgeblich für die Auslastung: Summe der angeschlossenen Netzteile darf diesen Wert nicht überschreiten.' },
+      { key: 'runtimeMinutes', label: 'USV: Überbrückungszeit bei Volllast (Minuten)', type: 'number', min: 0, visibleWhen: isUps },
+      { key: 'socketCount', label: 'Anzahl Steckplätze', type: 'number', min: 1, max: 96, visibleWhen: isPdu },
+      { key: 'feedType', label: 'Einspeisung (Strom kommt von)', listLabel: 'Einspeisung', type: 'select', options: [{ value: '', label: '– bitte wählen –' }, ...POWER_FEEDS],
+        default: '', visibleWhen: isPowerDevice,
+        hint: 'USV: Strom über eine USV · Normales Netz: ungesicherte Steckdose · Ausfallsicheres Hausnetz: z. B. über Notstromaggregat (NEA) oder zentrale USV des Gebäudes.' },
+      { key: 'feedUpsId', label: 'Versorgende USV', type: 'ref', store: 'device', filter: (d) => d.type === 'ups',
+        visibleWhen: (r) => isPowerDevice(r) && r.feedType === 'ups' },
+      { key: 'circuit', label: 'Stromkreis / Absicherung', type: 'text', placeholder: 'z. B. UV-EG F7 (16 A)', visibleWhen: isPowerDevice },
     ],
     columns: ['name', 'type', 'model', 'rackId', 'rackPosition', 'roomId'],
     children: [
@@ -159,6 +180,11 @@ export const ENTITIES = {
     },
     warnings(record, ctx) {
       const warnings = [];
+      if (isPowerDevice(record)) {
+        if (!record.feedType) warnings.push('Bitte die Einspeisung festlegen: USV, normales Netz oder ausfallsicheres Hausnetz.');
+        if (record.feedType === 'ups' && !record.feedUpsId) warnings.push('Bitte die versorgende USV auswählen.');
+        if (record.feedType === 'ups' && record.feedUpsId === record.id) warnings.push('Eine USV kann sich nicht selbst versorgen.');
+      }
       if (!record.rackId && !record.roomId) warnings.push('Ohne Rack oder Raum ist nicht erkennbar, wo das Gerät steht.');
       if (record.rackId && record.roomId) warnings.push('Bei Geräten im Rack wird der Raum nicht gespeichert, er ergibt sich aus dem Rack.');
       warnings.push(...rackWarnings(record, ctx));

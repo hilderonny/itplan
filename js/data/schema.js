@@ -73,6 +73,7 @@ export const REFERENCES = [
   { store: 'rack', field: 'roomId', target: 'room', onDelete: 'block' },
   { store: 'device', field: 'rackId', target: 'rack', onDelete: 'block' },
   { store: 'device', field: 'roomId', target: 'room', onDelete: 'block' },
+  { store: 'device', field: 'feedUpsId', target: 'device', onDelete: 'clear' },
   { store: 'patchPanel', field: 'rackId', target: 'rack', onDelete: 'block' },
   { store: 'outlet', field: 'roomId', target: 'room', onDelete: 'block' },
   { store: 'port', field: 'ownerId', target: 'device', when: { ownerType: 'device' }, onDelete: 'cascade' },
@@ -136,6 +137,13 @@ export const TEST_RESULTS = [
   { value: 'failed', label: 'nicht bestanden' },
 ];
 
+/** Where a power strip or UPS gets its power from (fixed: rules rely on it). */
+export const POWER_FEEDS = [
+  { value: 'ups', label: 'USV' },
+  { value: 'mains', label: 'Normales Netz' },
+  { value: 'safeMains', label: 'Ausfallsicheres Hausnetz' },
+];
+
 /** Status of an open item (fixed). */
 export const OPEN_ITEM_STATUS = [
   { value: 'open', label: 'offen' },
@@ -149,7 +157,7 @@ export const OPEN_ITEM_STATUS = [
  * that were created earlier (lists remember their `defaultsVersion`), so
  * entries the user removed later are not added again.
  */
-export const CHOICE_DEFAULTS_VERSION = 2;
+export const CHOICE_DEFAULTS_VERSION = 3;
 
 /**
  * Default choice lists, written to the database on first start.
@@ -183,6 +191,7 @@ export const DEFAULT_CHOICE_LISTS = [
       { value: 'phone', label: 'Telefon' },
       { value: 'powerline', label: 'Powerline-Adapter', since: 2 },
       { value: 'mediaConverter', label: 'Medienkonverter', since: 2 },
+      { value: 'pdu', label: 'Steckdosenleiste', since: 3 },
       { value: 'other', label: 'Sonstiges' },
     ],
   },

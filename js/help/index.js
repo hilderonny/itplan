@@ -44,12 +44,13 @@ import search from './pages/search.js';
 import wlan from './pages/wlan.js';
 import vpn from './pages/vpn.js';
 import dataExport from './pages/data-export.js';
+import power from './pages/power.js';
 import glossary from './glossary.js';
 
 /** Table of contents: chapters with their pages, in reading order. */
 export const CHAPTERS = [
   { title: 'Grundlagen', pages: [project, progress, search, choiceLists] },
-  { title: 'Räumlichkeiten und Hardware', pages: [sitesRooms, racks, devices, ports] },
+  { title: 'Räumlichkeiten und Hardware', pages: [sitesRooms, racks, devices, ports, power] },
   { title: 'Verkabelung', pages: [patchPanels, outlets, cabling, pathTracing] },
   { title: 'Netze', pages: [networks, ipAddresses, wlan, vpn] },
   { title: 'Betrieb', pages: [services, backups, monitoring, runbooks] },

@@ -17,8 +17,11 @@ export default {
       .map((d) => ({ ...d, store: ctx.data.device.includes(d) ? 'device' : 'patchPanel' })));
     const occupancy = computed(() => rackOccupancy(props.rack, items.value));
     const rows = computed(() => occupancy.value.rows);
+    // power strips without position are mounted vertically (0 HE) – not a gap in the documentation
+    const vertical = computed(() => occupancy.value.unplaced.filter((i) => i.type === 'pdu'));
+    const unplaced = computed(() => occupancy.value.unplaced.filter((i) => i.type !== 'pdu'));
     const free = computed(() => occupancy.value.rows.filter((r) => r.items.length === 0).length);
-    return { ctx, occupancy, rows, free, link };
+    return { ctx, occupancy, rows, free, vertical, unplaced, link };
   },
   template: `
     <section class="rack-units" data-test="rack-units">
@@ -26,7 +29,8 @@ export default {
       <p class="meta">{{ free }} von {{ occupancy.rows.length }} HE frei.</p>
       <p v-for="g in occupancy.overlaps" class="message warn">Überschneidung: {{ g.map(i => i.name).join(', ') }}</p>
       <p v-for="i in occupancy.outOfRange" class="message warn">{{ i.name }} ragt über die Rackhöhe hinaus.</p>
-      <p v-if="occupancy.unplaced.length" class="message warn">Ohne HE-Position: {{ occupancy.unplaced.map(i => i.name).join(', ') }}</p>
+      <p v-if="vertical.length" class="meta" data-test="rack-vertical">Senkrecht montiert (0 HE): {{ vertical.map(i => i.name).join(', ') }}</p>
+      <p v-if="unplaced.length" class="message warn">Ohne HE-Position: {{ unplaced.map(i => i.name).join(', ') }}</p>
       <table class="list units">
         <tbody>
           <tr v-for="r in rows" :key="r.unit" :class="{ used: r.items.length, conflict: r.items.length > 1 }">

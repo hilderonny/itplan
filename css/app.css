@@ -309,6 +309,7 @@ main:has(.print-view) { max-width: none; }
 .rack-svg .rack-unit { font: 8px system-ui, sans-serif; fill: #666; }
 .rack-svg .rack-device { fill: #dce8f5; stroke: #1f4e79; }
 .rack-svg .rack-patch { fill: #eee; stroke: #666; }
+.rack-svg .rack-power { fill: #fff3cd; stroke: #8a5a00; }
 .rack-svg .rack-conflict { fill: rgba(211, 59, 47, .35); stroke: #b3261e; }
 .rack-svg .rack-label { font: 600 9px system-ui, sans-serif; }
 .rack-svg .rack-sub { font: 8px system-ui, sans-serif; fill: #444; }

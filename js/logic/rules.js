@@ -94,7 +94,7 @@ export const RULES = [
       const findings = [];
       for (const d of devices) {
         if (!d.rackId && !d.roomId) findings.push(finding('device', d.id, `${d.name}: Standort (Rack oder Raum) fehlt.`));
-        else if (d.rackId && !d.rackPosition) findings.push(finding('device', d.id, `${d.name}: HE-Position im Rack fehlt.`));
+        else if (d.rackId && !d.rackPosition && d.type !== 'pdu') findings.push(finding('device', d.id, `${d.name}: HE-Position im Rack fehlt.`));
       }
       for (const p of sorted(data.patchPanel).filter((x) => !x.rackPosition)) findings.push(finding('patchPanel', p.id, `Patchfeld ${p.name}: HE-Position fehlt.`));
       return { checked: devices.length + (data.patchPanel?.length ?? 0), findings };
@@ -268,6 +268,31 @@ export const RULES = [
         }
       }
       return { checked: wlans.length, findings };
+    },
+  },
+
+  {
+    id: 'power-feed', area: 'technical', severity: 'warning', helpId: 'power',
+    title: 'USV oder Steckdosenleiste ohne Einspeisung',
+    check(data, ctx) {
+      const list = sorted(data.device).filter((d) => d.type === 'ups' || d.type === 'pdu');
+      const findings = [];
+      for (const d of list) {
+        if (!d.feedType) findings.push(finding('device', d.id, `${d.name}: Einspeisung nicht festgelegt.`));
+        else if (d.feedType === 'ups' && !ctx.byId.get(d.feedUpsId)) findings.push(finding('device', d.id, `${d.name}: Einspeisung „USV“, aber keine USV ausgewählt.`));
+      }
+      return { checked: list.length, findings };
+    },
+  },
+  {
+    id: 'ups-data', area: 'technical', severity: 'hint', helpId: 'power',
+    title: 'USV ohne Leistung oder Überbrückungszeit',
+    check(data) {
+      const list = sorted(data.device).filter((d) => d.type === 'ups');
+      return {
+        checked: list.length,
+        findings: list.filter((d) => !d.capacityW || !d.runtimeMinutes).map((d) => finding('device', d.id, `${d.name}: Wirkleistung oder Überbrückungszeit fehlt.`)),
+      };
     },
   },
 

@@ -21,7 +21,7 @@ Dates without time (`startDate`, `dueDate` …) are `YYYY-MM-DD` strings. ⟨nam
 | room | name, type ⟨roomType⟩ | siteId |
 | contact | name, company, role, phone, email, escalationLevel (1 = first contact in incidents, empty = none) | – |
 | rack | name, heightUnits | roomId |
-| device | name, type ⟨deviceType⟩, workplace, manufacturer, model, serialNumber, firmware, rackPosition (lowest HU), heightUnits | rackId (racked) or roomId (end device) |
+| device | name, type ⟨deviceType⟩, workplace, manufacturer, model, serialNumber, firmware, rackPosition (lowest HU), heightUnits; power (only type `ups`/`pdu`, see `visibleWhen`): capacityVA, capacityW, runtimeMinutes (UPS), socketCount (PDU), feedType (`ups`/`mains`/`safeMains`, `POWER_FEEDS`), feedUpsId, circuit | rackId (racked) or roomId (end device) |
 | patchPanel | name, portCount, rackPosition, heightUnits | rackId |
 | outlet | name | roomId |
 | port | number, macAddress (device ports, normalised AA:BB:…), connector (outlet/patch panel connector label, 2b), type ⟨portType⟩, speed, side (`front`/`back`/null), markedFree | ownerType (`device`/`patchPanel`/`outlet`) + ownerId, coupledPortId, networkId (switch port, untagged), taggedNetworkIds[] |
@@ -57,7 +57,7 @@ Indexes: `projectId` on all project-bound stores, plus FK indexes listed in `STO
 | openItem.refId (any store), openItem.responsibleContactId | clear |
 | service.dependsOnIds, emergencyScenario.serviceIds, contract.deviceIds | clear |
 | port.ownerId (device/patchPanel/outlet), cable.portAId/portBId, ipAddress.deviceId | cascade |
-| port.coupledPortId, port.networkId, port.taggedNetworkIds | clear |
+| port.coupledPortId, port.networkId, port.taggedNetworkIds, device.feedUpsId | clear |
 | findingAcceptance.refId (matched by refType) | cascade |
 
 Add every new relation there (stage 5 entities too).
@@ -86,7 +86,7 @@ Add every new relation there (stage 5 entities too).
 Import (`js/data/transfer.js`): validate `format` → `migrate()` → drop unknown stores and records without id → compare ids with DB: same `updatedAt` = unchanged, different = conflict → user chooses overwrite / keep / cancel. Records are written as-is (timestamps kept). Choice lists: only missing lists are added.
 
 ## Choice list defaults
-`CHOICE_DEFAULTS_VERSION` (schema.js); entries with `since: n` are added once to lists whose `defaultsVersion` is lower (`repo.ensureDefaultChoiceLists()` at app start). New lists are added completely. Version 2 added: device types powerline/mediaConverter, port types LC/SC/Stromnetz, cable kind powerline, test kind attenuation, lists wlanSecurity, wlanBand, vpnKind, vpnProtocol.
+`CHOICE_DEFAULTS_VERSION` (schema.js); entries with `since: n` are added once to lists whose `defaultsVersion` is lower (`repo.ensureDefaultChoiceLists()` at app start). New lists are added completely. Version 3 added device type pdu (Steckdosenleiste). Version 2 added: device types powerline/mediaConverter, port types LC/SC/Stromnetz, cable kind powerline, test kind attenuation, lists wlanSecurity, wlanBand, vpnKind, vpnProtocol.
 
 ## Versions and migrations
 - `DB_VERSION` (IndexedDB, now 2 — stores wlan, vpn): bump when stores/indexes change; `db.js` upgrade creates missing ones.

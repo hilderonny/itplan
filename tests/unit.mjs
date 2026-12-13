@@ -436,7 +436,7 @@ test('help page templates match the entity fields', async () => {
   }
 });
 test('every entity help id exists', () => {
-  const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists', 'technical-documentation', 'progress', 'services', 'backups', 'monitoring', 'runbooks', 'permissions', 'emergency', 'contacts', 'contracts', 'documents', 'acceptance-tests', 'open-items', 'search', 'wlan', 'vpn', 'data-export'];
+  const ids = ['project', 'sites-rooms', 'racks', 'devices', 'ports', 'patch-panels', 'outlets', 'cabling', 'path-tracing', 'networks', 'ip-addresses', 'choice-lists', 'technical-documentation', 'progress', 'services', 'backups', 'monitoring', 'runbooks', 'permissions', 'emergency', 'contacts', 'contracts', 'documents', 'acceptance-tests', 'open-items', 'search', 'wlan', 'vpn', 'data-export', 'power'];
   for (const id of ids) assert.ok(getHelp(id), id);
 });
 
@@ -458,7 +458,7 @@ test('compactRanges', () => {
 });
 test('technical document from the example project', () => {
   const doc = buildTechnicalDocument(example, { date: '2026-12-11', version: '2.1' });
-  assert.deepEqual(doc.chapters.map((c) => c.id), ['sites', 'racks', 'inventory', 'networks', 'ipplan', 'patchlist', 'findings']);
+  assert.deepEqual(doc.chapters.map((c) => c.id), ['sites', 'racks', 'inventory', 'networks', 'ipplan', 'patchlist', 'power', 'findings']);
   assert.ok(doc.html.includes('Version</dt><dd>2.1'));
   assert.ok(doc.html.includes('11.12.2026'));
   assert.ok(doc.html.includes('<td>D-101</td><td>A</td><td>Büro 1.01</td><td>PC-101 · eth0</td><td>PF-01 · 1</td><td>SW-ACC-01 · Gi1/0/1</td><td>Clients (VLAN 20)</td>'));
@@ -539,6 +539,24 @@ test('version per document (stage 7)', () => {
   assert.equal(documentVersion(old.project[0], 'security'), '3.0');
   assert.equal(documentVersion({}, 'security'), '1.0');
   assert.deepEqual(DOCUMENT_LIST.map((d) => d.id), ['technical', 'operations', 'security', 'organisation', 'acceptance']);
+});
+test('power: rules, rack view, chapter (stage 8)', () => {
+  assert.deepEqual(findingsOf(example, 'power-feed'), []);
+  assert.deepEqual(findingsOf(example, 'ups-data'), []);
+  const data = structuredClone(example);
+  const pduA = data.device.find((d) => d.name === 'PDU-A');
+  pduA.feedUpsId = null;
+  data.device.find((d) => d.name === 'PDU-B').feedType = '';
+  data.device.find((d) => d.name === 'USV-01').runtimeMinutes = null;
+  assert.deepEqual(findingsOf(data, 'power-feed'), ['PDU-A: Einspeisung „USV“, aber keine USV ausgewählt.', 'PDU-B: Einspeisung nicht festgelegt.']);
+  assert.deepEqual(findingsOf(data, 'ups-data'), ['USV-01: Wirkleistung oder Überbrückungszeit fehlt.']);
+  assert.ok(!findingsOf(example, 'device-location').some((t) => t.startsWith('PDU')), 'vertical power strips need no HE position');
+  const doc = buildTechnicalDocument(example, { date: '2026-12-13' });
+  assert.deepEqual(doc.chapters.map((c) => c.id), ['sites', 'racks', 'inventory', 'networks', 'ipplan', 'patchlist', 'power', 'findings']);
+  assert.ok(doc.html.includes('<td>PDU-A</td><td>RK-01 / senkrecht</td><td>12</td><td>USV USV-01</td>'));
+  assert.ok(doc.html.includes('Ausfallsicheres Hausnetz'));
+  assert.ok(doc.html.includes('3000 VA / 2700 W'));
+  assert.ok(doc.html.includes('Senkrecht (0 HE): PDU-A, PDU-B'));
 });
 test('dependency graph levels and cycles', () => {
   const services = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B', dependsOnIds: ['a'] }, { id: 'c', name: 'C', dependsOnIds: ['b', 'a'] }];
