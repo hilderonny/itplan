@@ -14,6 +14,7 @@ import { rackSvg } from './rackSvg.js';
 import { networkDiagramSvg } from './networkDiagram.js';
 import { outletPatchList } from '../logic/patchList.js';
 import { POWER_FEEDS } from '../data/schema.js';
+import { feedOfPdu, upsLoads, suppliesOf } from '../logic/power.js';
 import { occupiedUnits } from '../logic/rack.js';
 import { parseIPv4 } from '../logic/ip.js';
 import { buildCablingIndex, tracePath, portLabel } from '../logic/pathTrace.js';
@@ -259,12 +260,23 @@ export function buildTechnicalDocument(data, options = {}) {
     const where = (d) => (d.rackId ? `${name(d.rackId)}${d.rackPosition ? ` / HE ${d.rackPosition}` : d.type === 'pdu' ? ' / senkrecht' : ''}` : name(d.roomId));
     const upsList = (scoped.device ?? []).filter((d) => d.type === 'ups').sort(byName);
     const pduList = (scoped.device ?? []).filter((d) => d.type === 'pdu').sort(byName);
-    const body = section('USVs', table(['USV', 'Standort', 'Modell', 'Leistung', 'Überbrückung', 'Einspeisung', 'Stromkreis'],
+    const loads = new Map(upsLoads(data).map((l) => [l.ups.id, l]));
+    const loadText = (d) => {
+      const l = loads.get(d.id);
+      if (!l?.watts) return '';
+      return l.percent !== null ? raw(`<span class="${l.percent > 80 ? 'doc-warn' : ''}">${esc(`${l.watts} W (${l.percent} %)`)}</span>`) : `${l.watts} W`;
+    };
+    const body = section('USVs', table(['USV', 'Standort', 'Modell', 'Leistung', 'Überbrückung', 'Auslastung (Nennwerte)', 'Einspeisung', 'Stromkreis'],
       upsList.map((d) => [d.name, where(d), [d.manufacturer, d.model].filter(Boolean).join(' '),
         [d.capacityVA ? `${d.capacityVA} VA` : '', d.capacityW ? `${d.capacityW} W` : ''].filter(Boolean).join(' / '),
-        d.runtimeMinutes ? `${d.runtimeMinutes} min` : '', feedText(d), d.circuit]), { empty: 'Keine USV erfasst.' }))
+        d.runtimeMinutes ? `${d.runtimeMinutes} min` : '', loadText(d), feedText(d), d.circuit]), { className: 'small', empty: 'Keine USV erfasst.' }))
       + section('Steckdosenleisten', table(['Steckdosenleiste', 'Rack / Montage', 'Steckplätze', 'Einspeisung', 'Stromkreis'],
-        pduList.map((d) => [d.name, where(d), d.socketCount ?? '', feedText(d), d.circuit]), { empty: 'Keine Steckdosenleisten erfasst.' }));
+        pduList.map((d) => [d.name, where(d), d.socketCount ?? '', feedText(d), d.circuit]), { empty: 'Keine Steckdosenleisten erfasst.' }))
+      + section('Netzteile und Anschlüsse', table(['Gerät', 'Netzteil', 'Leistung', 'Steckdosenleiste', 'Steckplatz', 'Einspeisung'],
+        (scoped.device ?? []).filter((d) => !['pdu', 'ups'].includes(d.type)).sort(byName)
+          .flatMap((d) => suppliesOf(data, d.id).map((p) => [d.name, p.name, p.wattage ? `${p.wattage} W` : '', name(p.pduId), p.socket,
+            p.pduId ? feedOfPdu(byId.get(p.pduId), byId).label : 'nicht angeschlossen'])),
+        { className: 'small', empty: 'Keine Netzteile erfasst.' }));
     chapters.push(chapter('power', '7', 'Stromversorgung', body));
   }
 

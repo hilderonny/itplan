@@ -112,6 +112,22 @@ for (const [address, net, dev, dnsName] of [
   ['10.10.30.1', 'VOIP', 'FW-01', 'gw-voip.musterfirma.internal'],
 ]) add('ipAddress', address, { address, networkId: networks[net].id, deviceId: devices[dev].id, dnsName });
 
+// ---------- Power supplies (stage 9) ----------
+// A side PDU-A behind USV-01, B side PDU-B on the safe building supply.
+// SRV-02 deliberately has both supplies on PDU-A (no redundancy → warning).
+for (const [dev, psus] of Object.entries({
+  'SRV-01': [['PSU 1', 400, 'PDU-A', '1'], ['PSU 2', 400, 'PDU-B', '1']],
+  'SRV-02': [['PSU 1', 400, 'PDU-A', '2'], ['PSU 2', 400, 'PDU-A', '3']],
+  'NAS-01': [['PSU 1', 150, 'PDU-A', '4'], ['PSU 2', 150, 'PDU-B', '2']],
+  'SW-CORE-01': [['PSU 1', 120, 'PDU-A', '5'], ['PSU 2', 120, 'PDU-B', '3']],
+  'SW-ACC-01': [['PSU 1', 370, 'PDU-A', '6'], ['PSU 2', 370, 'PDU-B', '4']],
+  'FW-01': [['PSU 1', 60, 'PDU-A', '7']],
+})) {
+  for (const [name, wattage, pdu, socket] of psus) {
+    add('powerSupply', `${dev}:${name}`, { deviceId: devices[dev].id, name, wattage, pduId: devices[pdu].id, socket });
+  }
+}
+
 // ---------- Patch panels and outlets ----------
 const patchPanels = {};
 patchPanels['PF-01'] = add('patchPanel', 'PF-01', { name: 'PF-01', rackId: rack.id, rackPosition: 37, heightUnits: 1, note: 'Etage 1' });

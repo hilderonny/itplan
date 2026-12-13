@@ -619,6 +619,31 @@ try {
   await page.selectOption('select[name=type]', 'ups');
   check(await page.inputValue('input[name=capacityW]') === '', 'hidden power fields are not kept when the type changes');
 
+  // 9n. Power supplies (stage 9): PSUs of SW-T1 on PDU-T1, socket overview, outage status
+  await page.goto(overviewUrl);
+  await page.click('[data-test=nav-device]');
+  await page.click('[data-test=list-device] table.list a:text-is("SW-T1")');
+  await page.waitForSelector('[data-test=power-table]');
+  check(await visible(page, '[data-test=outage] >> text=unbekannt'), 'device without power supplies: outage status unknown');
+  await page.click('[data-test=add-psu]');
+  await page.waitForSelector('[data-test="psu-PSU 1"]');
+  await page.click('[data-test=add-psu]');
+  await page.waitForSelector('[data-test="psu-PSU 2"]');
+  await page.selectOption('[data-test="psu-pdu-PSU 1"]', { label: 'PDU-T1 – USV UPS-T1' });
+  await page.waitForSelector('[data-test="psu-PSU 1"] td:text-is("USV UPS-T1")');
+  await page.fill('[data-test="psu-socket-PSU 1"]', '3');
+  await page.locator('[data-test="psu-socket-PSU 1"]').blur();
+  await page.selectOption('[data-test="psu-pdu-PSU 2"]', { label: 'PDU-T1 – USV UPS-T1' });
+  await page.waitForSelector('[data-test="psu-PSU 2"] td:text-is("USV UPS-T1")');
+  check(await visible(page, '[data-test=outage] >> text=läuft weiter über USV UPS-T1'), 'outage status from the power strip feed');
+  await page.click('[data-test=nav-progress]');
+  check(await visible(page, '[data-test=finding-psu-redundancy] >> text=SW-T1: alle Netzteile an derselben Steckdosenleiste PDU-T1'), 'redundancy finding for two PSUs on one strip');
+  await page.click('[data-test=nav-device]');
+  await page.click('[data-test=list-device] table.list a:text-is("PDU-T1")');
+  await page.waitForSelector('[data-test=power-table]');
+  check(await visible(page, '[data-test=socket-3] >> text=SW-T1 · PSU 1'), 'power strip shows which supply uses which socket');
+  check(await page.locator('[data-test=power-table] table.sockets tbody tr').count() === 9, 'power strip lists 8 sockets plus unnumbered');
+
   // 9. Example project imports
   await importFile(page, EXAMPLE);
   await page.click('[data-test=import-confirm]');
@@ -720,7 +745,7 @@ try {
   await page.click('[data-test=nav-progress]');
   await page.waitForSelector('[data-test=progress-page]');
   check(await page.locator('.area-card').count() === 5, 'progress shows 5 document areas');
-  check((await page.locator('[data-test=area-technical]').innerText()).includes('2 Warn.'), 'technical area: 2 open warnings');
+  check((await page.locator('[data-test=area-technical]').innerText()).includes('3 Warn.'), 'technical area: 3 open warnings (serial, printer path, PSU redundancy)');
   check(await visible(page, '[data-test=finding-path-ends-passive] >> text=Pfad von DR-102 endet'), 'broken path listed as finding');
   await page.screenshot({ path: join(OUTPUT, 'progress.png'), fullPage: true });
   const serialFinding = page.locator('[data-test=finding-device-serial]', { hasText: 'SRV-02' });
@@ -729,7 +754,7 @@ try {
   check(await visible(page, 'text=Bitte eine Begründung angeben.'), 'accepting requires a reason');
   await page.fill('[data-test=accept-reason]', 'Seriennummer wird beim Hersteller nachgefragt');
   await page.click('[data-test=accept-save]');
-  await page.waitForFunction(() => document.querySelector('[data-test=area-technical]').innerText.includes('1 Warn.'));
+  await page.waitForFunction(() => document.querySelector('[data-test=area-technical]').innerText.includes('2 Warn.'));
   check(true, 'accepted finding no longer counts');
   await page.check('[data-test=show-accepted]');
   check(await visible(page, 'text=Akzeptiert: Seriennummer wird beim Hersteller nachgefragt'), 'accepted finding shown with reason');

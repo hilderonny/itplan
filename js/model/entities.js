@@ -134,6 +134,7 @@ export const ENTITIES = {
         { text: 'Dienste auf diesem Gerät erfassen?', store: 'service', preset: { deviceId: r.id } },
         { text: 'Backup-Job anlegen?', store: 'backupJob', preset: { refType: 'device', refId: r.id } },
       ] : []),
+      ...(r.rackId && !['pdu', 'ups'].includes(r.type) ? [{ text: 'Netzteile erfassen und Steckdosenleisten zuordnen? (unten unter „Netzteile“)', anchor: 'power' }] : []),
       { text: 'Weiteres gleichartiges Gerät? „Als Vorlage kopieren“ nutzen.', anchor: 'copy' },
     ],
     fields: [

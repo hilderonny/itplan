@@ -184,6 +184,11 @@ details.bulk summary { cursor: pointer; font-weight: 500; }
 .combobox-list li.selected { font-weight: 600; }
 .combobox-list li.combobox-more { color: var(--color-muted); cursor: default; font-size: .85rem; }
 
+/* Power supplies */
+.power-table { margin-top: 1.5rem; }
+table.supplies td, table.sockets td { padding: .3rem .5rem; }
+table.sockets tr.conflict td { background: #fde8e7; }
+
 /* Path view */
 .result-list { columns: 2; padding-left: 1.2rem; }
 .paths { display: flex; flex-wrap: wrap; gap: 1.5rem; }

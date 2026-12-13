@@ -23,6 +23,7 @@
 import { buildCablingIndex, tracePath } from './pathTrace.js';
 import { addressWarnings, cidrWarnings } from './ip.js';
 import { occupiedUnits } from './rack.js';
+import { feedOfPdu, suppliesOf, upsLoads } from './power.js';
 
 export const NETWORK_DEVICE_TYPES = ['switch', 'router', 'firewall'];
 export const END_DEVICE_TYPES = ['pc', 'laptop', 'printer', 'phone', 'accessPoint'];
@@ -292,6 +293,74 @@ export const RULES = [
       return {
         checked: list.length,
         findings: list.filter((d) => !d.capacityW || !d.runtimeMinutes).map((d) => finding('device', d.id, `${d.name}: Wirkleistung oder Überbrückungszeit fehlt.`)),
+      };
+    },
+  },
+
+  {
+    id: 'device-power', area: 'technical', severity: 'warning', helpId: 'power',
+    title: 'Rack-Gerät ohne Stromanschluss an einer Steckdosenleiste',
+    check(data) {
+      // only racks that have power strips: otherwise power is simply not documented (yet)
+      const racksWithPdu = new Set((data.device ?? []).filter((d) => d.type === 'pdu' && d.rackId).map((d) => d.rackId));
+      const devices = sorted(data.device).filter((d) => racksWithPdu.has(d.rackId) && !['pdu', 'ups'].includes(d.type));
+      return {
+        checked: devices.length,
+        findings: devices.filter((d) => !suppliesOf(data, d.id).some((p) => p.pduId))
+          .map((d) => finding('device', d.id, `${d.name}: kein Netzteil an einer Steckdosenleiste.`)),
+      };
+    },
+  },
+  {
+    id: 'psu-redundancy', area: 'technical', severity: 'warning', helpId: 'power',
+    title: 'Redundante Netzteile ohne getrennte Einspeisung',
+    check(data, ctx) {
+      const devices = sorted(data.device).filter((d) => suppliesOf(data, d.id).filter((p) => p.pduId).length >= 2);
+      const findings = [];
+      for (const d of devices) {
+        const supplies = suppliesOf(data, d.id).filter((p) => p.pduId);
+        if (new Set(supplies.map((p) => p.pduId)).size === 1) {
+          findings.push(finding('device', d.id, `${d.name}: alle Netzteile an derselben Steckdosenleiste ${ctx.byId.get(supplies[0].pduId)?.name ?? ''} – keine Redundanz.`));
+        } else if (new Set(supplies.map((p) => feedOfPdu(ctx.byId.get(p.pduId), ctx.byId).key)).size === 1) {
+          findings.push(finding('device', d.id, `${d.name}: alle Netzteile hängen an derselben Einspeisung (${feedOfPdu(ctx.byId.get(supplies[0].pduId), ctx.byId).label}).`));
+        }
+      }
+      return { checked: devices.length, findings };
+    },
+  },
+  {
+    id: 'pdu-socket', area: 'technical', severity: 'error', helpId: 'power',
+    title: 'Steckplatz einer Steckdosenleiste doppelt belegt oder nicht vorhanden',
+    check(data, ctx) {
+      const supplies = (data.powerSupply ?? []).filter((p) => p.pduId && p.socket !== '' && p.socket !== null && p.socket !== undefined);
+      const findings = [];
+      const used = new Map();
+      for (const p of supplies) {
+        const key = `${p.pduId}|${p.socket}`;
+        used.set(key, [...(used.get(key) ?? []), p]);
+        const pdu = ctx.byId.get(p.pduId);
+        const n = Number(p.socket);
+        if (pdu?.socketCount && Number.isInteger(n) && (n < 1 || n > pdu.socketCount)) {
+          findings.push(finding('device', p.deviceId, `${ctx.byId.get(p.deviceId)?.name}: Steckplatz ${p.socket} gibt es an ${pdu.name} nicht (${pdu.socketCount} Steckplätze).`));
+        }
+      }
+      for (const list of used.values()) {
+        if (list.length > 1) {
+          const pdu = ctx.byId.get(list[0].pduId);
+          findings.push(finding('device', list[0].deviceId, `${pdu?.name} Steckplatz ${list[0].socket} ist mehrfach belegt (${list.map((p) => `${ctx.byId.get(p.deviceId)?.name} ${p.name}`).join(', ')}).`));
+        }
+      }
+      return { checked: supplies.length, findings };
+    },
+  },
+  {
+    id: 'ups-load', area: 'technical', severity: 'warning', helpId: 'power',
+    title: 'USV zu mehr als 80 % ausgelastet',
+    check(data) {
+      const loads = upsLoads(data).filter((l) => l.capacityW);
+      return {
+        checked: loads.length,
+        findings: loads.filter((l) => l.percent > 80).map((l) => finding('device', l.ups.id, `${l.ups.name}: Netzteile mit zusammen ${l.watts} W angeschlossen, das sind ${l.percent} % der Wirkleistung (${l.capacityW} W).`)),
       };
     },
   },

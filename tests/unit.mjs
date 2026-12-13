@@ -13,6 +13,7 @@ import { planDeletion, clearedRecords } from '../js/data/integrity.js';
 import { expandRange, portNumbers, parseConnectors } from '../js/logic/bulk.js';
 import { normalizeMac } from '../js/logic/mac.js';
 import { toCsv } from '../js/logic/csv.js';
+import { upsLoads, outageStatus } from '../js/logic/power.js';
 import { createZip, crc32 } from '../js/logic/zip.js';
 import { buildNetboxExport, slugify } from '../js/export/netbox.js';
 import { buildTableExport } from '../js/export/tables.js';
@@ -377,7 +378,7 @@ test('progress: acceptance, tasks, traffic lights', () => {
   const result = computeProgress(evaluateRules(example, { today: TODAY }), example.findingAcceptance, example.task);
   const tech = result.areas.find((a) => a.id === 'technical');
   assert.equal(tech.light, 'yellow'); // open warnings
-  assert.equal(tech.warnings, 2); // SRV-02 serial, printer path; TEL-101 is accepted
+  assert.equal(tech.warnings, 3); // SRV-02 serial, printer path, SRV-02 PSU redundancy; TEL-101 is accepted
   assert.ok(result.findings.some((f) => f.accepted && f.text.startsWith('TEL-101')));
   const security = result.areas.find((a) => a.id === 'security');
   assert.equal(security.light, 'yellow'); // 1 of 2 tasks done
@@ -574,6 +575,31 @@ test('power: rules, rack view, chapter (stage 8)', () => {
   assert.ok(doc.html.includes('Ausfallsicheres Hausnetz'));
   assert.ok(doc.html.includes('3000 VA / 2700 W'));
   assert.ok(doc.html.includes('Senkrecht (0 HE): PDU-A, PDU-B'));
+});
+test('power supplies: logic and rules (stage 9)', () => {
+  const byId = new Map(Object.values(example).flat().map((r) => [r.id, r]));
+  const dev = (name) => example.device.find((d) => d.name === name);
+  assert.deepEqual(upsLoads(example).map((l) => [l.ups.name, l.watts, l.percent]), [['USV-01', 1900, 70]]);
+  assert.equal(outageStatus(dev('SRV-01'), example, byId).status, 'ups');
+  assert.match(outageStatus(dev('SRV-01'), example, byId).label, /USV-01 \(ca\. 15 min/);
+  assert.equal(outageStatus(dev('PC-101'), example, byId).status, 'unknown');
+  assert.deepEqual(findingsOf(example, 'psu-redundancy'), ['SRV-02: alle Netzteile an derselben Steckdosenleiste PDU-A – keine Redundanz.']);
+  assert.deepEqual(findingsOf(example, 'device-power'), []);
+  const data = structuredClone(example);
+  const pduB = data.device.find((d) => d.name === 'PDU-B');
+  pduB.feedType = 'ups'; pduB.feedUpsId = data.device.find((d) => d.name === 'USV-01').id; // B side now also behind the UPS
+  data.powerSupply.find((p) => p.deviceId === dev('NAS-01').id && p.name === 'PSU 1').socket = '1'; // collides with SRV-01 PSU 1
+  data.powerSupply = data.powerSupply.filter((p) => p.deviceId !== dev('FW-01').id);
+  assert.ok(findingsOf(data, 'psu-redundancy').includes('SRV-01: alle Netzteile hängen an derselben Einspeisung (USV USV-01).'));
+  assert.ok(findingsOf(data, 'pdu-socket')[0].includes('PDU-A Steckplatz 1 ist mehrfach belegt'));
+  assert.deepEqual(findingsOf(data, 'device-power'), ['FW-01: kein Netzteil an einer Steckdosenleiste.']);
+  assert.match(findingsOf(data, 'ups-load')[0], /USV-01: Netzteile mit zusammen 2880 W angeschlossen, das sind 107 %/);
+  const mainsOnly = { ...data, device: data.device.map((d) => (d.type === 'pdu' ? { ...d, feedType: 'mains' } : d)) };
+  const mainsById = new Map(Object.values(mainsOnly).flat().map((r) => [r.id, r]));
+  assert.equal(outageStatus(mainsById.get(dev('SRV-01').id), mainsOnly, mainsById).status, 'fails');
+  const doc = buildTechnicalDocument(example, { date: '2026-12-13' }).html;
+  assert.ok(doc.includes('<td>SRV-01</td><td>PSU 2</td><td>400 W</td><td>PDU-B</td><td>1</td><td>Ausfallsicheres Hausnetz</td>'));
+  assert.ok(doc.includes('1900 W (70 %)'));
 });
 test('dependency graph levels and cycles', () => {
   const services = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B', dependsOnIds: ['a'] }, { id: 'c', name: 'C', dependsOnIds: ['b', 'a'] }];

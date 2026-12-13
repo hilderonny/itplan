@@ -16,6 +16,7 @@ import FieldInput from './FieldInput.js';
 import EntityList from './EntityList.js';
 import RackUnits from './RackUnits.js';
 import PortTable from './PortTable.js';
+import PowerTable from './PowerTable.js';
 import HelpPanel from './HelpPanel.js';
 import { choices } from '../model/choices.js';
 
@@ -27,7 +28,7 @@ const collator = new Intl.Collator('de', { numeric: true, sensitivity: 'base' })
 
 export default {
   name: 'EntityForm',
-  components: { FieldInput, EntityList, RackUnits, PortTable, HelpPanel },
+  components: { FieldInput, EntityList, RackUnits, PortTable, PowerTable, HelpPanel },
   setup() {
     const ctx = useProject();
     const record = ref(null);
@@ -334,6 +335,7 @@ export default {
       <template v-if="!isNew">
         <RackUnits v-if="store === 'rack'" :rack="record" />
         <PortTable v-if="portOwner" :owner-store="store" :owner="record" data-anchor="ports" />
+        <PowerTable v-if="store === 'device'" :device="record" data-anchor="power" />
         <EntityList v-for="c in def.children ?? []" :key="c.store + c.field" embedded
           :store="c.store" :filter-field="c.field" :filter-value="record.id" :filter-type="c.polymorphic ? store : null" />
       </template>

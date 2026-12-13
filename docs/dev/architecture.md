@@ -23,6 +23,7 @@ components (UI, German texts) ──► js/model/* (entity definitions, project 
 - `EntityList` (page `#/project/:id/list/:store` or embedded with filterField/filterValue) and `EntityForm` (`#/project/:id/item/:store/:itemId|new?field=preset`) render any entity from that description. Entity-specific extras are added in `EntityForm`'s template with `v-if="store === '…'"` (e.g. `RackUnits`, device copy).
 - `ProjectLayout` loads all data of the open project into the project context (`js/model/projectContext.js`, provide/inject). Pages read `ctx.data` / `ctx.byId`, write via repository, then `await ctx.reload()`.
 - Deleting: `repo.deletionPlan` (preview) and `repo.removeWithDependents`, rules in `REFERENCES` (schema.js) — never `repo.remove` from UI.
+- Power supplies: no area of their own; `PowerTable` on the device page (store `powerSupply`, logic `js/logic/power.js`).
 - Ports: no area of their own; `PortTable` on device / patch panel / outlet pages (inline edit, bulk create, connector pairs). Passive ports are created as front/back pairs by `repo.createPassivePorts`, device ports by `repo.createDevicePorts`. Port titles: `titleOf('port', port, byId)`.
 - Field type `port` (cables) renders `ComboBox` (one field to type and choose; all typed words must occur in the label; ↑ ↓ Enter Esc) offering only uncabled ports; the data layer enforces one cable per port (`assertCablePortsFree` in repository.save).
 - Entity hooks used in 2b: `createOnly` fields (e.g. patch panel `portCount`), `expand` (outlet ranges), `afterCreate` (create ports).
@@ -49,7 +50,7 @@ components (UI, German texts) ──► js/model/* (entity definitions, project 
 | `js/data/migration.js` | JSON schema migrations |
 | `js/data/integrity.js` | deletion planning from `REFERENCES` (pure) |
 | `js/model/` | entity definitions, project context, choice list cache, formatting, `search.js` (project search, pure) |
-| `js/logic/` | pure domain logic: `ip`, `rack`, `mac`, `csv` (CSV writing), `zip` (ZIP writer), `patchList` (outlet patch list), `bulk` (ranges, port numbers), `pathTrace` (cable path tracing), `rules` (rule catalogue), `progress` (percentages, traffic lights, default tasks) |
+| `js/logic/` | pure domain logic: `ip`, `rack`, `mac`, `csv` (CSV writing), `zip` (ZIP writer), `patchList` (outlet patch list), `power` (feeds, UPS load, outage status), `bulk` (ranges, port numbers), `pathTrace` (cable path tracing), `rules` (rule catalogue), `progress` (percentages, traffic lights, default tasks) |
 | `js/components/` | page and widget components |
 | `js/util/` | small helpers (download) |
 | `js/export/` | data export builders: `netbox.js`, `tables.js` (pure) |

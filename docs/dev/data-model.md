@@ -42,6 +42,7 @@ Dates without time (`startDate`, `dueDate` …) are `YYYY-MM-DD` strings. ⟨nam
 | openItem | description, dueDate, status (`open`/`inProgress`/`done`, `OPEN_ITEM_STATUS`) | responsibleContactId, refType/refId (many stores) |
 | task | area (`technical`/`operations`/`security`/`organisation`/`acceptance`), description, status (`open`/`inProgress`/`done`), doneAt, predefined (bool) | – |
 | findingAcceptance | ruleId (stable id from `js/logic/rules.js`), reason | refType/refId (record the finding is about; `port` possible) |
+| powerSupply | name (PSU 1), wattage (W, nominal), socket (text, usually the number) | deviceId, pduId (device of type pdu) |
 | choiceList (global) | `id` = list name, entries[{value, label, passive?}] | no projectId |
 
 Indexes: `projectId` on all project-bound stores, plus FK indexes listed in `STORES` in `schema.js`.
@@ -53,6 +54,8 @@ Indexes: `projectId` on all project-bound stores, plus FK indexes listed in `STO
 | wlan.accessPointIds, vpn.localNetworkIds/clientNetworkId/contactId | clear |
 | monitoringCheck/permission.refId (vpn) | cascade |
 | room.siteId, rack.roomId, device.rackId/roomId, patchPanel.rackId, outlet.roomId, ipAddress.networkId, service.deviceId, contract.contactId | block |
+| powerSupply.deviceId | cascade |
+| powerSupply.pduId | clear |
 | sla.serviceId; backupJob/monitoringCheck/runbook/permission/acceptanceTest.refId (device or service) | cascade |
 | openItem.refId (any store), openItem.responsibleContactId | clear |
 | service.dependsOnIds, emergencyScenario.serviceIds, contract.deviceIds | clear |
@@ -89,5 +92,5 @@ Import (`js/data/transfer.js`): validate `format` → `migrate()` → drop unkno
 `CHOICE_DEFAULTS_VERSION` (schema.js); entries with `since: n` are added once to lists whose `defaultsVersion` is lower (`repo.ensureDefaultChoiceLists()` at app start). New lists are added completely. Version 3 added device type pdu (Steckdosenleiste). Version 2 added: device types powerline/mediaConverter, port types LC/SC/Stromnetz, cable kind powerline, test kind attenuation, lists wlanSecurity, wlanBand, vpnKind, vpnProtocol.
 
 ## Versions and migrations
-- `DB_VERSION` (IndexedDB, now 2 — stores wlan, vpn): bump when stores/indexes change; `db.js` upgrade creates missing ones.
+- `DB_VERSION` (IndexedDB, now 3 — stores wlan, vpn (2), powerSupply (3)): bump when stores/indexes change; `db.js` upgrade creates missing ones.
 - `SCHEMA_VERSION` (JSON): bump when exported data shape changes; add `MIGRATIONS[oldVersion]` in `js/data/migration.js` converting a file one step. Also migrate existing IndexedDB records (planned approach: run the same step function over `loadAllData()` once in `db.js` upgrade or on app start, then record the version) — implement when the first migration is needed.

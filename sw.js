@@ -9,7 +9,7 @@
  *   - add new files to FILES (otherwise they are missing offline)
  * tests/e2e.mjs checks that every app file is listed here.
  */
-const CACHE_VERSION = 33;
+const CACHE_VERSION = 34;
 const CACHE_NAME = `itplan-v${CACHE_VERSION}`;
 
 // Paths relative to this file (works under any sub-path, e.g. /itplan/).
@@ -39,6 +39,7 @@ const FILES = [
   'js/logic/csv.js',
   'js/logic/zip.js',
   'js/logic/patchList.js',
+  'js/logic/power.js',
   'js/export/netbox.js',
   'js/export/tables.js',
   'js/logic/pathTrace.js',
@@ -105,6 +106,7 @@ const FILES = [
   'js/components/RackUnits.js',
   'js/components/ChoiceListEditor.js',
   'js/components/PortTable.js',
+  'js/components/PowerTable.js',
   'js/components/PathView.js',
   'js/components/PathsPage.js',
   'js/components/HelpPanel.js',

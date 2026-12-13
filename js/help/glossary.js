@@ -39,6 +39,7 @@ export default {
     ['NAS', 'Network Attached Storage: Speichersystem im Netzwerk, z. B. als Sicherungsziel.'],
     ['NEA', 'Netzersatzanlage (Notstromaggregat): versorgt das ausfallsichere Hausnetz bei Stromausfall.'],
     ['NetBox', 'Verbreitetes Open-Source-Programm zur Dokumentation von Netzwerk und Rechenzentrum (DCIM/IPAM); Ziel des NetBox-Exports.'],
+    ['Netzteil (PSU)', 'Power Supply Unit: Stromversorgung eines Geräts. Server und zentrale Netzwerkgeräte haben oft zwei Netzteile (redundant), die an zwei Steckdosenleisten mit getrennter Einspeisung gehören.'],
     ['OM3 / OM4 / OS2', 'Fasertypen für LWL: OM3 und OM4 Multimode (kurze Strecken im Gebäude), OS2 Singlemode (lange Strecken, zwischen Gebäuden).'],
     ['Patchfeld', 'Leiste im Rack, an der die Gebäudeverkabelung endet; Vorderseite für Patchkabel, Rückseite für Verlegekabel.'],
     ['Patchkabel', 'Kurzes, steckbares Kabel im Rack, z. B. zwischen Patchfeld und Switch.'],

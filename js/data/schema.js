@@ -19,7 +19,7 @@
 export const SCHEMA_VERSION = 1;
 
 /** Version of the IndexedDB database. Increase whenever STORES changes. */
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 
 /** Name of the IndexedDB database. */
 export const DB_NAME = 'itplan';
@@ -55,6 +55,7 @@ export const STORES = [
   { name: 'task', label: 'Aufgabe', indexes: [] },
   { name: 'wlan', label: 'WLAN', indexes: ['networkId'] },
   { name: 'vpn', label: 'VPN-Verbindung', indexes: ['deviceId'] },
+  { name: 'powerSupply', label: 'Netzteil', indexes: ['deviceId', 'pduId'] },
   { name: 'findingAcceptance', label: 'Akzeptierter Befund', indexes: ['refId'] },
 ];
 
@@ -74,6 +75,8 @@ export const REFERENCES = [
   { store: 'device', field: 'rackId', target: 'rack', onDelete: 'block' },
   { store: 'device', field: 'roomId', target: 'room', onDelete: 'block' },
   { store: 'device', field: 'feedUpsId', target: 'device', onDelete: 'clear' },
+  { store: 'powerSupply', field: 'deviceId', target: 'device', onDelete: 'cascade' },
+  { store: 'powerSupply', field: 'pduId', target: 'device', onDelete: 'clear' },
   { store: 'patchPanel', field: 'rackId', target: 'rack', onDelete: 'block' },
   { store: 'outlet', field: 'roomId', target: 'room', onDelete: 'block' },
   { store: 'port', field: 'ownerId', target: 'device', when: { ownerType: 'device' }, onDelete: 'cascade' },
@@ -112,7 +115,7 @@ export const REFERENCES = [
   // An accepted finding belongs to the record it is about.
   ...['site', 'room', 'rack', 'device', 'patchPanel', 'outlet', 'port', 'network', 'ipAddress', 'service', 'backupJob',
     'monitoringCheck', 'runbook', 'permission', 'emergencyScenario', 'contact', 'contract', 'sla', 'acceptanceTest', 'openItem', 'wlan', 'vpn',
-    'cable'].map((target) => (
+    'cable', 'powerSupply'].map((target) => (
     { store: 'findingAcceptance', field: 'refId', target, when: { refType: target }, onDelete: 'cascade' })),
 ];
 

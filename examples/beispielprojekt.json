@@ -673,6 +673,140 @@
         "dnsName": "gw-voip.musterfirma.internal"
       }
     ],
+    "powerSupply": [
+      {
+        "id": "afde1dbb-d6be-56c0-ba09-1b07f61865e0",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "deviceId": "9893b9f0-55e0-542e-b7c2-dcb4388486ca",
+        "name": "PSU 1",
+        "wattage": 400,
+        "pduId": "547635df-d5c9-5101-beb0-f3b92ab4f5e0",
+        "socket": "1"
+      },
+      {
+        "id": "386b0dd5-2bf6-50d5-b2db-4e65ab1d8c14",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "deviceId": "9893b9f0-55e0-542e-b7c2-dcb4388486ca",
+        "name": "PSU 2",
+        "wattage": 400,
+        "pduId": "be2ba9e6-e8a3-5ead-844c-329d2378bc4a",
+        "socket": "1"
+      },
+      {
+        "id": "5ab8b8a9-9349-549e-b6b8-c629103fdd43",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "deviceId": "65cbf853-f41e-5bad-8ef4-43bdf922a279",
+        "name": "PSU 1",
+        "wattage": 400,
+        "pduId": "547635df-d5c9-5101-beb0-f3b92ab4f5e0",
+        "socket": "2"
+      },
+      {
+        "id": "73f6a1d4-7c87-5f80-bbde-0fe3b9407b51",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "deviceId": "65cbf853-f41e-5bad-8ef4-43bdf922a279",
+        "name": "PSU 2",
+        "wattage": 400,
+        "pduId": "547635df-d5c9-5101-beb0-f3b92ab4f5e0",
+        "socket": "3"
+      },
+      {
+        "id": "ec80e7de-c0b2-57ce-84d3-c5a437a4994d",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "deviceId": "1364eccb-6c32-5517-a6a1-f85719254abb",
+        "name": "PSU 1",
+        "wattage": 150,
+        "pduId": "547635df-d5c9-5101-beb0-f3b92ab4f5e0",
+        "socket": "4"
+      },
+      {
+        "id": "7b747495-8827-50d2-9b40-f17b57bfe1ac",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "deviceId": "1364eccb-6c32-5517-a6a1-f85719254abb",
+        "name": "PSU 2",
+        "wattage": 150,
+        "pduId": "be2ba9e6-e8a3-5ead-844c-329d2378bc4a",
+        "socket": "2"
+      },
+      {
+        "id": "f7690d84-6b26-57ca-9c2e-a036cc67f4f7",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "deviceId": "762749af-6a0e-596e-b9eb-76d2057787d9",
+        "name": "PSU 1",
+        "wattage": 120,
+        "pduId": "547635df-d5c9-5101-beb0-f3b92ab4f5e0",
+        "socket": "5"
+      },
+      {
+        "id": "228b99ca-bbe6-5915-adff-2390a82fe8e9",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "deviceId": "762749af-6a0e-596e-b9eb-76d2057787d9",
+        "name": "PSU 2",
+        "wattage": 120,
+        "pduId": "be2ba9e6-e8a3-5ead-844c-329d2378bc4a",
+        "socket": "3"
+      },
+      {
+        "id": "1786b5a8-120f-5595-bfc5-b64bc389a33b",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "deviceId": "beda5aa6-1978-5bc6-9a7e-291b42b106c9",
+        "name": "PSU 1",
+        "wattage": 370,
+        "pduId": "547635df-d5c9-5101-beb0-f3b92ab4f5e0",
+        "socket": "6"
+      },
+      {
+        "id": "923ebee3-df6e-5c19-98b4-7af63d55b342",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "deviceId": "beda5aa6-1978-5bc6-9a7e-291b42b106c9",
+        "name": "PSU 2",
+        "wattage": 370,
+        "pduId": "be2ba9e6-e8a3-5ead-844c-329d2378bc4a",
+        "socket": "4"
+      },
+      {
+        "id": "36ceee31-59f8-580f-99c6-7e17fe194c32",
+        "projectId": "885a6e98-ef57-5170-9dc3-d501c4591a68",
+        "note": "",
+        "createdAt": "2026-12-11T09:00:00.000Z",
+        "updatedAt": "2026-12-11T09:00:00.000Z",
+        "deviceId": "7401e95a-bb40-5cdc-90ad-2b4befd80c76",
+        "name": "PSU 1",
+        "wattage": 60,
+        "pduId": "547635df-d5c9-5101-beb0-f3b92ab4f5e0",
+        "socket": "7"
+      }
+    ],
     "patchPanel": [
       {
         "id": "62638dac-6077-5aab-a553-6def4f2b370d",
