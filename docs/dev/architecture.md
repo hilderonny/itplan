@@ -88,4 +88,5 @@ Use `data-test="…"` attributes for elements the e2e test needs.
 **Add a rule:** date-dependent rules use `ctx.today`; append to `RULES` in `js/logic/rules.js` (new stable id, area, severity, helpId; `checked` = number of objects examined) → unit test (example project + a failing case). Never rename rule ids (accepted findings refer to them). If the rule points to a new kind of record, add a `findingAcceptance` cascade entry in `REFERENCES`.
 
 ## Service worker
+Install fetches every file with `cache: 'reload'` (bypassing the HTTP cache of GitHub Pages, max-age 600 s); otherwise an update could mix old and new modules (seen 2026-12-13 as „does not provide an export named …“).
 Cache-first for all files in `FILES`. A new `CACHE_VERSION` installs a new cache and deletes old ones; `skipWaiting` + `clients.claim` activate it immediately, the user gets the new version on the next load.
