@@ -1,34 +1,29 @@
 /**
- * End-to-end test in headless Chromium. Run before every pull request:
+ * End-to-end test in headless Chromium. Run before every push:
  *
  *   node tests/e2e.mjs
  *
- * Starts a static server whose root is the PARENT directory of this repo,
- * so the app is reachable under /<repo-folder>/ — just like GitHub Pages
- * serves it under /itplan/. Exit code 0 = all checks passed.
+ * Starts the real itplan server (server/server.js) in this process with a
+ * fresh temporary SQLite database and logs in as `admin`.
+ * Exit code 0 = all checks passed.
  * Screenshots are written to tests/output/ (git-ignored).
  *
  * See docs/dev/testing.md for how to extend this test.
  */
 import { createRequire } from 'node:module';
-import { createServer } from 'node:http';
-import { readFile, readdir, mkdir, stat } from 'node:fs/promises';
-import { join, dirname, basename, extname, relative } from 'node:path';
+import { readFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { startServer } from '../server/server.js';
 
 // Playwright is pre-installed globally; require() finds it from any directory.
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
-const SERVE_ROOT = dirname(REPO);
-const SUB_PATH = `/${basename(REPO)}/`;
 const OUTPUT = join(REPO, 'tests', 'output');
 const EXAMPLE = join(REPO, 'examples', 'beispielprojekt.json');
-
-const MIME = {
-  '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
-  '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png',
-};
+const ADMIN_PASSWORD = 'e2e-admin-passwort';
 
 // ---------- tiny test helpers ----------
 let failures = 0;
@@ -37,36 +32,13 @@ function check(condition, message) {
   if (!condition) failures += 1;
 }
 
-function startServer() {
-  const server = createServer(async (req, res) => {
-    let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    if (path.endsWith('/')) path += 'index.html';
-    try {
-      const body = await readFile(join(SERVE_ROOT, path));
-      res.writeHead(200, { 'Content-Type': MIME[extname(path)] ?? 'application/octet-stream' });
-      res.end(body);
-    } catch {
-      res.writeHead(404);
-      res.end('not found');
-    }
-  });
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
-}
-
-/** All files the app needs at runtime (must all be listed in sw.js). */
-async function appFiles() {
-  const result = ['index.html', 'manifest.webmanifest'];
-  for (const dir of ['css', 'js', 'icons']) {
-    const walk = async (d) => {
-      for (const entry of await readdir(d)) {
-        const full = join(d, entry);
-        if ((await stat(full)).isDirectory()) await walk(full);
-        else if (!full.endsWith('.txt')) result.push(relative(REPO, full)); // .txt = licence files, not needed at runtime
-      }
-    };
-    await walk(join(REPO, dir));
-  }
-  return result;
+/** Fills the login form and waits for the app frame. */
+async function loginAs(page, name, password) {
+  await page.waitForSelector('[data-test=login-form]');
+  await page.fill('input[name=username]', name);
+  await page.fill('input[name=password]', password);
+  await page.click('[data-test=login-form] button[type=submit]');
+  await page.waitForSelector('[data-test=current-user]');
 }
 
 /** Waits up to 5 s for a selector; true if it became visible. */
@@ -90,8 +62,9 @@ async function importFile(page, filePath) {
 }
 
 // ---------- test run ----------
-const server = await startServer();
-const baseUrl = `http://127.0.0.1:${server.address().port}${SUB_PATH}`;
+const tempDir = await mkdtemp(join(tmpdir(), 'itplan-e2e-'));
+const { server } = await startServer({ port: 0, host: '127.0.0.1', dbPath: join(tempDir, 'test.db'), adminPassword: ADMIN_PASSWORD });
+const baseUrl = `http://127.0.0.1:${server.address().port}/`;
 await mkdir(OUTPUT, { recursive: true });
 const browser = await chromium.launch();
 const context = await browser.newContext({ acceptDownloads: true });
@@ -99,19 +72,25 @@ const page = await context.newPage();
 
 const consoleErrors = [];
 const foreignRequests = [];
-page.on('console', (msg) => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
+// failed API calls (401/400/409) are logged by the browser; the tests provoke some on purpose
+page.on('console', (msg) => { if (msg.type() === 'error' && !msg.text().startsWith('Failed to load resource')) consoleErrors.push(msg.text()); });
 page.on('pageerror', (err) => consoleErrors.push(err.message));
 context.on('request', (req) => { if (!req.url().startsWith('http://127.0.0.1') && !req.url().startsWith('blob:') && !req.url().startsWith('data:')) foreignRequests.push(req.url()); });
 page.on('dialog', (dialog) => dialog.accept());
 
 try {
-  // 0. Service worker lists every app file
-  const swSource = await readFile(join(REPO, 'sw.js'), 'utf8');
-  const missing = (await appFiles()).filter((f) => !swSource.includes(`'${f}'`));
-  check(missing.length === 0, `sw.js lists all app files${missing.length ? ` (missing: ${missing.join(', ')})` : ''}`);
-
-  // 1. Start page loads under the sub-path
+  // 0. Login: wrong password refused, admin logs in
   await page.goto(baseUrl);
+  await page.waitForSelector('[data-test=login-form]');
+  await page.fill('input[name=username]', 'admin');
+  await page.fill('input[name=password]', 'falsch');
+  await page.click('[data-test=login-form] button[type=submit]');
+  check(await visible(page, '[data-test=login-error] >> text=Benutzername oder Passwort falsch'), 'wrong password refused');
+  check((await page.request.get(`${baseUrl}api/records/project`)).status() === 401, 'API needs a session');
+  await loginAs(page, 'admin', ADMIN_PASSWORD);
+  check(await visible(page, '[data-test=current-user] >> text=Administrator'), 'admin logged in, name in header');
+
+  // 1. Start page
   await page.waitForSelector('text=Projekte');
   check(await page.locator('.empty').isVisible(), 'empty start page shows hint');
 
@@ -517,27 +496,9 @@ try {
   check((await page.inputValue('textarea[name=steps]')).split('\n').length === 5, 'template fills list fields (runbook steps)');
 
   // 9k. Extensions: choice-list upgrade, powerline pass-through, MAC, WLAN, VPN
-  // simulate a database from an older version: deviceType without the new entries and without defaultsVersion
-  await page.evaluate(() => new Promise((resolve, reject) => {
-    const req = indexedDB.open('itplan');
-    req.onsuccess = () => {
-      const tx = req.result.transaction('choiceList', 'readwrite');
-      const store = tx.objectStore('choiceList');
-      const get = store.get('deviceType');
-      get.onsuccess = () => {
-        const list = get.result;
-        list.entries = list.entries.filter((e) => !['powerline', 'mediaConverter'].includes(e.value));
-        delete list.defaultsVersion;
-        store.put(list);
-      };
-      tx.oncomplete = () => { req.result.close(); resolve(); };
-      tx.onerror = () => reject(tx.error);
-    };
-  }));
-  await page.reload();
   await page.goto(overviewUrl + '/item/device/new');
   await page.waitForSelector('[data-test=form-device] >> text=anlegen');
-  check(await page.locator('select[name=type] option', { hasText: 'Powerline-Adapter' }).count() === 1, 'new default choice entries added to an older database');
+  check(await page.locator('select[name=type] option', { hasText: 'Powerline-Adapter' }).count() === 1, 'choice list offers Powerline-Adapter');
   await page.fill('input[name=name]', 'PL-T1');
   await page.selectOption('select[name=type]', 'powerline');
   await page.click('[data-test=save]');
@@ -809,16 +770,45 @@ try {
   await page.goto(`${baseUrl}#/help`);
   await page.check('[data-test=help-toggle]');
 
-  // 10. Offline: service worker serves the app
+  // 10. Users: create an author, author sees no user table, document names the author
+  await page.goto(`${baseUrl}#/users`);
+  await page.waitForSelector('[data-test=user-table]');
+  await page.fill('[data-test=user-form] input[name=name]', 'mmeier');
+  await page.fill('[data-test=user-form] input[name=displayName]', 'Maria Meier');
+  await page.fill('[data-test=user-form] input[name=password]', 'kurz');
+  await page.click('[data-test=user-form] button[type=submit]');
+  check(await visible(page, '[data-test=user-error] >> text=mindestens 8 Zeichen'), 'short password refused');
+  await page.fill('[data-test=user-form] input[name=password]', 'autor-passwort');
+  await page.click('[data-test=user-form] button[type=submit]');
+  check(await visible(page, '[data-test=user-mmeier]'), 'author created');
+  await page.click('[data-test=logout]');
+  await loginAs(page, 'mmeier', 'autor-passwort');
+  await page.goto(`${baseUrl}#/users`);
+  await page.waitForSelector('[data-test=own-password]');
+  check(await page.locator('[data-test=user-table]').count() === 0, 'author does not see the user administration');
+  check((await page.request.get(`${baseUrl}api/users`)).status() === 403, 'API refuses user list for authors');
   await page.goto(`${baseUrl}#/projects`);
-  await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.reload(); // ensure page is controlled by the SW
-  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
-  await context.setOffline(true);
-  await page.reload();
-  await page.waitForSelector('[data-test=project-table]');
-  check(await visible(page, 'text=Beispielprojekt Musterfirma'), 'app works offline');
-  await context.setOffline(false);
+  await page.click('text=Beispielprojekt Musterfirma');
+  await page.waitForSelector('[data-test=project-overview]');
+  const exampleId = page.url().split('/').pop();
+  await page.goto(`${baseUrl}#/print/${exampleId}/technical`);
+  await page.waitForSelector('[data-test=document] .doc-cover');
+  check(await visible(page, '.doc-cover >> text=Maria Meier'), 'document cover names the logged-in author');
+  check(/@bottom-left \{ content: "Erstellt von Maria Meier, \d\d\.\d\d\.\d{4} \d\d:\d\d"/.test(await page.locator('#print-page-style').textContent()), 'page footer names author and time');
+  await page.screenshot({ path: join(OUTPUT, 'document-author.png') });
+
+  // 11. Edit conflict: saving a stale record is refused
+  const stale = await page.evaluate(async (id) => {
+    const res = await fetch(`api/records/project/${id}`, { headers: { 'Content-Type': 'application/json' } });
+    return res.json();
+  }, exampleId);
+  const post = (body) => page.evaluate(async (b) => (await fetch('api/records/project', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })).status, body);
+  check(await post([stale]) === 200, 'save with current updatedAt accepted');
+  check(await post([stale]) === 409, 'save with outdated updatedAt refused (conflict)');
+
+  await page.click('[data-test=logout]').catch(() => {});
+  await page.goto(`${baseUrl}#/projects`);
+  check(await visible(page, '[data-test=login-form]'), 'logout shows the login form');
 
   check(consoleErrors.length === 0, `no console errors${consoleErrors.length ? `: ${consoleErrors.join(' | ')}` : ''}`);
   check(foreignRequests.length === 0, `no requests to external hosts${foreignRequests.length ? `: ${foreignRequests.join(', ')}` : ''}`);
@@ -829,6 +819,7 @@ try {
 } finally {
   await browser.close();
   server.close();
+  await rm(tempDir, { recursive: true, force: true });
 }
 
 console.log(failures ? `\n${failures} check(s) failed.` : '\nAll checks passed.');

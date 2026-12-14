@@ -2,18 +2,83 @@
 
 Werkzeug für die Übergabe von IT-Infrastrukturprojekten an den Betrieb. Die Anwendung führt durch das Erfassen aller nötigen Informationen (Standorte, Hardware, Verkabelung, Netze, Dienste, Betrieb, Sicherheit, Verträge, Abnahme) und erzeugt daraus druckfertige Dokumente. Jede Information wird genau einmal erfasst und überall verwendet, wo sie gebraucht wird.
 
-**Anwendung öffnen:** https://hilderonny.github.io/itplan/
-
 ## Eigenschaften
 
-- Läuft vollständig im Browser, ohne Server und ohne Anmeldung
-- Funktioniert offline und lässt sich als App installieren
-- Alle Daten bleiben lokal im Browser (IndexedDB) – es werden keine Daten an fremde Server gesendet
+- Schlanke Client-Server-Anwendung: Node.js-Server ohne zusätzliche Pakete, Daten zentral in einer SQLite-Datei
+- Anmeldung mit Benutzerkonten (Rollen Administrator und Autor); erzeugte Dokumente nennen Ersteller sowie Datum und Uhrzeit
+- Es werden keine Daten an fremde Server gesendet; alle Bibliotheken liegen im Repository
 - Export und Import als JSON-Datei, pro Projekt oder komplett
 
-## Datensicherung
+## Installation unter Linux
 
-Der Browserspeicher ersetzt keine Datensicherung. Exportiere deine Daten regelmäßig über **Export / Import** und bewahre die Datei sicher auf. Das Datum des letzten Exports steht unter **Export / Import**.
+Voraussetzung: **Node.js 22.13 oder neuer** (enthält SQLite). Weitere Pakete werden nicht benötigt.
+
+```bash
+git clone https://github.com/hilderonny/itplan.git /opt/itplan
+```
+
+```bash
+cd /opt/itplan && npm start
+```
+
+Beim ersten Start wird der Benutzer `admin` angelegt und sein Passwort im Log ausgegeben (oder vorher über `ITPLAN_ADMIN_PASSWORD` festgelegt). Die Anwendung ist dann unter `http://<server>:8080/` erreichbar. Nach der Anmeldung unter **Benutzer** das Passwort ändern und Konten für alle Verfasser anlegen.
+
+Einstellungen über Umgebungsvariablen:
+
+| Variable | Bedeutung | Standard |
+|---|---|---|
+| `ITPLAN_PORT` | Port | `8080` |
+| `ITPLAN_HOST` | Adresse, auf der der Server lauscht | `0.0.0.0` |
+| `ITPLAN_DB` | Pfad der Datenbankdatei | `data/itplan.db` im Programmverzeichnis |
+| `ITPLAN_ADMIN_PASSWORD` | Passwort des Benutzers `admin` beim allerersten Start | zufällig |
+
+### Als Dienst (systemd)
+
+Datei `/etc/systemd/system/itplan.service`:
+
+```ini
+[Unit]
+Description=itplan IT-Betriebsübergabe
+After=network.target
+
+[Service]
+User=itplan
+WorkingDirectory=/opt/itplan
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning server/server.js
+Environment=ITPLAN_PORT=8080
+Environment=ITPLAN_DB=/var/lib/itplan/itplan.db
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo useradd --system itplan && sudo mkdir -p /var/lib/itplan && sudo chown itplan /var/lib/itplan
+```
+
+```bash
+sudo systemctl daemon-reload && sudo systemctl enable --now itplan
+```
+
+Das Startpasswort steht dann in `journalctl -u itplan`.
+
+### Passwort vergessen
+
+```bash
+sudo -u itplan ITPLAN_DB=/var/lib/itplan/itplan.db node server/server.js reset-password admin NEUESPASSWORT
+```
+
+### Aktualisieren
+
+```bash
+cd /opt/itplan && git pull && sudo systemctl restart itplan
+```
+
+### Sicherheit und Datensicherung
+
+- Die Verbindung ist unverschlüsselt (HTTP). Nur im internen Netz betreiben. Für HTTPS kann ein Reverse Proxy (z. B. nginx) vorgeschaltet werden; die Anwendung funktioniert auch unter einem Unterpfad.
+- Datensicherung: die Datenbankdatei sichern (am besten bei gestopptem Dienst oder mit `sqlite3 itplan.db ".backup sicherung.db"`). Zusätzlich lassen sich alle Projekte unter **Export / Import** als JSON-Datei sichern.
 
 ## Ausprobieren
 
@@ -21,15 +86,11 @@ Unter `examples/beispielprojekt.json` liegt ein fiktives Beispielprojekt, das ü
 
 ## Stand
 
-Ausbaustufe 1 (Grundgerüst: Projektverwaltung, Export/Import, Offline-Betrieb) ist umgesetzt. Ausbaustufe 2 ist ebenfalls fertig: Standorte, Räume, Racks, Geräte, Ports, Patchfelder, Dosen, Verbindungen, Netze, IP-Adressen, Pfadverfolgung, Hilfe zu jedem Bereich mit Nachschlagewerk sowie die Pflege der Auswahllisten. Ausbaustufe 3 liefert die Technische Dokumentation als Druckansicht (Rackansichten, Geräteinventar, Netze, IP-Plan, Patchliste), die über den Browser als PDF gespeichert werden kann. Ausbaustufe 6 ergänzt Abnahmetests, offene Punkte, das Dokument „Abnahme und Abschluss“ mit Übergabeprotokoll, einen grafischen Netzplan und eine Suche im Projekt – damit sind alle Ausbaustufen der Spezifikation umgesetzt. Ergänzt wurden außerdem WLANs, VPN-Verbindungen, MAC-Adressen, Powerline-Adapter und Medienkonverter (Pfadverfolgung läuft hindurch) sowie LWL-Angaben (Fasern, Dämpfung). Über „Beispiel als Vorlage übernehmen“ in der Hilfe eines Formulars lassen sich leere Felder mit Musterwerten vorbelegen. USVs und Steckdosenleisten werden mit ihrer Einspeisung (USV, normales Netz, ausfallsicheres Hausnetz) gepflegt, die Netzteile der Rack-Geräte mit ihrem Steckplatz; daraus ergeben sich Redundanz- und Auslastungsprüfungen und das Verhalten bei Stromausfall. Die Inventar- und Netzdaten lassen sich als CSV für NetBox (Importformat) und als Tabellen für Excel exportieren. Ausbaustufe 5 ergänzt Betrieb (Dienste, Backups, Monitoring, Runbooks), Sicherheit (Berechtigungen, Notfallszenarien) und Organisation (Kontakte, Verträge, SLAs) samt Prüfregeln und den Dokumenten Betriebshandbuch, Sicherheit und Notfall sowie Organisatorisches. Ausbaustufe 4 ergänzt den Fortschritt: automatische Prüfregeln, eine Checkliste mit Aufgaben und eine Ampel je Dokumentbereich. Die weiteren Stufen sind in der [Spezifikation](docs/spezifikation.md) beschrieben.
+Alle Ausbaustufen der [Spezifikation](docs/spezifikation.md) sind umgesetzt: Standorte, Räume, Racks, Geräte, Ports, Patchfelder, Dosen, Verkabelung mit Pfadverfolgung, Netze, IP-Adressen, WLAN, VPN, Stromversorgung, Betrieb, Sicherheit, Organisation, Abnahme, Fortschritt mit Prüfregeln, Suche, druckfertige Dokumente sowie Datenexport für NetBox und Tabellen. Seit Dezember 2026 läuft die Anwendung als Client-Server-Anwendung mit Benutzerverwaltung statt offline im Browser.
 
 ## Entwicklung
 
-Reines HTML, CSS und JavaScript (ES-Module, Vue 3) ohne Build-Schritt. Zum lokalen Starten genügt ein beliebiger statischer Webserver, z. B.:
-
-```bash
-python3 -m http.server
-```
+Reines HTML, CSS und JavaScript (ES-Module, Vue 3) ohne Build-Schritt; der Server nutzt nur eingebaute Node.js-Module. Lokal starten mit `npm start`, testen mit `npm test`.
 
 Hinweise für die Weiterentwicklung stehen in `CLAUDE.md` und `docs/dev/`.
 

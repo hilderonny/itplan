@@ -1,29 +1,27 @@
 /**
- * Central data layer. The UI reads and writes domain data ONLY through
- * these functions — never through indexedDB or db.js directly.
- *
- * Rules enforced here:
+ * Central data layer of the browser app. The UI reads and writes domain
+ * data ONLY through these functions. They call the server API
+ * (js/data/api.js); the server stores the data and enforces the rules:
  *   - every record gets a UUID `id` and `createdAt`/`updatedAt` timestamps
  *   - project-bound records must carry a `projectId`
- *   - deleting a project deletes all records of that project in all stores
+ *   - saving a record someone else changed meanwhile fails (conflict)
  *   - a cable connects two different ports; a port has at most one cable
  *   - deleting a record follows the rules in schema.js REFERENCES
- *     (see deletionPlan / removeWithDependents)
+ *   - deleting a project deletes all records of that project
+ * Helpers that create several records (ports, tasks, device copy) stay
+ * here and use saveMany.
  */
-import { transaction, promisify } from './db.js';
-import { STORE_NAMES, CHOICE_LIST_STORE, DEFAULT_CHOICE_LISTS, CHOICE_DEFAULTS_VERSION } from './schema.js';
-import { planDeletion, clearedRecords } from './integrity.js';
+import { api } from './api.js';
+import { STORE_NAMES } from './schema.js';
 import { DEFAULT_TASKS } from '../logic/progress.js';
+import { uuid } from '../util/uuid.js';
 
 /** Current time as ISO string (one place, so tests can rely on the format). */
 export function now() {
   return new Date().toISOString();
 }
 
-/**
- * Returns a plain deep copy. IndexedDB cannot store Vue's reactive
- * proxies (DataCloneError), so everything is copied before writing.
- */
+/** Plain deep copy (Vue's reactive proxies → plain JSON data). */
 function toPlain(value) {
   return JSON.parse(JSON.stringify(value));
 }
@@ -32,6 +30,8 @@ function toPlain(value) {
 function assertStore(storeName) {
   if (!STORE_NAMES.includes(storeName)) throw new Error(`Unknown store: ${storeName}`);
 }
+
+const enc = encodeURIComponent;
 
 /**
  * Lists records of a store. For `project` all projects are returned,
@@ -42,75 +42,42 @@ function assertStore(storeName) {
  */
 export function list(storeName, projectId) {
   assertStore(storeName);
-  return transaction([storeName], 'readonly', (s) => {
-    const store = s[storeName];
-    if (storeName === 'project' || projectId === undefined) return promisify(store.getAll());
-    return promisify(store.index('projectId').getAll(projectId));
-  });
+  return api('GET', `records/${enc(storeName)}${projectId === undefined ? '' : `?projectId=${enc(projectId)}`}`);
 }
 
 /**
  * Reads one record by id.
  * @returns {Promise<object|undefined>}
  */
-export function get(storeName, id) {
+export async function get(storeName, id) {
   assertStore(storeName);
-  return transaction([storeName], 'readonly', (s) => promisify(s[storeName].get(id)));
+  try {
+    return await api('GET', `records/${enc(storeName)}/${enc(id)}`);
+  } catch (e) {
+    if (e.status === 404) return undefined;
+    throw e;
+  }
 }
 
 /**
  * Creates or updates a record. Missing `id` → new record.
- * Sets timestamps and returns the stored record (a plain copy).
+ * Returns the stored record (with timestamps set by the server).
  * @param {string} storeName
  * @param {object} record
  * @returns {Promise<object>}
  */
 export async function save(storeName, record) {
-  assertStore(storeName);
-  const data = toPlain(record);
-  if (storeName !== 'project' && !data.projectId) {
-    throw new Error(`Record in ${storeName} needs a projectId`);
-  }
-  const timestamp = now();
-  if (!data.id) {
-    data.id = crypto.randomUUID();
-    data.createdAt = timestamp;
-  }
-  data.createdAt ??= timestamp;
-  data.updatedAt = timestamp;
-  data.note ??= '';
-  if (storeName === 'cable') await assertCablePortsFree(data);
-  return transaction([storeName], 'readwrite', async (s) => {
-    await promisify(s[storeName].put(data));
-    return data;
-  });
+  return (await saveMany(storeName, [record]))[0];
 }
 
 /**
- * Checks the cable rules before saving.
- * @throws Error (German message) if a port is missing, used twice or already cabled
+ * Creates or updates several records of one store in one transaction
+ * (bulk entry). Same rules as save().
+ * @returns {Promise<object[]>} the stored records
  */
-async function assertCablePortsFree(cable) {
-  if (!cable.portAId || !cable.portBId) throw new Error('Ein Kabel braucht zwei Ports.');
-  if (cable.portAId === cable.portBId) throw new Error('Ein Kabel kann nicht zweimal am selben Port enden.');
-  const others = await transaction(['cable'], 'readonly', async (s) => [
-    ...(await promisify(s.cable.index('portAId').getAll(cable.portAId))),
-    ...(await promisify(s.cable.index('portBId').getAll(cable.portAId))),
-    ...(await promisify(s.cable.index('portAId').getAll(cable.portBId))),
-    ...(await promisify(s.cable.index('portBId').getAll(cable.portBId))),
-  ]);
-  if (others.some((c) => c.id !== cable.id)) {
-    throw new Error('Mindestens einer der Ports ist bereits mit einem anderen Kabel verbunden.');
-  }
-}
-
-/**
- * Deletes one record by id WITHOUT checking references. UI code should
- * use removeWithDependents instead.
- */
-export function remove(storeName, id) {
+export function saveMany(storeName, records) {
   assertStore(storeName);
-  return transaction([storeName], 'readwrite', (s) => promisify(s[storeName].delete(id)));
+  return api('POST', `records/${enc(storeName)}`, toPlain(records));
 }
 
 /**
@@ -118,14 +85,7 @@ export function remove(storeName, id) {
  * @param {string} projectId
  */
 export function removeProject(projectId) {
-  return transaction(STORE_NAMES, 'readwrite', async (s) => {
-    for (const name of STORE_NAMES) {
-      if (name === 'project') continue;
-      const keys = await promisify(s[name].index('projectId').getAllKeys(projectId));
-      for (const key of keys) s[name].delete(key);
-    }
-    await promisify(s.project.delete(projectId));
-  });
+  return api('DELETE', `projects/${enc(projectId)}`);
 }
 
 /**
@@ -133,24 +93,12 @@ export function removeProject(projectId) {
  * (`{ project: [p], site: [...], ... }`). Used for export and documents.
  */
 export function loadProjectData(projectId) {
-  return transaction(STORE_NAMES, 'readonly', async (s) => {
-    const data = {};
-    for (const name of STORE_NAMES) {
-      data[name] = name === 'project'
-        ? [await promisify(s.project.get(projectId))].filter(Boolean)
-        : await promisify(s[name].index('projectId').getAll(projectId));
-    }
-    return data;
-  });
+  return api('GET', `projects/${enc(projectId)}`);
 }
 
 /** Returns all records of all stores grouped by store name. */
 export function loadAllData() {
-  return transaction(STORE_NAMES, 'readonly', async (s) => {
-    const data = {};
-    for (const name of STORE_NAMES) data[name] = await promisify(s[name].getAll());
-    return data;
-  });
+  return api('GET', 'data');
 }
 
 /**
@@ -159,12 +107,7 @@ export function loadAllData() {
  * @param {Object<string, object[]>} data
  */
 export function putAll(data) {
-  data = toPlain(data);
-  const names = Object.keys(data).filter((n) => STORE_NAMES.includes(n));
-  if (names.length === 0) return Promise.resolve();
-  return transaction(names, 'readwrite', (s) => {
-    for (const name of names) for (const record of data[name]) s[name].put(record);
-  });
+  return api('POST', 'import', toPlain(data));
 }
 
 /**
@@ -172,30 +115,18 @@ export function putAll(data) {
  * @param {Object<string, string[]>} idsByStore
  * @returns {Promise<Object<string, Map<string, object>>>} store → (id → record)
  */
-export function findExisting(idsByStore) {
-  const names = Object.keys(idsByStore).filter((n) => STORE_NAMES.includes(n));
-  if (names.length === 0) return Promise.resolve({});
-  return transaction(names, 'readonly', async (s) => {
-    const result = {};
-    for (const name of names) {
-      result[name] = new Map();
-      for (const id of idsByStore[name]) {
-        const record = await promisify(s[name].get(id));
-        if (record) result[name].set(id, record);
-      }
-    }
-    return result;
-  });
+export async function findExisting(idsByStore) {
+  const found = await api('POST', 'find-existing', idsByStore);
+  return Object.fromEntries(Object.entries(found).map(([store, byId]) => [store, new Map(Object.entries(byId))]));
 }
 
 /**
  * Describes what deleting a record would do (see js/data/integrity.js).
  * @returns {Promise<{remove, clear, blockers}>}
  */
-export async function deletionPlan(storeName, id) {
-  const record = await get(storeName, id);
-  if (!record) return { remove: [], clear: [], blockers: [] };
-  return planDeletion(await loadProjectData(record.projectId), storeName, id);
+export function deletionPlan(storeName, id) {
+  assertStore(storeName);
+  return api('GET', `deletion-plan/${enc(storeName)}/${enc(id)}`);
 }
 
 /**
@@ -203,43 +134,9 @@ export async function deletionPlan(storeName, id) {
  * (cascade) and empties references to it (clear), in one transaction.
  * @throws Error (German message) if other records block the deletion
  */
-export async function removeWithDependents(storeName, id) {
-  const plan = await deletionPlan(storeName, id);
-  if (plan.blockers.length) {
-    throw new Error('Das Objekt wird noch verwendet und kann nicht gelöscht werden.');
-  }
-  const deletedIds = new Set(plan.remove.map((r) => r.record.id));
-  const updates = clearedRecords(plan, deletedIds);
-  const timestamp = now();
-  const names = [...new Set([...plan.remove, ...updates].map((r) => r.store))];
-  if (names.length === 0) return;
-  await transaction(names, 'readwrite', (s) => {
-    for (const { store, record } of plan.remove) s[store].delete(record.id);
-    for (const { store, record } of updates) s[store].put(toPlain({ ...record, updatedAt: timestamp }));
-  });
-}
-
-/**
- * Creates several records of one store in one transaction
- * (bulk entry). Same rules as save().
- * @returns {Promise<object[]>} the stored records
- */
-export function saveMany(storeName, records) {
+export function removeWithDependents(storeName, id) {
   assertStore(storeName);
-  const timestamp = now();
-  const prepared = records.map((record) => {
-    const data = toPlain(record);
-    if (storeName !== 'project' && !data.projectId) throw new Error(`Record in ${storeName} needs a projectId`);
-    data.id ??= crypto.randomUUID();
-    data.createdAt ??= timestamp;
-    data.updatedAt = timestamp;
-    data.note ??= '';
-    return data;
-  });
-  return transaction([storeName], 'readwrite', (s) => {
-    for (const data of prepared) s[storeName].put(data);
-    return prepared;
-  });
+  return api('DELETE', `records/${enc(storeName)}/${enc(id)}`);
 }
 
 /**
@@ -253,8 +150,8 @@ export function saveMany(storeName, records) {
 export function createPassivePorts(ownerType, owner, connectors, type = 'rj45') {
   const ports = [];
   for (const connector of connectors) {
-    const front = { id: crypto.randomUUID(), side: 'front' };
-    const back = { id: crypto.randomUUID(), side: 'back' };
+    const front = { id: uuid(), side: 'front' };
+    const back = { id: uuid(), side: 'back' };
     for (const [port, other] of [[front, back], [back, front]]) {
       ports.push({
         ...port, projectId: owner.projectId, ownerType, ownerId: owner.id, connector, number: '',
@@ -320,10 +217,10 @@ export async function copyDevice(deviceId) {
     name: `${device.name} (Kopie)`, serialNumber: '', rackPosition: null,
   };
   const saved = await save('device', copy);
-  const ports = await transaction(['port'], 'readonly', (s) => promisify(s.port.index('ownerId').getAll(deviceId)));
+  const ports = (await list('port', device.projectId)).filter((p) => p.ownerId === deviceId);
   if (ports.length) {
     // new ids, pass-through couplings point to the copied ports, MAC addresses are unique per device
-    const newIds = new Map(ports.map((p) => [p.id, crypto.randomUUID()]));
+    const newIds = new Map(ports.map((p) => [p.id, uuid()]));
     await saveMany('port', ports.map((p) => ({
       ...p, id: newIds.get(p.id), createdAt: undefined, ownerId: saved.id, macAddress: '',
       coupledPortId: newIds.get(p.coupledPortId) ?? null,
@@ -347,34 +244,10 @@ export async function hasData() {
   return (await list('project')).length > 0;
 }
 
+
 /** Returns all choice lists (global, not project-bound). */
 export function listChoiceLists() {
-  return transaction([CHOICE_LIST_STORE], 'readonly', (s) => promisify(s[CHOICE_LIST_STORE].getAll()));
-}
-
-/**
- * Brings the choice lists up to the current defaults (runs at start):
- *   - adds lists that are missing (introduced by a newer app version)
- *   - adds entries introduced after the list's `defaultsVersion` (once;
- *     entries the user removed afterwards stay removed)
- * Labels and order the user changed are never touched.
- */
-export async function ensureDefaultChoiceLists() {
-  const existing = new Map((await listChoiceLists()).map((l) => [l.id, l]));
-  const changed = [];
-  for (const def of DEFAULT_CHOICE_LISTS) {
-    const list = existing.get(def.id);
-    if (!list) {
-      changed.push({ ...structuredClone(def), defaultsVersion: CHOICE_DEFAULTS_VERSION });
-      continue;
-    }
-    const version = list.defaultsVersion ?? 1;
-    if (version >= CHOICE_DEFAULTS_VERSION) continue;
-    const values = new Set(list.entries.map((e) => e.value));
-    const added = def.entries.filter((e) => (e.since ?? 1) > version && !values.has(e.value));
-    changed.push({ ...list, entries: [...list.entries, ...structuredClone(added)], defaultsVersion: CHOICE_DEFAULTS_VERSION });
-  }
-  if (changed.length) await putChoiceLists(changed);
+  return api('GET', 'choice-lists');
 }
 
 /** Stores one choice list (insert or replace). */
@@ -384,8 +257,5 @@ export function saveChoiceList(list) {
 
 /** Stores choice lists (overwrites lists with the same id). */
 export function putChoiceLists(lists) {
-  lists = toPlain(lists);
-  return transaction([CHOICE_LIST_STORE], 'readwrite', (s) => {
-    for (const list of lists) s[CHOICE_LIST_STORE].put(list);
-  });
+  return api('PUT', 'choice-lists', toPlain(lists));
 }

@@ -33,6 +33,12 @@ import { dependencyLevels, dependencyGraphSvg } from '../js/documents/dependency
 import { formatMinutes, documentVersion, DOCUMENT_LIST } from '../js/documents/common.js';
 import { buildAcceptanceDocument } from '../js/documents/acceptance.js';
 import { networkTopology, networkDiagramSvg } from '../js/documents/networkDiagram.js';
+import * as serverDb from '../server/database.js';
+import * as records from '../server/records.js';
+import * as auth from '../server/auth.js';
+import { DEFAULT_CHOICE_LISTS } from '../js/data/schema.js';
+import { uuid } from '../js/util/uuid.js';
+import { formatDateTime } from '../js/documents/blocks.js';
 import { buildCablingIndex, tracePath, reversePath, portLabel, endsAtPassive } from '../js/logic/pathTrace.js';
 
 let failures = 0;
@@ -637,6 +643,73 @@ test('scopeToSite keeps only records of the site', () => {
   assert.equal(scoped.device.length, 0);
   assert.equal(scoped.network.length, example.network.length);
   assert.equal(scopeToSite(data, null), data);
+});
+
+// ---------- server (in-memory SQLite) ----------
+test('uuid has version-4 format', () => {
+  assert.match(uuid(), /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.notEqual(uuid(), uuid());
+});
+test('formatDateTime', () => {
+  assert.equal(formatDateTime(new Date(2026, 11, 14, 9, 5)), '14.12.2026 09:05');
+});
+test('server: records, conflicts, cable rule, deletion', () => {
+  serverDb.openDatabase(':memory:');
+  const [p] = records.saveMany('project', [{ name: 'P' }]);
+  assert.ok(p.id && p.createdAt && p.updatedAt && p.note === '');
+  assert.throws(() => records.saveMany('device', [{ name: 'x' }]), /projectId/);
+  const [d] = records.saveMany('device', [{ projectId: p.id, name: 'SW' }]);
+  const ports = records.saveMany('port', [{ projectId: p.id, ownerType: 'device', ownerId: d.id }, { projectId: p.id, ownerType: 'device', ownerId: d.id }, { projectId: p.id, ownerType: 'device', ownerId: d.id }]);
+  records.saveMany('cable', [{ projectId: p.id, portAId: ports[0].id, portBId: ports[1].id }]);
+  assert.throws(() => records.saveMany('cable', [{ projectId: p.id, portAId: ports[1].id, portBId: ports[2].id }]), (e) => e.status === 400);
+  // conflict: stale updatedAt is refused
+  const stale = { ...d, updatedAt: '2000-01-01T00:00:00.000Z' };
+  assert.throws(() => records.saveMany('device', [stale]), (e) => e.status === 409);
+  // transaction: a failing batch stores nothing
+  assert.throws(() => records.saveMany('device', [{ projectId: p.id, name: 'ok' }, stale]));
+  assert.equal(records.list('device', p.id).length, 1);
+  // deleting the device cascades ports and cables
+  records.removeWithDependents('device', d.id);
+  assert.equal(records.list('port', p.id).length, 0);
+  assert.equal(records.list('cable', p.id).length, 0);
+  assert.equal(records.loadProjectData(p.id).project.length, 1);
+  records.removeProject(p.id);
+  assert.equal(records.list('project').length, 0);
+  serverDb.closeDatabase();
+});
+test('server: choice lists get new default entries once', () => {
+  serverDb.openDatabase(':memory:');
+  const old = structuredClone(DEFAULT_CHOICE_LISTS.find((l) => l.id === 'deviceType'));
+  old.entries = old.entries.filter((e) => !['powerline', 'mediaConverter'].includes(e.value));
+  records.putChoiceLists([old]); // older database: no defaultsVersion
+  records.ensureDefaultChoiceLists();
+  const lists = records.listChoiceLists();
+  assert.equal(lists.length, DEFAULT_CHOICE_LISTS.length);
+  assert.ok(lists.find((l) => l.id === 'deviceType').entries.some((e) => e.value === 'powerline'));
+  serverDb.closeDatabase();
+});
+test('server: users, login, roles', () => {
+  serverDb.openDatabase(':memory:');
+  assert.equal(auth.ensureAdmin('admin-passwort'), 'admin-passwort');
+  assert.equal(auth.ensureAdmin('x'), null);
+  const { user, cookie } = auth.login('admin', 'admin-passwort');
+  assert.equal(user.role, 'admin');
+  assert.equal(user.passwordHash, undefined);
+  const req = { headers: { cookie: cookie.split(';')[0] } };
+  assert.equal(auth.currentUser(req).name, 'admin');
+  assert.throws(() => auth.login('admin', 'falsch'), (e) => e.status === 401);
+  assert.throws(() => auth.saveUser({ name: 'm', displayName: 'M', role: 'author', password: 'langes-passwort' }), /Benutzername/);
+  assert.throws(() => auth.saveUser({ name: 'mm', displayName: 'M', role: 'author', password: 'kurz' }), /8 Zeichen/);
+  const author = auth.saveUser({ name: 'mm', displayName: 'Maria Meier', role: 'author', password: 'langes-passwort' });
+  assert.throws(() => auth.saveUser({ name: 'mm', displayName: 'X', role: 'author', password: 'langes-passwort' }), /vergeben/);
+  const admin = auth.currentUser(req);
+  assert.throws(() => auth.saveUser({ ...auth.publicUser(admin), role: 'author' }), /letzte Administrator/);
+  assert.throws(() => auth.deleteUser(admin.id, admin), /eigene Konto/);
+  auth.deleteUser(author.id, admin);
+  assert.equal(auth.listUsers().length, 1);
+  auth.logout(req);
+  assert.equal(auth.currentUser(req), undefined);
+  serverDb.closeDatabase();
 });
 
 console.log(failures ? `\n${failures} test(s) failed.` : '\nAll unit tests passed.');

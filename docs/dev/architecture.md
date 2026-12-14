@@ -1,18 +1,22 @@
 # Architecture
 
-Browser-only PWA. No build step: the browser loads ES modules directly. Vue 3 is vendored (`js/vendor/vue.esm-browser.prod.js`, resolved via the import map in `index.html`).
+Small client-server application. Browser: no build step, ES modules loaded directly, Vue 3 vendored (`js/vendor/vue.esm-browser.prod.js`, import map in `index.html`). Server: `server/` on Node.js ≥ 22.13 with built-ins only (`node:http`, `node:sqlite`, `node:crypto`); no npm packages.
 
 ## Layers
 ```
 components (UI, German texts) ──► js/model/* (entity definitions, project context, formatting)
             │                         │
-            ├────────────────────────►├──► js/data/repository.js ──► js/data/db.js ──► IndexedDB
-            │                         │       js/data/transfer.js, integrity.js
+            ├────────────────────────►├──► js/data/repository.js ──► js/data/api.js ──HTTP──► server/server.js
+            │                         │       js/data/transfer.js, session.js            ├► server/records.js (rules, uses js/data/integrity.js + schema.js)
+            │                         │                                                  ├► server/auth.js (users, sessions)
+            │                         │                                                  └► server/database.js ──► SQLite file
             ├──► js/logic/* (pure functions: ip, rack, later pathTrace, rules)
             └──► js/settings.js (localStorage, UI settings only)
 ```
-- UI never imports `db.js`. Pure logic gets plain data and returns results without writing.
-- `js/logic/*` and `js/data/integrity.js` must not import Vue or touch IndexedDB, so `tests/unit.mjs` can run them in Node.
+- UI never calls `fetch` for domain data; only `repository.js`, `session.js` and `UserAdmin` (user API) use `api.js`. Pure logic gets plain data and returns results without writing.
+- `js/logic/*`, `js/data/integrity.js` and `js/data/schema.js` must not import Vue or browser APIs: the server and `tests/unit.mjs` import them in Node.
+- The server enforces the data rules (ids, timestamps, projectId, cable rule, deletion plan, edit conflicts); `node:sqlite` is synchronous, so each request runs atomically; multi-record writes use `inTransaction`.
+- Ids created in the browser use `js/util/uuid.js` (`crypto.randomUUID` is missing on plain HTTP).
 
 ## Generic entity pattern (stage 2)
 - `js/model/entities.js` describes every editable entity: fields (type text/textarea/number/date/checkbox/choice/ref), list columns, `parents` (breadcrumb, filter, preset), `children` (lists on detail page), `beforeSave`, `warnings(record, ctx)`.
@@ -37,22 +41,27 @@ components (UI, German texts) ──► js/model/* (entity definitions, project 
 | Path | Content |
 |---|---|
 | `index.html` | shell, import map, loads `js/app.js` |
-| `sw.js` | service worker (cache-first, `CACHE_VERSION`, `FILES`) |
-| `manifest.webmanifest`, `icons/` | installability |
+| `server/server.js` | HTTP server: static files (`index.html`, `css/`, `js/`, `icons/` only), API routing, config via env, CLI `reset-password` |
+| `server/records.js` | domain operations and rules (save with conflict check, cable rule, deletion, import, choice list defaults) |
+| `server/auth.js` | password hashing (scrypt), sessions (HttpOnly cookie), users and roles |
+| `server/database.js` | SQLite tables `record`, `choiceList`, `user`, `session` |
+| `package.json` | `npm start` / `npm test` only, no dependencies |
+| `icons/` | app icon |
 | `css/app.css` | all styles, incl. print basics |
-| `js/app.js` | Vue app, page frame, route → component map (project routes → `ProjectLayout`), SW registration, persist request, loads choice lists |
+| `js/app.js` | Vue app, page frame, login gate, route → component map (project routes → `ProjectLayout`), loads choice lists after login |
 | `js/router.js` | hash router (`ROUTES`, reactive `route` with params + query, `navigate`, `link.*` URL builders) |
 | `js/settings.js` | reactive localStorage settings |
 | `js/data/schema.js` | stores, indexes, versions, default choice lists |
-| `js/data/db.js` | open/upgrade DB, `transaction()` helper |
-| `js/data/repository.js` | CRUD API for the UI |
+| `js/data/api.js` | `fetch` wrapper (relative `api/…`, German errors, 401 handler) |
+| `js/data/session.js` | reactive logged-in user, login/logout |
+| `js/data/repository.js` | CRUD API for the UI (calls the server) |
 | `js/data/transfer.js` | export / import analysis / import |
 | `js/data/migration.js` | JSON schema migrations |
 | `js/data/integrity.js` | deletion planning from `REFERENCES` (pure) |
 | `js/model/` | entity definitions, project context, choice list cache, formatting, `search.js` (project search, pure) |
 | `js/logic/` | pure domain logic: `ip`, `rack`, `mac`, `csv` (CSV writing), `zip` (ZIP writer), `patchList` (outlet patch list), `power` (feeds, UPS load, outage status), `bulk` (ranges, port numbers), `pathTrace` (cable path tracing), `rules` (rule catalogue), `progress` (percentages, traffic lights, default tasks) |
 | `js/components/` | page and widget components |
-| `js/util/` | small helpers (download) |
+| `js/util/` | small helpers (download, uuid) |
 | `js/export/` | data export builders: `netbox.js`, `tables.js` (pure) |
 | `js/documents/` | print documents: `blocks.js` (escaped HTML building blocks), `common.js` (findings chapter, assemble with per-document version, DOCUMENT_LIST, lookups, formatMinutes, start order), `rackSvg.js`, `dependencyGraph.js`, one module per document (`technical.js`, `operations.js`, `security.js`, `organisation.js`, `acceptance.js`), `titles.js` (record names), `networkDiagram.js` — pure functions |
 | `js/help/` | help system: `index.js` (registry, `getHelp`, `searchHelp`), `pages/*.js` (one page each), `glossary.js` |
@@ -72,22 +81,34 @@ export default {
 Use `data-test="…"` attributes for elements the e2e test needs.
 
 ## Checklists
-**Add a page/route:** add entry to `ROUTES` in `js/router.js` → map route name to component in `PAGES` (`js/app.js`) → add file to `sw.js` `FILES`, bump `CACHE_VERSION` → add nav link if needed → extend e2e test.
+**Add a page/route:** add entry to `ROUTES` in `js/router.js` → map route name to component in `PAGES` (`js/app.js`) → add nav link if needed → extend e2e test.
 
 **Add an editable entity:** definition in `ENTITIES` + key in `AREAS` (`js/model/entities.js`) → relations in `REFERENCES` (schema.js) incl. delete rule → warnings as pure functions in `js/logic/` with unit tests → example data in `examples/build-example.mjs` → e2e steps → help page.
 
-**Add a store or index:** `STORES` in `schema.js` → bump `DB_VERSION` (upgrade creates missing stores/indexes) → if export shape changes bump `SCHEMA_VERSION` and add migration → update `data-model.md` and `glossary.md` → add example data.
+**Add a store:** `STORES` in `schema.js` (no server change needed) → if export shape changes bump `SCHEMA_VERSION` and add migration → update `data-model.md` and `glossary.md` → add example data.
 
 **Add a field:** add to the form/defaults, document in `data-model.md`; existing records lack it, so read with a fallback (or add a migration that fills it).
 
 **Abbreviations:** every abbreviation used in help pages must be explained in `js/help/glossary.js` (unit test checks; example names are on an ignore list in the test).
 
-**Add a help page:** module in `js/help/pages/` exporting `{ id, title, what, when[], content[], naming[] (optional: Benennung und Abkürzungen – common prefixes; always say whether something is a norm or only common practice), example (HTML), templates: { <store>: { field: sample value } }, mistakes[], further[] }` (`templates` = sample values for „Beispiel als Vorlage übernehmen“; required for every editable area, checked by unit test; no references) (spec's 6-part structure, German) → add to a chapter in `CHAPTERS` (`js/help/index.js`) → reference via `helpId` (entity) or `<HelpPanel help-id=…>` → add to `sw.js` → `tests/unit.mjs` checks completeness.
+**Add a help page:** module in `js/help/pages/` exporting `{ id, title, what, when[], content[], naming[] (optional: Benennung und Abkürzungen – common prefixes; always say whether something is a norm or only common practice), example (HTML), templates: { <store>: { field: sample value } }, mistakes[], further[] }` (`templates` = sample values for „Beispiel als Vorlage übernehmen“; required for every editable area, checked by unit test; no references) (spec's 6-part structure, German) → add to a chapter in `CHAPTERS` (`js/help/index.js`) → reference via `helpId` (entity) or `<HelpPanel help-id=…>` → `tests/unit.mjs` checks completeness.
 
 **Add a document:** pure builder in `js/documents/<name>.js` returning `assemble({…})` built only from `blocks.js` + `common.js` (end with `findingsChapter(data, data.findingAcceptance, area, n, options.date)`) (always `esc()` user data; `raw()` only for block output) → register in `DOCUMENTS` in `PrintView.js` (+ helpId, `siteFilter: true` if it supports the site filter) → nav link in `ProjectLayout` → help page → unit test on the example project + e2e/PDF check.
 
 **Add a rule:** date-dependent rules use `ctx.today`; append to `RULES` in `js/logic/rules.js` (new stable id, area, severity, helpId; `checked` = number of objects examined) → unit test (example project + a failing case). Never rename rule ids (accepted findings refer to them). If the rule points to a new kind of record, add a `findingAcceptance` cascade entry in `REFERENCES`.
 
-## Service worker
-Install fetches every file with `cache: 'reload'` (bypassing the HTTP cache of GitHub Pages, max-age 600 s); otherwise an update could mix old and new modules (seen 2026-12-13 as „does not provide an export named …“).
-Cache-first for all files in `FILES`. A new `CACHE_VERSION` installs a new cache and deletes old ones; `skipWaiting` + `clients.claim` activate it immediately, the user gets the new version on the next load.
+## Server API
+All under `api/` (relative). Every route except `login`/`logout` needs a session; write requests must send `Content-Type: application/json` (CSRF guard together with the `SameSite=Strict` cookie). Errors: `{ error: '<German message>' }` with status 400/401/403/404/409.
+| Route | Purpose |
+|---|---|
+| `POST login`, `POST logout`, `GET me`, `POST password` | session, own password |
+| `GET/POST users`, `DELETE users/:id` | user administration (admin only) |
+| `GET records/:store[?projectId=]`, `GET records/:store/:id` | read |
+| `POST records/:store` (array) | create/update in one transaction; a record whose `updatedAt` differs from the stored one → 409 |
+| `DELETE records/:store/:id`, `GET deletion-plan/:store/:id` | delete with dependents / preview |
+| `GET projects/:id`, `DELETE projects/:id`, `GET data` | project data, delete project, all data |
+| `POST import`, `POST find-existing` | import (records as given), conflict analysis |
+| `GET/PUT choice-lists` | choice lists |
+
+## Document author
+`PrintView` passes `createdBy` (display name of the logged-in user) and `createdAt` (time of opening, renewed when clicking print) to the document builders; `blocks.cover` shows „Erstellt von“, the `@bottom-left` page margin box repeats it on every page except the cover.

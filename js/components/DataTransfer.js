@@ -63,10 +63,10 @@ export default {
       <h1>Export / Import</h1>
       <div class="card">
         <h2>Export</h2>
-        <p>Der Export sichert alle Projekte als JSON-Datei. Der Browserspeicher ersetzt keine Datensicherung –
-          exportiere regelmäßig und bewahre die Datei sicher auf. Einzelne Projekte lassen sich in der
+        <p>Der Export speichert alle Projekte als JSON-Datei – zur Weitergabe, Archivierung oder als zusätzliche
+          Sicherung neben der Sicherung des Servers. Einzelne Projekte lassen sich in der
           <a href="#/projects">Projektübersicht</a> exportieren.</p>
-        <p class="meta">Letzter Export: {{ settings.lastExportAt ? new Date(settings.lastExportAt).toLocaleString('de-DE') : 'noch nie' }}</p>
+        <p class="meta">Letzter Export aus diesem Browser: {{ settings.lastExportAt ? new Date(settings.lastExportAt).toLocaleString('de-DE') : 'noch nie' }}</p>
         <button type="button" class="primary" @click="exportEverything" data-test="export-all">Alle Projekte exportieren</button>
       </div>
       <div class="card">

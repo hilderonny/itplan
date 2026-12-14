@@ -10,10 +10,15 @@
  * Running header and page numbers use CSS @page margin boxes (Chromium
  * 131+; other browsers simply omit them). The header text comes from the
  * project, so the rule is written into a <style> element at runtime.
+ *
+ * Author: the cover page and the footer of every page name the logged-in
+ * user and the time the document was generated (updated when printing).
  */
 
-import { ref, computed, watch, watchEffect, onUnmounted } from 'vue';
+import { ref, computed, watch, watchEffect, onUnmounted, nextTick } from 'vue';
 import { loadProjectData } from '../data/repository.js';
+import { session } from '../data/session.js';
+import { formatDateTime } from '../documents/blocks.js';
 import { choiceLabel } from '../model/choices.js';
 import { route, link } from '../router.js';
 import { buildTechnicalDocument } from '../documents/technical.js';
@@ -42,9 +47,12 @@ export default {
     const data = ref(null);
     const siteId = ref('');
     const today = new Date().toISOString().slice(0, 10);
+    const createdAt = ref(new Date());
+    const createdBy = computed(() => session.user?.displayName ?? '');
 
     watch(() => route.params.id, async (id) => {
       data.value = await loadProjectData(id);
+      createdAt.value = new Date();
       siteId.value = '';
     }, { immediate: true });
 
@@ -52,7 +60,9 @@ export default {
     const sites = computed(() => [...(data.value?.site ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'de')));
     const doc = computed(() => {
       if (!data.value?.project?.length || !docDef.value) return null;
-      return docDef.value.build(data.value, { siteId: siteId.value || null, date: today, label: choiceLabel });
+      return docDef.value.build(data.value, {
+        siteId: siteId.value || null, date: today, label: choiceLabel, createdBy: createdBy.value, createdAt: createdAt.value,
+      });
     });
     const header = computed(() => [data.value?.project?.[0]?.headerText, docDef.value?.title].filter(Boolean).join(' · '));
     // Browser tab / PDF file name
@@ -63,11 +73,15 @@ export default {
     style.id = 'print-page-style';
     document.head.appendChild(style);
     watchEffect(() => {
-      style.textContent = `@page { @top-left { content: ${cssString(header.value)}; } } @page :first { @top-left { content: none; } }`;
+      const footer = `Erstellt von ${createdBy.value}, ${formatDateTime(createdAt.value)}`;
+      style.textContent = `@page { @top-left { content: ${cssString(header.value)}; } @bottom-left { content: ${cssString(footer)}; font-size: 8pt; color: #555; } }`
+        + ' @page :first { @top-left { content: none; } @bottom-left { content: none; } }';
     });
     onUnmounted(() => style.remove());
 
-    function print() {
+    async function print() {
+      createdAt.value = new Date(); // time of the PDF, not of opening the page
+      await nextTick();
       window.print();
     }
 

@@ -1,6 +1,6 @@
 /**
- * Minimal hash router. Hash routing is used because the app is served
- * from a sub-path on GitHub Pages (/itplan/) without server rewrites.
+ * Minimal hash router. Hash routing keeps the server simple: it only
+ * delivers index.html and never needs to know the page routes.
  *
  * Routes are matched in order (more specific patterns first); `:name`
  * segments become `route.params`. A query string after `?` becomes
@@ -27,6 +27,7 @@ const ROUTES = [
   { name: 'help', pattern: '/help' },
   { name: 'helpPage', pattern: '/help/:pageId' },
   { name: 'data', pattern: '/data' },
+  { name: 'users', pattern: '/users' },
 ];
 
 /** Route names that are shown inside the project frame (ProjectLayout). */

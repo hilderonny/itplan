@@ -24,6 +24,14 @@ function content(value) {
   return value && typeof value === 'object' && 'html' in value ? value.html : esc(value);
 }
 
+/** Local date and time: Date → "14.12.2026 10:32". */
+export function formatDateTime(date) {
+  if (!date) return '';
+  const d = new Date(date);
+  const two = (n) => String(n).padStart(2, '0');
+  return `${two(d.getDate())}.${two(d.getMonth() + 1)}.${d.getFullYear()} ${two(d.getHours())}:${two(d.getMinutes())}`;
+}
+
 /** '2026-12-10' → '10.12.2026'. */
 export function formatDate(iso) {
   if (!iso) return '';
@@ -78,14 +86,15 @@ export function toc(chapters) {
  * Cover page.
  * @param {{title: string, project: object, scope: string, version: string, date: string}} p
  */
-export function cover({ title, project, scope, version, date }) {
+export function cover({ title, project, scope, version, date, createdBy, createdAt }) {
   const logo = /^data:image\//.test(project.logo ?? '') ? `<img class="doc-logo" src="${esc(project.logo)}" alt="">` : '';
   return `<section class="doc-cover">
 ${logo}
 <p class="doc-cover-org">${esc(project.headerText)}</p>
 <h1>${esc(title)}</h1>
 <p class="doc-cover-project">${esc(project.name)}</p>
-${facts([['Geltungsbereich', scope], ['Version', version], ['Stand', formatDate(date)]])}
+${facts([['Geltungsbereich', scope], ['Version', version], ['Stand', formatDate(date)],
+    ...(createdBy ? [['Erstellt von', `${createdBy}, ${formatDateTime(createdAt)}`]] : [])])}
 </section>`;
 }
 

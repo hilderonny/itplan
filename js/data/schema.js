@@ -1,33 +1,27 @@
 /**
  * Data model definition (single source of truth for stores and indexes).
  *
- * Every domain entity lives in its own IndexedDB object store. All records
+ * Every domain entity has its own store (server: rows of table `record`
+ * with the store name, see server/database.js). All records
  * share the common fields `id`, `projectId` (except `project`), `note`,
  * `createdAt` and `updatedAt`. Relations are stored as IDs only.
  *
  * Full field documentation: docs/dev/data-model.md
  *
- * When you add a store or index:
- *   1. add it to STORES below,
- *   2. increase DB_VERSION (IndexedDB upgrade),
- *   3. if existing exported JSON changes shape, increase SCHEMA_VERSION
+ * When you add a store:
+ *   1. add it to STORES below (the server needs no table change),
+ *   2. if existing exported JSON changes shape, increase SCHEMA_VERSION
  *      and add a migration in migration.js,
- *   4. update docs/dev/data-model.md.
+ *   3. update docs/dev/data-model.md.
  */
 
 /** Version of the JSON export format. Increase on incompatible changes. */
 export const SCHEMA_VERSION = 1;
 
-/** Version of the IndexedDB database. Increase whenever STORES changes. */
-export const DB_VERSION = 3;
-
-/** Name of the IndexedDB database. */
-export const DB_NAME = 'itplan';
-
 /**
  * All project-bound stores. `label` is the German UI name.
- * `indexes` lists foreign-key fields that get an IndexedDB index
- * (`projectId` is added automatically).
+ * `indexes` lists the main foreign-key fields (documentation only;
+ * the server looks records up by store and `projectId`).
  */
 export const STORES = [
   { name: 'project', label: 'Projekt', indexes: [] },

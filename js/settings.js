@@ -1,6 +1,6 @@
 /**
  * UI settings kept in localStorage (never domain data — that belongs in
- * IndexedDB via js/data/repository.js).
+ * the server database via js/data/repository.js).
  *
  * The exported `settings` object is reactive, so components update
  * automatically when a value changes. Write via the setter functions.

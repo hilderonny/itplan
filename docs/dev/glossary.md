@@ -42,3 +42,7 @@
 | Dokumentbereich | area | `technical`, `operations`, `security`, `organisation`, `acceptance` (`AREAS` in progress.js) |
 | Fortschritt / Ampel | progress / light | `computeProgress`; light red/yellow/green/none |
 | Pfadverfolgung | path tracing | derived, never stored |
+| Benutzer | server table `user` | Benutzername `name`, vollständiger Name `displayName`, Rolle `role` |
+| Rolle Administrator / Autor | `admin` / `author` | |
+| Anmeldung / Sitzung | `login` / `session` | |
+| Erstellt von (Dokument) | `createdBy` / `createdAt` (document options) | not stored |

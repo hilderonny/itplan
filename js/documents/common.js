@@ -56,7 +56,8 @@ export function documentVersion(project, docId) {
 
 /** Builds the complete document: cover, contents and chapters. */
 export function assemble({ docId, title, project, scope, options, chapters }) {
-  const html = cover({ title, project, scope, version: options.version || documentVersion(project, docId), date: options.date })
+  const html = cover({ title, project, scope, version: options.version || documentVersion(project, docId), date: options.date,
+    createdBy: options.createdBy, createdAt: options.createdAt })
     + toc(chapters) + chapters.map((c) => c.html).join('\n');
   return { title, chapters, html };
 }

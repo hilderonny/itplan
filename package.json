@@ -1,0 +1,11 @@
+{
+  "name": "itplan",
+  "private": true,
+  "type": "module",
+  "description": "IT-Betriebsübergabe – Server ohne externe Pakete",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/server.js",
+    "test": "node tests/unit.mjs && node tests/e2e.mjs"
+  }
+}

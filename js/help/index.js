@@ -1,6 +1,6 @@
 /**
  * Help system: registry of all help pages (static app content, versioned
- * with the app and cached offline — never stored in IndexedDB).
+ * with the app — never stored in the database).
  *
  * Every help page is a module in js/help/pages/ with the structure from
  * the spec („Aufbau einer Hilfeseite“):
@@ -13,8 +13,7 @@
  *     mistakes, // Häufige Fehler             (list of texts)
  *     further } // Weiterführend: Normen etc. (list of texts)
  * Entities and pages refer to a page by its `id`
- * (`helpId`). To add a page: create the module, add it to PAGES below
- * and to FILES in sw.js.
+ * (`helpId`). To add a page: create the module and add it to CHAPTERS below.
  */
 import project from './pages/project.js';
 import sitesRooms from './pages/sites-rooms.js';
@@ -47,11 +46,12 @@ import vpn from './pages/vpn.js';
 import dataExport from './pages/data-export.js';
 import power from './pages/power.js';
 import naming from './pages/naming.js';
+import users from './pages/users.js';
 import glossary from './glossary.js';
 
 /** Table of contents: chapters with their pages, in reading order. */
 export const CHAPTERS = [
-  { title: 'Grundlagen', pages: [project, naming, progress, search, choiceLists] },
+  { title: 'Grundlagen', pages: [project, naming, progress, search, choiceLists, users] },
   { title: 'Räumlichkeiten und Hardware', pages: [sitesRooms, racks, devices, ports, power] },
   { title: 'Verkabelung', pages: [patchPanels, outlets, cabling, pathTracing] },
   { title: 'Netze', pages: [networks, ipAddresses, wlan, vpn] },
